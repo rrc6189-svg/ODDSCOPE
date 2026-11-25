@@ -1,0 +1,109 @@
+# ODDSCOPE 아키텍처 (PHASE 2 기준)
+
+## 1. 모듈 구조
+
+pnpm workspace 모노레포. 의존 방향은 위에서 아래로만 흐르며, 아래 계층은 위 계층을 모릅니다.
+
+```
+packages/
+  web/          React 19 + Vite + Tailwind v4 + ECharts + Zustand + Dexie. 7개 화면, Worker 풀, Playwright e2e
+  content/      전략 백과, 종료 조건·제약 안내, 30개 항목 추적표, 지식·용어집, 템플릿 결과 설명(AI 제공자 인터페이스)
+  validation/   교차 검증, 불변식 검사, fast-check 생성기, 검증 보고서(pnpm verify), 벤치마크
+  simulation/   세션 엔진, 종료 규칙, 제약 처리, 몬테카를로 러너, 집계·요약, Worker 프로토콜, 해석해·DP
+  strategies/   베팅 전략 상태 기계와 레지스트리
+  games/        RoundModel(결과 공간 + 지급 함수), 바카라·이더 페어·룰렛·식보·박보·판탄·드래곤 타이거·안다르 바하르,
+                ModelSpec 레지스트리·프리셋, 게임 카탈로그와 복잡 게임 인터페이스
+  core/         시드 RNG, 이산 확률분포, 유리수(BigInt), 통계·신뢰구간 — 카지노 개념 없음
+  shared/       공통 타입: 금액(정수)·반올림, 종료 사유·우선순위, 출처·신뢰도, 다국어 텍스트, 시간 모델, 버전
+```
+
+`core`와 `shared`는 카지노 개념을 포함하지 않으므로 향후 다른 분야(금융 위험 분석 등)에서 재사용할 수 있습니다.
+
+## 2. 핵심 인터페이스 (서로 독립적으로 교체 가능)
+
+| 인터페이스 | 위치 | 역할 |
+| --- | --- | --- |
+| `RoundModel` | games/src/types.ts | 한 라운드의 결과 공간(확률)과 각 베팅의 지급 함수(결과 → 순수익 배수 num/den). 같은 라운드의 여러 베팅은 같은 결과로 정산되므로 상관관계가 정확함 |
+| `Strategy` | strategies/src/types.ts | `nextStake(ctx)` → 원하는 베팅액, `onResult(win/loss)` → 상태 전이. `getState/setState`로 직렬화(정확 DP·재생용) |
+| `StopRule` | simulation/src/stopRules.ts | `check(state)` → 종료 여부. 우선순위 값으로 정렬. 사용자 정의 규칙을 추가할 수 있음 |
+
+세션 엔진(`runSession`)은 이 세 가지만 조합합니다. 몬테카를로 러너, Worker, DP 솔버는 모두 같은 함수(`resolveStake`, `settleMain`, `firstTriggered`)를 사용하므로 게임 루프의 정의는 하나뿐입니다.
+
+## 3. 금액·반올림 규칙
+
+- 모든 금액은 **정수 최소 단위**(원)이며 `Number.isSafeInteger` 범위(±2⁵³−1) 안에서만 허용됩니다. 위반 시 `MoneyError`.
+- 지급액 = `floor(stake × num / den)` — **내림(하우스 유리)**. 곱이 2⁵³을 넘을 수 있으면 BigInt로 계산합니다. −0은 0으로 정규화합니다.
+- 뱅커 커미션: 승리 시 `19/20` 배. 예: 1,010원 → 959원(959.5원 내림).
+- 원하는 베팅액은 `stakeRounding`(기본 내림)으로 칩 단위에 맞춥니다.
+- 바카라 확률은 BigInt 유리수로 정확히 계산한 뒤 double로 변환합니다.
+
+## 4. 베팅액 결정 순서 (라운드 전)
+
+1. 전략이 0 이하를 요구 → `STRATEGY_DECLINED` (예: 음수 기대값의 켈리)
+2. 칩 단위 반올림
+3. 테이블 최소 미만 → `raise`(최소로 올림) 또는 `stop`(`TABLE_LIMIT`)
+4. 테이블 최대 초과 → `cap`(최대로 제한) 또는 `stop`(`TABLE_LIMIT`)
+5. 베팅액 + 사이드 베팅 > 사용 가능 금액(잔액 − 손실 한도 바닥) → `bet-remaining`(남은 금액) 또는 `stop`(`INSUFFICIENT_FUNDS`)
+
+손실 한도는 두 방식(`stop.stopLossMode`)을 지원합니다.
+
+| 방식 | 동작 | 실현 손실 |
+| --- | --- | --- |
+| `reserve` (기본) | `초기 자금 − 손실 한도`를 바닥으로 예약. 5단계의 "사용 가능 금액"이 이 바닥 위의 금액이므로, 바닥을 넘는 베팅은 줄이거나(`bet-remaining`) 베팅 전에 종료(`stop` → `INSUFFICIENT_FUNDS`) | 한도를 넘지 않음 |
+| `after-round` | 사용 가능 금액 = 잔액 전체. 라운드가 끝난 뒤 손실 ≥ 한도이면 `STOP_LOSS` (잔액 0이면 `BANKRUPT` 우선) | 마지막 베팅만큼 초과 가능 |
+
+## 5. 종료 사유와 우선순위
+
+모든 세션은 정확히 하나의 종료 사유를 가집니다.
+
+| 시점 | 우선순위 (높음 → 낮음) |
+| --- | --- |
+| 라운드 후 | `STOP_LOSS` / `BANKRUPT` → `TARGET_REACHED` → `TRAILING_STOP` → `LOSING_STREAK_LIMIT` → `WINNING_STREAK_LIMIT` → `STRATEGY_STOP` → `TIME_LIMIT` → `MAX_ROUNDS` |
+| 라운드 전 | `STRATEGY_DECLINED` → `TABLE_LIMIT` → `INSUFFICIENT_FUNDS` |
+
+- `STOP_LOSS`는 손실 한도를 설정한 경우, `BANKRUPT`는 한도 없이 자금이 0이 된 경우입니다.
+- push(타이)는 연승·연패를 끊지 않으며, 전략 상태는 `push` 정책(`hold` 유지 / `reset` 초기화)을 따릅니다.
+- 트레일링 스톱(`stop.trailingStop = { activateAt, giveBack }`): 최고 손익이 `activateAt`에 도달한 뒤 최고 잔액보다 `giveBack` 이상 떨어지면 `TRAILING_STOP`. DP는 이때 최고 잔액을 상태에 포함합니다.
+- 시간 제한은 "시간당 판수" 가정으로 회차로 변환하며(`TimeModel`), 1회차 미만이 되는 설정은 거부합니다.
+
+## 6. 시뮬레이션
+
+- 세션 i의 난수열은 `sessionRng(seed, i)`로만 결정됩니다(xoshiro128**, splitmix32 시딩). 그 결과:
+  - 같은 시드 → 같은 결과 (재현성)
+  - 작업을 몇 조각·몇 개 Worker로 나눠도 병합 결과가 단일 실행과 같음
+  - 전략 비교 시 세션 i의 모든 전략이 같은 결과 시퀀스를 봄 (공통 난수, CRN)
+- 집계: 평균·분산은 Welford 스트리밍. 정확한 분위수는 세션별 값을 보관하며, `memoryLimitSessions`(기본 100만)를 넘으면 저수지 표본으로 근사하고 요약에 표시합니다.
+- 취소: `signal.aborted`를 청크마다 확인. 비동기 러너는 청크 사이에 이벤트 루프에 양보하므로 Worker가 `cancel` 메시지를 받을 수 있습니다. 취소된 결과는 완료된 세션만으로 요약하고 경고를 붙입니다.
+- Worker 프로토콜: `run` / `cancel` 요청 → `progress` / `result` / `error` 응답. 모델은 BigInt를 포함하므로 `ModelSpec`으로 보내고 Worker에서 재구성합니다.
+
+## 7. 정확 계산
+
+- `gamblersRuin`, `martingaleCycle`, `probLosingRunAtLeast`: 닫힌 공식.
+- `exactSession`: (잔액, 연승·연패, 최고 잔액(트레일링 시), 전략 상태)에 대한 DP. 시뮬레이터와 동일한 규칙을 쓰고 난수만 확률 전파로 대체합니다. 상태 수 상한을 넘으면 `DPStateLimitError`, 시간 예산을 넘으면 `DPTimeLimitError`. 회차별 상태 수(`stateGrowth`)를 함께 반환합니다.
+- `tryExactSession`: 예산 안에서 DP를 시도하고, 초과하면 `{ method: 'monte-carlo', reason }`을 돌려줍니다. 웹은 이 계산을 Worker에서 실행(상태 15만·6초)하고 화면에 정확값/추정값과 전환 사유를 표시합니다.
+
+## 8. 검증 불변식
+
+- **일반화 항등식**: 세션마다 `잔차 = 손익 − Σ_t E[t회차 손익 | 그 회차의 베팅액]`. 선택적 정지 정리에 의해 모든 전략·베팅 조합·반올림 규칙에서 `E[잔차] = 0`입니다. 몬테카를로에서는 |z| ≤ 4로, DP에서는 부동소수점 정밀도로 검사합니다.
+- **고정 엣지 특수형**: 모든 베팅이 같은 기대수익률을 갖고 반올림 손실이 없을 때 `E[손익] = −HE × E[누적 베팅액]`.
+- 누적 베팅액에는 push 라운드의 베팅액도 포함됩니다.
+
+## 9. 확장 지점
+
+- 새 게임: `RoundModel`을 반환하는 엔진 추가 + `ModelSpec`에 등록. `sequenceModel`은 현재 `iid-fixed-probability`만 지원하며, 유한 슈 등 상태 의존 모델은 이 필드로 확장합니다.
+- 새 전략: `StrategyDefinition` 추가. 파라미터만 다르면 `ProgressionStrategy` 프리셋으로 충분합니다.
+- 새 종료 규칙: `StopRule`을 `customStopRules`로 전달합니다.
+- 데이터 신뢰도: `DataConfidence`(`exact-computed` / `published-verified` / `rtp-only` / `unverified`)와 `SourceRef[]`를 모든 모델에 기록합니다.
+
+## 10. 웹 앱 (PHASE 2)
+
+| 영역 | 구현 |
+| --- | --- |
+| 화면 | 개요, 게임 랩, 전략 랩(백과·비교·30개 추적), 시뮬레이션 랩, 위험 랩, 지식, 설정 — `HashRouter`, 페이지 단위 지연 로딩 |
+| 디자인 토큰 | `web/src/styles.css`의 Tailwind v4 `@theme`. 배경 #0b1220, 표면 #111a2c, 청록 #2dd4bf, 호박 #f5b83d. 고대비 테마. Fira Sans/Code + Pretendard 자체 호스팅(외부 CDN 없음) |
+| 차트 | `web/src/charts/builders.ts` — 엔진 출력만 입력으로 받는 순수 함수. 계열 색 #199e9a·#c98500·#6d7fe8·#d55181·#3987e5 (어두운 표면 기준 색각 이상 검증 통과). 모든 차트에 표 보기와 정확값/추정값 배지 |
+| 상태 | Zustand: `settings`(언어·모드·단위·테마·Worker·시드 정책), `lab`(입력), `run`(진행·점진적 결과·정확 DP) |
+| 저장 | Dexie(IndexedDB) `oddscope` v1: `kv`(설정·입력), `runs`(설정 전체·시드·엔진 버전·모델 스펙·요약·정확값). JSON 내보내기/가져오기(`schemaVersion`) |
+| Worker 풀 | `web/src/sim/pool.ts` — 세션 범위를 청크로 나눠 유휴 Worker에 순서대로 배정하고, 완료된 청크를 **연속 접두부만** 병합. 따라서 진행 중 결과와 취소된 결과도 같은 시드의 단일 실행과 동일. Worker 수·최대 세션·정확 분위수 보관 한도는 `device.ts`가 기기(코어·메모리·모바일)로 결정 |
+| 설명 | `content/src/explain.ts` 템플릿(초보자: 자연 빈도, 전문가: CI·CVaR·시드). `ExplanationProvider` 인터페이스는 향후 AI 제공자용이며 현재 연결 없음 |
+| 브라우저 검증 | `web/e2e` Playwright — 320/390/768/1440/1920px 레이아웃·잘림·콘솔 오류·axe 접근성, 실행·취소·저장·재현·단일/병렬 일치, 스크린샷 → `docs/reports/phase2-screenshots` |

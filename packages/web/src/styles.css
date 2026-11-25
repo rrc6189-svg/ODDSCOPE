@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+
+/*
+ * ODDSCOPE — "Mathematical Observatory" design tokens.
+ * Dark navy surfaces, teal (primary / data) and amber (attention) accents, numeric typography.
+ * Chart series colours were validated for colour-vision deficiency on the card surface (#111a2c):
+ * #199e9a, #c98500, #6d7fe8, #d55181, #3987e5 — all checks pass (dataviz validator, dark mode).
+ */
+@theme {
+  --color-bg: #0b1220;
+  --color-surface: #111a2c;
+  --color-surface-2: #16213a;
+  --color-surface-3: #1c2a48;
+  --color-line: #24324d;
+  --color-line-strong: #34466a;
+  --color-ink: #e6edf7;
+  --color-ink-2: #b9c5d8;
+  --color-muted: #9aa8bf;
+  --color-teal: #2dd4bf;
+  --color-teal-dim: #199e9a;
+  --color-amber: #f5b83d;
+  --color-amber-dim: #c98500;
+  --color-critical: #f08080;
+  --color-good: #5fd38d;
+
+  --font-sans: 'Fira Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --font-mono: 'Fira Code', 'Pretendard Variable', ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* High-contrast theme (Settings → theme). */
+:root[data-theme='contrast'] {
+  --color-bg: #05080f;
+  --color-surface: #0b1220;
+  --color-surface-2: #111a2c;
+  --color-line: #4a5f86;
+  --color-line-strong: #6b82ad;
+  --color-ink-2: #e6edf7;
+  --color-muted: #c9d3e3;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+#main:focus,
+#main:focus-visible {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Native number inputs: hide spinners, keep keyboard arrows. */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.sr-only-focusable:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

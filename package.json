@@ -1,0 +1,33 @@
+{
+  "name": "oddscope",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ODDSCOPE — Mathematical Betting Strategy & Risk Intelligence Platform",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/web/tsconfig.json",
+    "lint": "eslint .",
+    "build": "pnpm typecheck && pnpm --filter @oddscope/web build",
+    "verify": "tsx packages/validation/src/cli.ts && tsx packages/validation/src/cli2.ts",
+    "bench": "tsx packages/validation/src/bench.ts",
+    "e2e": "pnpm --filter @oddscope/web build && pnpm --filter @oddscope/web exec playwright test",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @oddscope/web build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
+    "fast-check": "^4.11.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}

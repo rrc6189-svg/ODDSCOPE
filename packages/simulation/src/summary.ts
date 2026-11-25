@@ -1,0 +1,318 @@
+/**
+ * Turn an accumulator snapshot into user-facing metrics. Every estimate carries its sample size and
+ * uncertainty; nothing is reported as a bare number.
+ */
+import {
+  RunningStats,
+  estimateProportion,
+  histogram,
+  lowerTailRisk,
+  meanInterval,
+  quantileSorted,
+  sortedCopy,
+  type Histogram,
+  type MeanEstimate,
+  type ProportionEstimate,
+  type TailRisk,
+} from '@oddscope/core';
+import { ENGINE_VERSION, REASON_INDEX, TERMINATION_REASONS, type TerminationReason } from '@oddscope/shared';
+import type { AccumulatorSnapshot } from './accumulator';
+import type { CompiledSession } from './compile';
+
+export interface Quantiles {
+  p01: number;
+  p05: number;
+  p10: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+  p95: number;
+  p99: number;
+}
+
+export interface InvariantCheck {
+  /** Mean of (profit − Σ E[round profit | stake]); should be 0. */
+  meanResidual: number;
+  se: number;
+  z: number;
+  /** |z| ≤ tolerance → consistent with the identity. */
+  tolerance: number;
+  pass: boolean;
+}
+
+export interface Bands {
+  rounds: number[];
+  p05: number[];
+  p25: number[];
+  p50: number[];
+  p75: number[];
+  p95: number[];
+  mean: number[];
+  basedOnSessions: number;
+}
+
+export interface SimulationSummary {
+  meta: {
+    engineVersion: string;
+    modelId: string;
+    modelConfidence: string;
+    betId: string;
+    strategyId: string;
+    seed: number;
+    sessions: number;
+    requested: number;
+    cancelled: boolean;
+    confidence: number;
+    quantileMethod: 'exact' | 'reservoir';
+  };
+  initialBankroll: number;
+  bet: { houseEdge: number; houseEdgePerResolvedBet: number; pWin: number; pLoss: number; pPush: number };
+  profit: MeanEstimate & { min: number; max: number; quantiles: Quantiles; tail: TailRisk; histogram: Histogram };
+  finalBankroll: { mean: MeanEstimate; median: number };
+  /** Probability of each termination reason. */
+  reasons: Record<TerminationReason, ProportionEstimate>;
+  probabilities: {
+    targetReached: ProportionEstimate;
+    stopLossOrBankrupt: ProportionEstimate;
+    /** Could not continue: stop-loss/bankrupt, insufficient funds or table limit. */
+    unableToContinue: ProportionEstimate;
+    insufficientFunds: ProportionEstimate;
+    tableLimit: ProportionEstimate;
+    profitPositive: ProportionEstimate;
+    profitNegative: ProportionEstimate;
+  };
+  rounds: MeanEstimate & { median: number };
+  wagered: MeanEstimate;
+  /** Mean profit ÷ mean wagered — the realised edge on money bet. */
+  profitPerUnitWagered: number;
+  maxDrawdown: MeanEstimate & { p95: number };
+  longestLosingStreak: MeanEstimate & { p95: number; max: number };
+  longestWinningStreak: MeanEstimate & { max: number };
+  invariant: InvariantCheck;
+  /** Baseline: not playing at all. */
+  noPlay: { profit: 0; finalBankroll: number };
+  bands: Bands | null;
+  /** Derived distributions for charts (null when per-session values were not kept). */
+  distributions: Distributions;
+  samplePaths: AccumulatorSnapshot['samplePaths'];
+  warnings: string[];
+}
+
+export interface Distributions {
+  /** P(session still running after r rounds) = P(rounds ≥ r), at the band checkpoints. */
+  survival: { rounds: number[]; p: number[] } | null;
+  /** Count of sessions by longest losing streak (index = streak length; last bucket = that length or more). */
+  losingStreak: { length: number[]; count: number[] } | null;
+  /** Loss exceedance P(loss ≥ x) for x on a grid from 0 to the largest observed loss. */
+  lossExceedance: { loss: number[]; p: number[]; approximate: boolean };
+}
+
+const STREAK_BUCKETS = 40;
+
+function computeDistributions(s: AccumulatorSnapshot, sortedProfit: Float64Array): Distributions {
+  let survival: Distributions['survival'] = null;
+  let losingStreak: Distributions['losingStreak'] = null;
+  if (s.perSession) {
+    const rounds = s.perSession.rounds;
+    const n = rounds.length;
+    const cps = s.checkpointRounds;
+    const p = cps.map((r) => {
+      let k = 0;
+      for (let i = 0; i < n; i++) if (rounds[i]! >= r) k++;
+      return n > 0 ? k / n : 0;
+    });
+    survival = { rounds: cps, p };
+    const ls = s.perSession.longestLosingStreak;
+    let max = 0;
+    for (let i = 0; i < ls.length; i++) if (ls[i]! > max) max = ls[i]!;
+    const top = Math.min(max, STREAK_BUCKETS);
+    const count = new Array<number>(top + 1).fill(0);
+    for (let i = 0; i < ls.length; i++) count[Math.min(ls[i]!, top)]!++;
+    losingStreak = { length: count.map((_, i) => i), count };
+  }
+  const n = sortedProfit.length;
+  const maxLoss = n > 0 ? Math.max(0, -sortedProfit[0]!) : 0;
+  const steps = 50;
+  const loss: number[] = [];
+  const pe: number[] = [];
+  for (let j = 0; j <= steps; j++) {
+    const x = (maxLoss * j) / steps;
+    // count of profit ≤ −x  (sorted ascending → binary search for the first value > −x)
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sortedProfit[mid]! <= -x) lo = mid + 1;
+      else hi = mid;
+    }
+    loss.push(x);
+    pe.push(n > 0 ? lo / n : 0);
+  }
+  // x = 0 means "any loss or break-even"; use strictly-negative profit for the first point.
+  if (n > 0) {
+    let k = 0;
+    while (k < n && sortedProfit[k]! < 0) k++;
+    pe[0] = k / n;
+  }
+  return { survival, losingStreak, lossExceedance: { loss, p: pe, approximate: !s.perSession } };
+}
+
+function quantiles(sorted: Float64Array): Quantiles {
+  return {
+    p01: quantileSorted(sorted, 0.01),
+    p05: quantileSorted(sorted, 0.05),
+    p10: quantileSorted(sorted, 0.1),
+    p25: quantileSorted(sorted, 0.25),
+    p50: quantileSorted(sorted, 0.5),
+    p75: quantileSorted(sorted, 0.75),
+    p90: quantileSorted(sorted, 0.9),
+    p95: quantileSorted(sorted, 0.95),
+    p99: quantileSorted(sorted, 0.99),
+  };
+}
+
+function computeBands(s: AccumulatorSnapshot): Bands | null {
+  const cps = s.checkpointRounds;
+  const rows = s.bandRows;
+  if (rows === 0) return null;
+  const out: Bands = { rounds: cps, p05: [], p25: [], p50: [], p75: [], p95: [], mean: [], basedOnSessions: rows };
+  const col = new Float64Array(rows);
+  for (let j = 0; j < cps.length; j++) {
+    let sum = 0;
+    for (let r = 0; r < rows; r++) {
+      const v = s.bands[r * cps.length + j]!;
+      col[r] = v;
+      sum += v;
+    }
+    col.sort();
+    out.p05.push(quantileSorted(col, 0.05));
+    out.p25.push(quantileSorted(col, 0.25));
+    out.p50.push(quantileSorted(col, 0.5));
+    out.p75.push(quantileSorted(col, 0.75));
+    out.p95.push(quantileSorted(col, 0.95));
+    out.mean.push(sum / rows);
+  }
+  return out;
+}
+
+/** z tolerance for the residual identity: |z| > 4 happens by chance with probability ≈ 6e-5. */
+export const INVARIANT_Z_TOLERANCE = 4;
+
+export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence = 0.95): SimulationSummary {
+  const n = s.count;
+  if (n === 0) throw new Error('summarize: no completed sessions');
+  const st = (k: keyof AccumulatorSnapshot['stats']): RunningStats => RunningStats.from(s.stats[k]);
+  const profitStats = st('profit');
+  const profitSample = s.perSession ? s.perSession.profit : (s.profitReservoir ?? new Float64Array(0));
+  const sortedProfit = sortedCopy(profitSample);
+  const est = (k: number): ProportionEstimate => estimateProportion(k, n, confidence);
+  const reasonCount = (r: TerminationReason): number => s.reasonCounts[REASON_INDEX[r]]!;
+
+  const reasons = Object.fromEntries(TERMINATION_REASONS.map((r) => [r, est(reasonCount(r))])) as Record<
+    TerminationReason,
+    ProportionEstimate
+  >;
+  const stopOrBust = reasonCount('STOP_LOSS') + reasonCount('BANKRUPT');
+  const unable = stopOrBust + reasonCount('INSUFFICIENT_FUNDS') + reasonCount('TABLE_LIMIT');
+
+  const residual = st('residual');
+  const z = residual.se > 0 ? residual.mean / residual.se : residual.mean === 0 ? 0 : Infinity;
+
+  const roundsStats = st('rounds');
+  const ddStats = st('maxDrawdown');
+  const lossStreak = st('longestLosingStreak');
+  const winStreak = st('longestWinningStreak');
+  const wageredStats = st('wagered');
+
+  const roundsMedian = s.perSession ? quantileSorted(sortedCopy(s.perSession.rounds), 0.5) : NaN;
+  const ddP95 = s.perSession ? quantileSorted(sortedCopy(s.perSession.maxDrawdown), 0.95) : NaN;
+  const lsP95 = s.perSession ? quantileSorted(sortedCopy(s.perSession.longestLosingStreak), 0.95) : NaN;
+
+  const warnings: string[] = [];
+  if (s.cancelled) warnings.push(`Cancelled after ${n} of ${s.requested} sessions; estimates use the completed sessions only.`);
+  if (!s.perSession) warnings.push('Quantiles are approximate (reservoir sample) because the run exceeded the memory limit.');
+  for (const r of TERMINATION_REASONS) {
+    const e = reasons[r];
+    if (e.k > 0 && e.reliability === 'low-count') {
+      warnings.push(`"${r}" was observed only ${e.k} times; its probability has a large relative error (≈${(e.relativeError * 100).toFixed(0)}%).`);
+    }
+  }
+  const profitCI = meanInterval(profitStats, confidence);
+  if (Math.abs(profitCI.mean) > 0 && (profitCI.upper - profitCI.lower) / 2 > Math.abs(profitCI.mean)) {
+    warnings.push('The confidence interval of the mean profit is wider than the mean itself; increase the number of sessions for a stable mean (heavy-tailed strategies need many more).');
+  }
+
+  const bet = c.bet;
+  return {
+    meta: {
+      engineVersion: ENGINE_VERSION,
+      modelId: c.config.model.id,
+      modelConfidence: c.config.model.confidence,
+      betId: c.config.betId,
+      strategyId: c.config.strategy.id,
+      seed: s.seed,
+      sessions: n,
+      requested: s.requested,
+      cancelled: s.cancelled,
+      confidence,
+      quantileMethod: s.perSession ? 'exact' : 'reservoir',
+    },
+    initialBankroll: s.initialBankroll,
+    bet: {
+      houseEdge: bet.houseEdge,
+      houseEdgePerResolvedBet: bet.houseEdgePerResolvedBet,
+      pWin: bet.pWin,
+      pLoss: bet.pLoss,
+      pPush: bet.pPush,
+    },
+    profit: {
+      ...profitCI,
+      min: profitStats.min,
+      max: profitStats.max,
+      quantiles: quantiles(sortedProfit),
+      tail: lowerTailRisk(sortedProfit, 0.05),
+      histogram: histogram(sortedProfit, 40),
+    },
+    finalBankroll: {
+      mean: meanInterval(
+        RunningStats.from({
+          ...s.stats.profit,
+          mean: s.stats.profit.mean + s.initialBankroll,
+          min: s.stats.profit.min + s.initialBankroll,
+          max: s.stats.profit.max + s.initialBankroll,
+        }),
+        confidence,
+      ),
+      median: quantileSorted(sortedProfit, 0.5) + s.initialBankroll,
+    },
+    reasons,
+    probabilities: {
+      targetReached: reasons.TARGET_REACHED,
+      stopLossOrBankrupt: est(stopOrBust),
+      unableToContinue: est(unable),
+      insufficientFunds: reasons.INSUFFICIENT_FUNDS,
+      tableLimit: reasons.TABLE_LIMIT,
+      profitPositive: est(s.profitPositive),
+      profitNegative: est(s.profitNegative),
+    },
+    rounds: { ...meanInterval(roundsStats, confidence), median: roundsMedian },
+    wagered: meanInterval(wageredStats, confidence),
+    profitPerUnitWagered: wageredStats.mean > 0 ? profitStats.mean / wageredStats.mean : 0,
+    maxDrawdown: { ...meanInterval(ddStats, confidence), p95: ddP95 },
+    longestLosingStreak: { ...meanInterval(lossStreak, confidence), p95: lsP95, max: lossStreak.max },
+    longestWinningStreak: { ...meanInterval(winStreak, confidence), max: winStreak.max },
+    invariant: {
+      meanResidual: residual.mean,
+      se: residual.se,
+      z,
+      tolerance: INVARIANT_Z_TOLERANCE,
+      pass: Math.abs(z) <= INVARIANT_Z_TOLERANCE,
+    },
+    noPlay: { profit: 0, finalBankroll: s.initialBankroll },
+    bands: computeBands(s),
+    distributions: computeDistributions(s, sortedProfit),
+    samplePaths: s.samplePaths,
+    warnings,
+  };
+}

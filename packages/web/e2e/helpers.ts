@@ -1,0 +1,69 @@
+import type { Page } from '@playwright/test';
+
+export const PAGES = [
+  { path: '/', name: 'overview', heading: '개요' },
+  { path: '/games', name: 'game-lab', heading: '게임 랩' },
+  { path: '/strategies', name: 'strategy-lab', heading: '전략 랩' },
+  { path: '/simulation', name: 'simulation-lab', heading: '시뮬레이션 랩' },
+  { path: '/risk', name: 'risk-lab', heading: '위험 랩' },
+  { path: '/knowledge', name: 'knowledge', heading: '지식' },
+  { path: '/settings', name: 'settings', heading: '설정' },
+] as const;
+
+export const VIEWPORTS = [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+] as const;
+
+export const SHOTS = '../../docs/reports/phase2-screenshots';
+
+/** Collect console errors and uncaught page errors. */
+export function trackErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+export async function acknowledge(page: Page): Promise<void> {
+  const gate = page.getByTestId('adult-gate');
+  await gate.waitFor({ state: 'visible' });
+  await page.getByTestId('adult-ack').click();
+  await gate.waitFor({ state: 'detached' });
+}
+
+export async function freshStart(page: Page, path = '/'): Promise<void> {
+  await page.goto(`/#${path}`);
+  await page.evaluate(async () => {
+    await new Promise<void>((res) => {
+      const r = indexedDB.deleteDatabase('oddscope');
+      r.onsuccess = r.onerror = r.onblocked = () => res();
+    });
+  });
+  await page.goto(`/#${path}`);
+  await page.reload();
+}
+
+/** Horizontal overflow: the document must not be wider than the viewport. */
+export async function horizontalOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+/** Elements whose text is clipped (scrollWidth > clientWidth) and that do not scroll on purpose. */
+export async function clippedText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main h1, main h2, main h3, main button, main label, main dt, main dd, main p, nav a, header button'))) {
+      const cs = getComputedStyle(el);
+      if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') continue;
+      if (el.closest('[data-chart], .overflow-x-auto')) continue;
+      if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) out.push(`${el.tagName.toLowerCase()}: ${el.textContent?.trim().slice(0, 40)}`);
+    }
+    return out;
+  });
+}

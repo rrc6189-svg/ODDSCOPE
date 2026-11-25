@@ -1,0 +1,207 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { GameBetFields, MoneyFields, PolicyFields, SessionsFields, SideBetFields, StopFields, StrategyFields, StrategyParams } from '../components/ConfigForm';
+import { Explanation, KeyStats, ResultCharts, Warnings } from '../components/Results';
+import { Basis, Button, Card, Notice, PageHeader, ProgressBar } from '../components/ui';
+import { ms } from '../lib/format';
+import { detectDevice } from '../sim/device';
+import { useLab, validateInputs } from '../state/lab';
+import { useRun } from '../state/run';
+import { useSettings } from '../state/settings';
+
+const STEPS = ['게임과 베팅', '자금', '베팅 전략', '종료 조건'] as const;
+
+function BeginnerSteps() {
+  const [step, setStep] = useState(0);
+  return (
+    <div>
+      <ol className="mb-3 grid grid-cols-4 gap-1" aria-label="입력 단계">
+        {STEPS.map((s, i) => (
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => setStep(i)}
+              aria-current={i === step ? 'step' : undefined}
+              className={`w-full cursor-pointer rounded-md border px-1 py-1.5 text-center text-[12px] leading-tight ${i === step ? 'border-teal text-teal' : 'border-line text-muted hover:text-ink'}`}
+            >
+              <span className="num block text-[11px]">{i + 1}</span>
+              {s}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="min-h-44">
+        {step === 0 && <GameBetFields compact />}
+        {step === 1 && <MoneyFields expert={false} />}
+        {step === 2 && <StrategyFields expert={false} />}
+        {step === 3 && <StopFields expert={false} />}
+      </div>
+      <div className="mt-3 flex justify-between">
+        <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+          이전
+        </Button>
+        <Button variant="ghost" disabled={step === STEPS.length - 1} onClick={() => setStep(step + 1)} testId="step-next">
+          다음
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ExpertForm() {
+  return (
+    <div className="space-y-4">
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">게임·베팅</legend>
+        <GameBetFields compact />
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">사이드 베팅 (같은 라운드)</legend>
+        <SideBetFields />
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">자금·테이블</legend>
+        <MoneyFields expert />
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">전략</legend>
+        <StrategyFields expert={false} />
+        <div className="mt-3">
+          <StrategyParams />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">종료 조건</legend>
+        <StopFields expert />
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-[13px] font-semibold text-ink">제약 처리 정책</legend>
+        <PolicyFields />
+      </fieldset>
+    </div>
+  );
+}
+
+export function RunControls() {
+  const inputs = useLab((s) => s.inputs);
+  const update = useLab((s) => s.update);
+  const settings = useSettings();
+  const run = useRun();
+  const problems = useMemo(() => validateInputs(inputs), [inputs]);
+  const device = useMemo(detectDevice, []);
+  const workers = settings.workers > 0 ? settings.workers : device.workers;
+  const tooMany = inputs.sessions > device.maxSessions;
+  const start = () => {
+    const seed = settings.seedPolicy === 'random' ? Math.floor(Math.random() * 0xffffffff) : inputs.seed;
+    if (seed !== inputs.seed) update({ seed });
+    run.start(inputs, { workers, seed });
+  };
+  const running = run.status === 'running';
+  return (
+    <div className="space-y-3">
+      <SessionsFields />
+      {problems.length > 0 && (
+        <Notice tone="caution" title="입력을 확인해 주세요">
+          <ul className="list-disc pl-4" data-testid="input-errors">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+      {tooMany && <Notice tone="caution">이 기기에서는 {device.maxSessions.toLocaleString()}세션 이하를 권장합니다(메모리 보호).</Notice>}
+      <div className="flex flex-wrap items-center gap-2">
+        {running ? (
+          <Button variant="danger" onClick={run.cancel} testId="cancel-button">
+            취소
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={start} disabled={problems.length > 0 || tooMany} testId="run-button">
+            시뮬레이션 실행
+          </Button>
+        )}
+        <span className="text-[12px] text-muted">
+          Worker {workers}개 · 코어 {device.cores}개{device.memoryGb ? ` · 메모리 ${device.memoryGb}GB` : ''}
+        </span>
+      </div>
+      {(running || run.status === 'done' || run.status === 'cancelled') && (
+        <div aria-live="polite" data-testid="run-status">
+          <ProgressBar value={run.done} max={run.total} label="시뮬레이션 진행률" />
+          <p className="num mt-1 text-[12px] text-muted">
+            {run.status === 'running' ? '실행 중' : run.status === 'cancelled' ? '취소됨' : '완료'} · {run.done.toLocaleString()} / {run.total.toLocaleString()} 세션 · {ms(run.elapsedMs)}
+            {run.exactStatus === 'running' ? ' · 정확 계산 중…' : ''}
+          </p>
+        </div>
+      )}
+      {run.status === 'error' && <Notice tone="caution" title="오류">{run.error}</Notice>}
+      {run.status === 'cancelled' && run.error && <Notice tone="caution">{run.error}</Notice>}
+    </div>
+  );
+}
+
+export function ExactStatus() {
+  const run = useRun();
+  if (run.exactStatus === 'idle' && !run.exact) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted" data-testid="exact-status">
+      {run.exact ? (
+        <>
+          <Basis exact /> 정확 계산(동적 계획법) 완료 — 상태 {run.exact.maxLiveStates.toLocaleString()}개, {ms(run.exact.elapsedMs)}. 기대손익·종료 확률은 정확값을 표시합니다.
+        </>
+      ) : run.exactStatus === 'running' ? (
+        '정확 계산 시도 중…'
+      ) : run.exactFallback ? (
+        <>
+          <Basis exact={false} /> 상태 공간이 커서 정확 계산 대신 몬테카를로 추정값을 표시합니다({run.exactFallback === 'state-limit' ? '상태 수 한도 초과' : '시간 한도 초과'}).
+        </>
+      ) : (
+        '정확 계산을 사용할 수 없습니다.'
+      )}
+    </p>
+  );
+}
+
+export function SimulationLab() {
+  const mode = useSettings((s) => s.mode);
+  const summary = useRun((s) => s.summary);
+  const exact = useRun((s) => s.exact);
+  return (
+    <div>
+      <PageHeader
+        title="시뮬레이션 랩"
+        lead="조건을 입력하고 가상 세션을 반복 실행해 손익 분포와 위험을 확인합니다. 결과는 예측이 아니라 확률 모델에 따른 가능한 결과의 분포입니다."
+      />
+      <div className="grid gap-4 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Card title="입력" id="inputs">
+            {mode === 'beginner' ? <BeginnerSteps /> : <ExpertForm />}
+          </Card>
+          <Card title="실행" id="run">
+            <RunControls />
+          </Card>
+        </div>
+        <div className="min-w-0 space-y-3">
+          {summary ? (
+            <>
+              <ExactStatus />
+              <KeyStats s={summary} exact={exact} />
+              <Warnings s={summary} />
+              <Explanation s={summary} exact={!!exact} />
+              <ResultCharts s={summary} />
+              <p className="text-[12px] text-muted">
+                더 많은 위험 지표(손실 초과 확률, 생존 곡선, 연패 분포, 필요 베팅액)는 <Link className="text-teal underline" to="/risk">위험 랩</Link>에서 확인하세요.
+              </p>
+            </>
+          ) : (
+            <Card>
+              <div className="py-10 text-center text-muted" data-testid="empty-results">
+                <p className="text-[15px] text-ink-2">아직 실행한 시뮬레이션이 없습니다.</p>
+                <p className="mt-1 text-[13px]">왼쪽에서 조건을 확인한 뒤 “시뮬레이션 실행”을 누르세요.</p>
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

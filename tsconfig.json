@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    "packages/shared/src", "packages/shared/test",
+    "packages/core/src", "packages/core/test",
+    "packages/games/src", "packages/games/test",
+    "packages/strategies/src", "packages/strategies/test",
+    "packages/simulation/src", "packages/simulation/test",
+    "packages/validation/src", "packages/validation/test",
+    "packages/content/src", "packages/content/test",
+    "vitest.config.ts"
+  ]
+}

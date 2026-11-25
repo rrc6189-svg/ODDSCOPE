@@ -1,0 +1,10 @@
+{
+  "name": "@oddscope/validation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": { "@oddscope/shared": "workspace:*", "@oddscope/core": "workspace:*", "@oddscope/games": "workspace:*", "@oddscope/strategies": "workspace:*", "@oddscope/simulation": "workspace:*" }
+}
