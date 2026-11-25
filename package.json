@@ -14,9 +14,10 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/web/tsconfig.json",
     "lint": "eslint .",
     "build": "pnpm typecheck && pnpm --filter @oddscope/web build",
-    "verify": "tsx packages/validation/src/cli.ts && tsx packages/validation/src/cli2.ts",
+    "verify": "tsx packages/validation/src/cli.ts && tsx packages/validation/src/cli2.ts && tsx packages/validation/src/cli3.ts",
     "bench": "tsx packages/validation/src/bench.ts",
-    "e2e": "pnpm --filter @oddscope/web build && pnpm --filter @oddscope/web exec playwright test",
+    "e2e": "pnpm --filter @oddscope/web build && pnpm --filter @oddscope/web exec playwright test --project=chromium --project=firefox --project=webkit",
+    "e2e:perf": "pnpm --filter @oddscope/web build && pnpm --filter @oddscope/web exec playwright test --project=perf",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @oddscope/web build"
   },
   "devDependencies": {

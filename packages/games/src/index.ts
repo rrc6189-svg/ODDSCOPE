@@ -7,3 +7,4 @@ export * from './dice';
 export * from './cards';
 export * from './models';
 export * from './catalog';
+export * from './registry';

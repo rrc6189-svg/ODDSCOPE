@@ -1,15 +1,28 @@
 /**
  * Current simulation run: progress, progressive results, cancellation, exact DP alongside Monte Carlo.
  */
-import { compileSession, materializeConfig, summarize, type ExactAttempt, type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
+import { type ExactAttempt, type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
 import { ENGINE_VERSION } from '@oddscope/shared';
 import { create } from 'zustand';
 import { detectDevice } from '../sim/device';
-import { runExact, runPool, type RunHandle } from '../sim/pool';
+import { runExact, runPoolSummarized, type SummarizedHandle } from '../sim/pool';
 import { APP_SCHEMA_VERSION, saveRun, type ExactDigest, type SavedRun } from './db';
 import { toConfig, type LabInputs } from './lab';
 
 export type RunStatus = 'idle' | 'running' | 'done' | 'cancelled' | 'error';
+
+/** Measured while the run executes (PHASE 3 performance reporting). */
+export interface RunPerf {
+  /** Bytes held by the aggregator worker (per-session arrays or reservoir, bands). */
+  retainedBytes: number;
+  /** Longest summarize() inside the aggregator worker (ms) — no longer on the UI thread. */
+  maxSummarizeMs: number;
+  /** Number of progressive summaries received. */
+  summaries: number;
+  /** Main-thread JS heap at the end (Chromium only, null elsewhere). */
+  mainHeapBytes: number | null;
+  memoryLimitSessions: number;
+}
 
 export interface ConvergencePoint {
   sessions: number;
@@ -33,6 +46,7 @@ interface RunState {
   exactFallback: string | null;
   exactStatus: 'idle' | 'running' | 'done' | 'error';
   convergence: ConvergencePoint[];
+  perf: RunPerf | null;
   error: string | null;
   runId: string | null;
   start(inputs: LabInputs, opts: { workers: number; seed: number }): void;
@@ -40,7 +54,7 @@ interface RunState {
   loadSaved(run: SavedRun): void;
 }
 
-let handle: RunHandle | null = null;
+let handle: SummarizedHandle | null = null;
 let exactHandle: { cancel(): void } | null = null;
 
 export function exactDigest(a: ExactAttempt | null): ExactDigest | null {
@@ -72,6 +86,7 @@ export const useRun = create<RunState>((set, get) => ({
   exactFallback: null,
   exactStatus: 'idle',
   convergence: [],
+  perf: null,
   error: null,
   runId: null,
 
@@ -80,7 +95,6 @@ export const useRun = create<RunState>((set, get) => ({
     const config = toConfig(inputs);
     const device = detectDevice();
     const workers = opts.workers > 0 ? opts.workers : device.workers;
-    const compiled = compileSession(materializeConfig(config));
     const startedAt = performance.now();
     set({
       status: 'running',
@@ -96,6 +110,7 @@ export const useRun = create<RunState>((set, get) => ({
       exactFallback: null,
       exactStatus: 'running',
       convergence: [],
+      perf: null,
       error: null,
       runId: null,
     });
@@ -112,49 +127,46 @@ export const useRun = create<RunState>((set, get) => ({
       () => set({ exactStatus: 'error' }),
     );
 
-    let lastCount = 0;
-    let lastSummaryAt = 0;
-    handle = runPool(
+    let maxSummarizeMs = 0;
+    let summaries = 0;
+    const point = (sm: SimulationSummary): ConvergencePoint => ({ sessions: sm.meta.sessions, mean: sm.profit.mean, lower: sm.profit.lower, upper: sm.profit.upper });
+    handle = runPoolSummarized(
       {
         config,
         sessions: inputs.sessions,
         seed: opts.seed,
         workers,
+        memoryLimitSessions: device.memoryLimitSessions,
         collect: { memoryLimitSessions: device.memoryLimitSessions, samplePaths: 30, bandSessions: 2000 },
       },
-      (p) => {
-        const patch: Partial<RunState> = { done: p.done, elapsedMs: performance.now() - startedAt };
-        const now = performance.now();
-        // Progressive summaries are throttled: summarizing sorts every kept value.
-        if (p.snapshot && p.snapshot.count > lastCount && p.snapshot.count > 0 && now - lastSummaryAt > 400) {
-          lastCount = p.snapshot.count;
-          lastSummaryAt = now;
-          const summary = summarize(p.snapshot, compiled);
-          patch.summary = summary;
-          patch.convergence = [
-            ...get().convergence,
-            { sessions: summary.meta.sessions, mean: summary.profit.mean, lower: summary.profit.lower, upper: summary.profit.upper },
-          ];
+      (u) => {
+        const patch: Partial<RunState> = { done: u.done, elapsedMs: performance.now() - startedAt };
+        const prev = get().summary;
+        if (u.summary && u.summary !== prev && (!prev || u.summary.meta.sessions > prev.meta.sessions)) {
+          summaries++;
+          maxSummarizeMs = Math.max(maxSummarizeMs, u.summarizeMs);
+          patch.summary = u.summary;
+          patch.convergence = [...get().convergence, point(u.summary)];
         }
         set(patch);
       },
     );
     handle.promise.then(
-      async (snapshot) => {
+      async (res) => {
         const elapsedMs = performance.now() - startedAt;
-        if (snapshot.count === 0) {
-          set({ status: 'cancelled', elapsedMs, error: '완료된 세션이 없어 결과가 없습니다.' });
+        maxSummarizeMs = Math.max(maxSummarizeMs, res.summarizeMs);
+        const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null;
+        const perf: RunPerf = { retainedBytes: res.retainedBytes, maxSummarizeMs, summaries: summaries + 1, mainHeapBytes: heap, memoryLimitSessions: device.memoryLimitSessions };
+        if (!res.summary || res.sessions === 0) {
+          set({ status: 'cancelled', elapsedMs, perf, error: '완료된 세션이 없어 결과가 없습니다.' });
           return;
         }
-        const summary = summarize(snapshot, compiled);
+        const summary = res.summary;
         const convergence = get().convergence;
         const last = convergence[convergence.length - 1];
-        const conv =
-          last && last.sessions === summary.meta.sessions
-            ? convergence
-            : [...convergence, { sessions: summary.meta.sessions, mean: summary.profit.mean, lower: summary.profit.lower, upper: summary.profit.upper }];
-        const status: RunStatus = snapshot.cancelled ? 'cancelled' : 'done';
-        set({ status, summary, elapsedMs, done: summary.meta.sessions, convergence: conv });
+        const conv = last && last.sessions === summary.meta.sessions ? convergence : [...convergence, point(summary)];
+        const status: RunStatus = res.cancelled ? 'cancelled' : 'done';
+        set({ status, summary, elapsedMs, done: summary.meta.sessions, convergence: conv, perf });
         // Wait briefly for the exact DP so the saved record includes it when available.
         const exact = await Promise.race([ex.promise.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 6500))]);
         const id = `run-${Date.now().toString(36)}`;
@@ -172,7 +184,7 @@ export const useRun = create<RunState>((set, get) => ({
             seed: opts.seed,
             sessions: summary.meta.sessions,
             workers,
-            cancelled: snapshot.cancelled,
+            cancelled: res.cancelled,
             config,
             summary: rest,
             exact: exactDigest(exact),
@@ -206,6 +218,7 @@ export const useRun = create<RunState>((set, get) => ({
       exactFallback: null,
       exactStatus: run.exact ? 'done' : 'idle',
       convergence: [],
+      perf: null,
       error: null,
       runId: run.id,
     });

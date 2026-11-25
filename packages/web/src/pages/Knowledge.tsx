@@ -1,13 +1,19 @@
 import { GLOSSARY, KNOWLEDGE } from '@oddscope/content';
 import { MODEL_PRESETS, buildModel } from '@oddscope/games';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card, Notice, PageHeader } from '../components/ui';
 import { useSettings } from '../state/settings';
 
 export function Knowledge() {
   const locale = useSettings((s) => s.locale);
   const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  // Deep link from other pages: /knowledge?a=<article id> scrolls to that article.
+  useEffect(() => {
+    const a = params.get('a');
+    if (a) document.getElementById(`k-${a}`)?.scrollIntoView({ block: 'start' });
+  }, [params]);
   const games = useMemo(() => {
     const seen = new Set<string>();
     return MODEL_PRESETS.filter((p) => (seen.has(p.gameId) ? false : (seen.add(p.gameId), true))).map((p) => buildModel(p.spec));

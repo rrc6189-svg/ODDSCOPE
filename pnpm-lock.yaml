@@ -97,6 +97,9 @@ importers:
 
   packages/validation:
     dependencies:
+      '@oddscope/content':
+        specifier: workspace:*
+        version: link:../content
       '@oddscope/core':
         specifier: workspace:*
         version: link:../core

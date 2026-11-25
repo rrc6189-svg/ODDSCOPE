@@ -51,14 +51,28 @@ export interface ExactSessionResult {
   elapsedMs: number;
 }
 
-interface LiveState {
-  bankroll: number;
-  ls: number;
-  ws: number;
-  /** Peak bankroll (tracked only with a trailing stop). */
-  peak: number;
-  strat: string;
+interface OutcomeGroup {
+  /** Representative outcome index (all members settle identically). */
+  index: number;
   p: number;
+  side: number;
+  cls: number;
+}
+
+/** Merge outcomes with identical main payout, side profit and class. Exact. */
+export function groupOutcomes(c: CompiledSession, merge = true): OutcomeGroup[] {
+  const byKey = new Map<string, OutcomeGroup>();
+  const probs = c.probabilities;
+  for (let oi = 0; oi < probs.length; oi++) {
+    const po = probs[oi]!;
+    if (po === 0) continue;
+    const pay = c.mainPayouts[oi]!;
+    const key = merge ? `${pay.num}/${pay.den}|${c.sideProfit[oi]}|${c.mainClass[oi]}` : String(oi);
+    const g = byKey.get(key);
+    if (g) g.p += po;
+    else byKey.set(key, { index: oi, p: po, side: c.sideProfit[oi]!, cls: c.mainClass[oi]! });
+  }
+  return [...byKey.values()];
 }
 
 export interface ExactOptions {
@@ -66,6 +80,12 @@ export interface ExactOptions {
   /** Wall-clock budget; exceeded → DPTimeLimitError. */
   maxMillis?: number;
   customStopRules?: StopRule[];
+  /**
+   * State-space compression (default true): merge strategy states by `stateKey()` and merge outcomes that settle
+   * identically. `false` reproduces the PHASE 2 behaviour (full `getState()` keys, one transition per outcome);
+   * it exists for benchmarks and for tests that prove both give the same distribution.
+   */
+  compress?: boolean;
 }
 
 export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOptions = {}): ExactSessionResult {
@@ -78,8 +98,6 @@ export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOp
   const trackStreaks = conf.stop.maxLosingStreak !== null || conf.stop.maxWinningStreak !== null;
   const trackPeak = !!conf.stop.trailingStop;
   const strategy = c.createStrategy();
-  const probs = c.probabilities;
-  const nOut = probs.length;
 
   const reasonP: Partial<Record<TerminationReason, number>> = {};
   const finalDist = new Map<number, number>();
@@ -95,9 +113,26 @@ export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOp
   };
 
   strategy.reset();
-  let live = new Map<string, LiveState>();
-  const s0: LiveState = { bankroll: conf.initialBankroll, ls: 0, ws: 0, peak: conf.initialBankroll, strat: strategy.getState(), p: 1 };
-  live.set(`${s0.bankroll}|0|0|${s0.peak}|${s0.strat}`, s0);
+  const compress = opts.compress ?? true;
+  const keyOf = (): string => (compress && strategy.stateKey ? strategy.stateKey() : strategy.getState());
+
+  // Outcomes that settle identically (same main payout, same side profit, same win/loss/push class) lead to the
+  // same next state, so they are merged into one transition with the summed probability. Baccarat banker:
+  // BANKER and BANKER_SIX (both 19/20) → one transition. This is exact: no probability is approximated.
+  const groups = groupOutcomes(c, compress);
+
+  // Live states are grouped by (strategy key, streaks, peak); inside a group they are keyed by bankroll, a
+  // number, which avoids building a string key for every transition.
+  interface Group {
+    strat: string;
+    ls: number;
+    ws: number;
+    peak: number;
+    bank: Map<number, number>;
+  }
+  let live = new Map<string, Group>();
+  let liveCount = 1;
+  live.set(`0|0|0|${keyOf()}`, { strat: strategy.getState(), ls: 0, ws: 0, peak: trackPeak ? conf.initialBankroll : 0, bank: new Map([[conf.initialBankroll, 1]]) });
 
   const ctx: StrategyContext = {
     bankroll: 0,
@@ -121,77 +156,84 @@ export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOp
     strategyWantsStop: false,
   };
 
-  for (let round = 0; live.size > 0; round++) {
-    const next = new Map<string, LiveState>();
-    for (const s of live.values()) {
-      ctx.bankroll = s.bankroll;
-      ctx.available = s.bankroll - c.floor;
-      ctx.round = round;
-      strategy.setState(s.strat);
-      const res = resolveStake(c, strategy.nextStake(ctx), ctx.available);
-      if (res.reason !== undefined) {
-        absorb(res.reason, s.bankroll, s.p);
-        continue;
-      }
-      const stake = res.stake;
-      expectedWagered += s.p * (stake + c.sideTotal);
-      expectedRounds += s.p;
-      let em = emCache.get(stake);
-      if (em === undefined) {
-        em = expectedMainProfit(c, stake);
-        emCache.set(stake, em);
-      }
-      viaRounds += s.p * (em + c.sideExpected);
-      for (let oi = 0; oi < nOut; oi++) {
-        const po = probs[oi]!;
-        if (po === 0) continue;
-        const p = s.p * po;
-        const mainProfit = settleMain(c, stake, oi);
-        const bankroll = s.bankroll + mainProfit + c.sideProfit[oi]!;
-        let ls = s.ls;
-        let ws = s.ws;
-        strategy.setState(s.strat);
-        ctx.bankroll = bankroll;
-        ctx.available = bankroll - c.floor;
-        const cls = c.mainClass[oi]!;
-        if (cls === WIN) {
-          ws++;
-          ls = 0;
-          strategy.onResult('win', stake, mainProfit, ctx);
-        } else if (cls === LOSS) {
-          ls++;
-          ws = 0;
-          strategy.onResult('loss', stake, mainProfit, ctx);
-        } else if (conf.policies.push === 'reset') {
-          strategy.reset();
-        }
-        st.round = round + 1;
-        st.bankroll = bankroll;
-        st.lossStreak = ls;
-        st.winStreak = ws;
-        const peak = Math.max(s.peak, bankroll);
-        st.peak = peak;
-        st.strategyWantsStop = strategy.wantsStop;
-        const stop = firstTriggered(c.rules, st);
-        if (stop !== null) {
-          absorb(stop, bankroll, p);
+  for (let round = 0; liveCount > 0; round++) {
+    const next = new Map<string, Group>();
+    let nextCount = 0;
+    for (const g of live.values()) {
+      for (const [bankrollNow, sp] of g.bank) {
+        ctx.bankroll = bankrollNow;
+        ctx.available = bankrollNow - c.floor;
+        ctx.round = round;
+        strategy.setState(g.strat);
+        const res = resolveStake(c, strategy.nextStake(ctx), ctx.available);
+        if (res.reason !== undefined) {
+          absorb(res.reason, bankrollNow, sp);
           continue;
         }
-        const strat = strategy.getState();
-        const kls = trackStreaks ? ls : 0;
-        const kws = trackStreaks ? ws : 0;
-        const kpk = trackPeak ? peak : 0;
-        const key = `${bankroll}|${kls}|${kws}|${kpk}|${strat}`;
-        const e = next.get(key);
-        if (e) e.p += p;
-        else next.set(key, { bankroll, ls: kls, ws: kws, peak: kpk, strat, p });
+        const stake = res.stake;
+        expectedWagered += sp * (stake + c.sideTotal);
+        expectedRounds += sp;
+        let em = emCache.get(stake);
+        if (em === undefined) {
+          em = expectedMainProfit(c, stake);
+          emCache.set(stake, em);
+        }
+        viaRounds += sp * (em + c.sideExpected);
+        for (const og of groups) {
+          const p = sp * og.p;
+          const mainProfit = settleMain(c, stake, og.index);
+          const bankroll = bankrollNow + mainProfit + og.side;
+          let ls = g.ls;
+          let ws = g.ws;
+          strategy.setState(g.strat);
+          ctx.bankroll = bankroll;
+          ctx.available = bankroll - c.floor;
+          if (og.cls === WIN) {
+            ws++;
+            ls = 0;
+            strategy.onResult('win', stake, mainProfit, ctx);
+          } else if (og.cls === LOSS) {
+            ls++;
+            ws = 0;
+            strategy.onResult('loss', stake, mainProfit, ctx);
+          } else if (conf.policies.push === 'reset') {
+            strategy.reset();
+          }
+          st.round = round + 1;
+          st.bankroll = bankroll;
+          st.lossStreak = ls;
+          st.winStreak = ws;
+          const peak = Math.max(trackPeak ? g.peak : bankrollNow, bankroll);
+          st.peak = trackPeak ? peak : Math.max(conf.initialBankroll, bankroll);
+          st.strategyWantsStop = strategy.wantsStop;
+          const stop = firstTriggered(c.rules, st);
+          if (stop !== null) {
+            absorb(stop, bankroll, p);
+            continue;
+          }
+          const kls = trackStreaks ? ls : 0;
+          const kws = trackStreaks ? ws : 0;
+          const kpk = trackPeak ? peak : 0;
+          const gkey = `${kls}|${kws}|${kpk}|${keyOf()}`;
+          let ng = next.get(gkey);
+          if (!ng) {
+            ng = { strat: strategy.getState(), ls: kls, ws: kws, peak: kpk, bank: new Map() };
+            next.set(gkey, ng);
+          }
+          const prev = ng.bank.get(bankroll);
+          if (prev === undefined) {
+            ng.bank.set(bankroll, p);
+            nextCount++;
+          } else ng.bank.set(bankroll, prev + p);
+        }
       }
     }
-    if (next.size > maxStates) throw new DPStateLimitError(maxStates);
+    if (nextCount > maxStates) throw new DPStateLimitError(maxStates);
     if (Date.now() - started > maxMillis) throw new DPTimeLimitError(maxMillis);
-    stateGrowth.push(next.size);
-    if (next.size > maxLive) maxLive = next.size;
+    stateGrowth.push(nextCount);
+    if (nextCount > maxLive) maxLive = nextCount;
     live = next;
+    liveCount = nextCount;
   }
 
   let ef = 0;

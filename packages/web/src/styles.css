@@ -52,8 +52,9 @@ body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
+  /* PHASE 3: 16px base (readable on mobile, no iOS input zoom), 1.6 line height for Korean body text. */
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   word-break: keep-all;
@@ -103,4 +104,30 @@ input[type='number'] {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Disclosure (progressive disclosure for detailed statistics and methods). */
+details.disclosure > summary {
+  list-style: none;
+}
+details.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+details.disclosure > summary .chev {
+  transition: transform 150ms ease-out;
+}
+details.disclosure[open] > summary .chev {
+  transform: rotate(90deg);
+}
+
+/* Readable measure for long explanatory text. */
+.prose-measure {
+  max-width: 72ch;
+}
+
+/* Enlarged hit area for small inline buttons (glossary "?"). */
+.hit-area::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
 }

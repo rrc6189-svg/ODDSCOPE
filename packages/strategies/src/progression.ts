@@ -105,6 +105,17 @@ export class ProgressionStrategy extends StatefulStrategy<ProgressionState> {
     return this.s.u * ctx.baseUnit;
   }
 
+  /**
+   * Streak counters only matter when a streak cap uses them. Without caps, flat betting would otherwise carry
+   * (win streak, loss streak) in its state and the exact DP state space would grow as n³ instead of n².
+   */
+  override stateKey(): string {
+    const s = this.s;
+    const ws = this.p.winStreakCap !== null ? s.ws : 0;
+    const ls = this.p.lossStreakCap !== null ? s.ls : 0;
+    return `${s.u}|${ws}|${ls}|${s.stop ? 1 : 0}`;
+  }
+
   private clamp(u: number): number {
     const p = this.p;
     let v = Math.max(p.minUnits, u);

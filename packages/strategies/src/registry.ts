@@ -336,6 +336,16 @@ export class CompositeStrategy implements Strategy {
     const s: CompositeState = { phase: this.phase, rounds: this.rounds, ls: this.ls, children: this.children.map((c) => c.getState()) };
     return JSON.stringify(s);
   }
+  /** Phase counters matter only while a switch condition of the current phase reads them. */
+  stateKey(): string {
+    const last = this.phase === this.children.length - 1;
+    const sw = last ? undefined : this.p.phases[this.phase]!.switchWhen;
+    const rounds = sw?.afterRounds !== undefined ? this.rounds : 0;
+    const ls = sw?.lossStreakAtLeast !== undefined ? this.ls : 0;
+    // Earlier phases never run again and later phases are reset when entered, so only the current child matters.
+    const cur = this.current;
+    return `${this.phase}|${rounds}|${ls}|${cur.stateKey ? cur.stateKey() : cur.getState()}`;
+  }
   setState(state: string): void {
     const s = JSON.parse(state) as CompositeState;
     this.phase = s.phase;

@@ -19,6 +19,7 @@ const StrategyLab = lazyPage(() => import('./pages/StrategyLab'), 'StrategyLab')
 const SimulationLab = lazyPage(() => import('./pages/SimulationLab'), 'SimulationLab');
 const RiskLab = lazyPage(() => import('./pages/RiskLab'), 'RiskLab');
 const Knowledge = lazyPage(() => import('./pages/Knowledge'), 'Knowledge');
+const Learn = lazyPage(() => import('./pages/Learn'), 'Learn');
 const SettingsPage = lazyPage(() => import('./pages/Settings'), 'SettingsPage');
 
 function App() {
@@ -47,6 +48,7 @@ function App() {
           <Route path="/strategies" element={<StrategyLab />} />
           <Route path="/simulation" element={<SimulationLab />} />
           <Route path="/risk" element={<RiskLab />} />
+          <Route path="/learn" element={<Learn />} />
           <Route path="/knowledge" element={<Knowledge />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Overview />} />

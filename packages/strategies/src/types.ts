@@ -34,6 +34,13 @@ export interface Strategy {
   /** Compact serialisation of the internal state (exact DP, step replay, tests). */
   getState(): string;
   setState(state: string): void;
+  /**
+   * Optional canonical key of the behaviour-relevant part of the state. Two states with the same key must
+   * produce the same stakes, transitions and stop decisions from here on (bookkeeping counters such as
+   * "completed cycles" are left out). The exact DP merges states by this key, which keeps the state space
+   * small; replay and persistence keep using getState(). Defaults to getState().
+   */
+  stateKey?(): string;
 }
 
 /** Facts about the bet the strategy is applied to (from games.analyzeBet). */
@@ -99,5 +106,8 @@ export abstract class StatefulStrategy<S extends object> implements Strategy {
   }
   setState(state: string): void {
     this.s = JSON.parse(state) as S;
+  }
+  stateKey(): string {
+    return this.getState();
   }
 }

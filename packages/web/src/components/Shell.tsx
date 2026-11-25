@@ -9,15 +9,42 @@ const NAV: { to: string; key: StringKey; icon: string }[] = [
   { to: '/', key: 'overview', icon: 'M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z' },
   { to: '/games', key: 'gameLab', icon: 'M4 4h12v12H4zM7.5 7.5h.01M12.5 12.5h.01M12.5 7.5h.01M7.5 12.5h.01' },
   { to: '/strategies', key: 'strategyLab', icon: 'M3 15l4-5 3 3 6-8M13 5h3v3' },
-  { to: '/simulation', key: 'simulationLab', icon: 'M5 3h10M7 3v5l-4 8a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 17 16l-4-8V3' },
+  {
+    to: '/simulation',
+    key: 'simulationLab',
+    icon: 'M5 3h10M7 3v5l-4 8a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 17 16l-4-8V3',
+  },
   { to: '/risk', key: 'riskLab', icon: 'M10 3 2.5 16.5h15zM10 8v4M10 14.5h.01' },
-  { to: '/knowledge', key: 'knowledge', icon: 'M3 4.5A1.5 1.5 0 0 1 4.5 3H10v14H4.5A1.5 1.5 0 0 1 3 15.5zM17 4.5A1.5 1.5 0 0 0 15.5 3H10v14h5.5a1.5 1.5 0 0 0 1.5-1.5z' },
-  { to: '/settings', key: 'settings', icon: 'M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4' },
+  {
+    to: '/learn',
+    key: 'learn',
+    icon: 'M10 3 2 7l8 4 8-4zM5 8.5V13c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V8.5M18 7v5',
+  },
+  {
+    to: '/knowledge',
+    key: 'knowledge',
+    icon: 'M3 4.5A1.5 1.5 0 0 1 4.5 3H10v14H4.5A1.5 1.5 0 0 1 3 15.5zM17 4.5A1.5 1.5 0 0 0 15.5 3H10v14h5.5a1.5 1.5 0 0 0 1.5-1.5z',
+  },
+  {
+    to: '/settings',
+    key: 'settings',
+    icon: 'M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4',
+  },
 ];
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg aria-hidden width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={d} />
     </svg>
   );
@@ -65,7 +92,11 @@ function RunIndicator() {
   const total = useRun((s) => s.total);
   if (status !== 'running') return null;
   return (
-    <NavLink to="/simulation" className="num flex items-center gap-2 rounded-md border border-teal/40 px-2 py-1 text-[12px] text-teal" aria-live="polite">
+    <NavLink
+      to="/simulation"
+      className="num flex items-center gap-2 rounded-md border border-teal/40 px-2 py-1 text-[12px] text-teal"
+      aria-live="polite"
+    >
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal" aria-hidden />
       실행 중 {total ? Math.floor((done / total) * 100) : 0}%
     </NavLink>
@@ -100,16 +131,32 @@ export function AdultGate() {
   }, [loaded, ack]);
   if (!loaded || ack) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/90 p-4" role="dialog" aria-modal="true" aria-labelledby="gate-h" data-testid="adult-gate">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-bg/90 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gate-h"
+      data-testid="adult-gate"
+    >
       <div className="w-full max-w-md rounded-lg border border-line-strong bg-surface p-5">
         <h2 id="gate-h" className="text-lg font-semibold text-ink">
           이용 전 확인해 주세요
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px] text-ink-2">
-          <li>ODDSCOPE는 확률·통계 교육과 위험 분석을 위한 <strong className="text-ink">가상 시뮬레이션 도구</strong>입니다. 실제 베팅이나 카지노와 연결되지 않습니다.</li>
-          <li>승패를 예측하지 않으며, 어떤 전략도 수익을 보장하지 않습니다. 카지노 게임의 기대값은 항상 음수입니다.</li>
+          <li>
+            ODDSCOPE는 확률·통계 교육과 위험 분석을 위한{' '}
+            <strong className="text-ink">가상 시뮬레이션 도구</strong>입니다. 실제 베팅이나 카지노와 연결되지
+            않습니다.
+          </li>
+          <li>
+            승패를 예측하지 않으며, 어떤 전략도 수익을 보장하지 않습니다. 카지노 게임의 기대값은 항상
+            음수입니다.
+          </li>
           <li>만 19세 이상 성인을 대상으로 합니다.</li>
-          <li>도박 문제 상담: 한국도박문제예방치유원 <strong className="num text-ink">1336</strong> (24시간, 무료)</li>
+          <li>
+            도박 문제 상담: 한국도박문제예방치유원 <strong className="num text-ink">1336</strong> (24시간,
+            무료)
+          </li>
         </ul>
         <div className="mt-5 flex justify-end">
           <button
@@ -152,7 +199,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only-focusable fixed top-2 left-2 z-50 rounded bg-teal px-3 py-2 text-bg">
         본문으로 건너뛰기
       </a>
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex" aria-label="주 메뉴">
+      <aside
+        className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex"
+        aria-label="주 메뉴"
+      >
         <div className="px-4 pt-4 pb-5">
           <Logo />
           <p className="mt-1 text-[11px] text-muted">Mathematical Observatory</p>
@@ -183,25 +233,42 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="lg:hidden">
             <Logo />
           </span>
-          <span className="hidden rounded border border-amber/40 px-2 py-0.5 text-[11px] text-amber sm:inline">{t('virtual')}</span>
+          <span className="hidden rounded border border-amber/40 px-2 py-0.5 text-[11px] text-amber sm:inline">
+            {t('virtual')}
+          </span>
           <div className="ml-auto flex items-center gap-2">
             <RunIndicator />
             <ModeSwitch />
           </div>
         </header>
         {open && (
-          <nav id="mobile-nav" aria-label="주 메뉴" className="border-b border-line bg-surface px-2 py-2 lg:hidden" data-testid="mobile-nav">
+          <nav
+            id="mobile-nav"
+            aria-label="주 메뉴"
+            className="border-b border-line bg-surface px-2 py-2 lg:hidden"
+            data-testid="mobile-nav"
+          >
             <NavItems onNavigate={() => setOpen(false)} />
           </nav>
         )}
 
-        <main id="main" ref={main} tabIndex={-1} className="min-w-0 flex-1 px-3 py-4 outline-none sm:px-5 lg:px-6">
+        <main
+          id="main"
+          ref={main}
+          tabIndex={-1}
+          className="min-w-0 flex-1 px-3 py-4 outline-none sm:px-5 lg:px-6"
+        >
           {children}
         </main>
 
-        <footer className="border-t border-line px-3 py-3 text-[12px] leading-relaxed text-muted sm:px-5" data-testid="footer">
-          ODDSCOPE는 확률·통계 학습과 위험 분석을 위한 가상 시뮬레이션입니다. 실제 베팅·카지노 연결·결과 예측 기능이 없으며, 어떤 전략도 수익을 보장하지 않습니다. 만 19세 이상.
-          도박 문제로 어려움이 있다면 한국도박문제예방치유원 <strong className="num text-ink-2">1336</strong>(24시간 무료)에 연락하세요. 모든 데이터는 이 기기에만 저장됩니다.
+        <footer
+          className="border-t border-line px-3 py-3 text-[12px] leading-relaxed text-muted sm:px-5"
+          data-testid="footer"
+        >
+          ODDSCOPE는 확률·통계 학습과 위험 분석을 위한 가상 시뮬레이션입니다. 실제 베팅·카지노 연결·결과 예측
+          기능이 없으며, 어떤 전략도 수익을 보장하지 않습니다. 만 19세 이상. 도박 문제로 어려움이 있다면
+          한국도박문제예방치유원 <strong className="num text-ink-2">1336</strong>(24시간 무료)에 연락하세요.
+          모든 데이터는 이 기기에만 저장됩니다.
         </footer>
       </div>
     </div>

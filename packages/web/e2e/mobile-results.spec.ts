@@ -15,7 +15,13 @@ for (const vp of [
       await acknowledge(page);
       await page.getByTestId('sessions-select').selectOption('5000');
       await page.getByTestId('run-button').tap();
-      await expect(page.getByTestId('run-status')).toContainText('완료', { timeout: 60_000 });
+      await expect(page.getByTestId('key-stats')).toBeVisible({ timeout: 60_000 });
+      if (vp.width < 1024) {
+        // Small screens: the results pane opens automatically; the input pane is one tab away.
+        await expect(page.getByTestId('tab-results')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByTestId('run-button')).toBeHidden();
+      }
+      await expect(page.getByTestId('result-headline')).toBeVisible();
       for (const id of ['chart-paths-chart', 'chart-hist-chart', 'chart-reasons-chart']) {
         await expect(page.getByTestId(id).locator('canvas').first()).toBeVisible();
       }

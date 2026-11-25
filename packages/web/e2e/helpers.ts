@@ -6,6 +6,7 @@ export const PAGES = [
   { path: '/strategies', name: 'strategy-lab', heading: '전략 랩' },
   { path: '/simulation', name: 'simulation-lab', heading: '시뮬레이션 랩' },
   { path: '/risk', name: 'risk-lab', heading: '위험 랩' },
+  { path: '/learn', name: 'learn', heading: '학습 실험실' },
   { path: '/knowledge', name: 'knowledge', heading: '지식' },
   { path: '/settings', name: 'settings', heading: '설정' },
 ] as const;
@@ -18,13 +19,15 @@ export const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ] as const;
 
-export const SHOTS = '../../docs/reports/phase2-screenshots';
+export const SHOTS = '../../docs/reports/phase3-screenshots';
 
 /** Collect console errors and uncaught page errors. */
 export function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    // Firefox logs a font request cancelled by page navigation as an error (NS_BINDING_ABORTED = 2152398850).
+    // That is the test navigating away mid-download, not an application error; every other error is kept.
+    if (m.type() === 'error' && !/downloadable font: download failed .*status=2152398850/.test(m.text())) errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(e.message));
   return errors;
@@ -62,6 +65,8 @@ export async function clippedText(page: Page): Promise<string[]> {
       const cs = getComputedStyle(el);
       if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') continue;
       if (el.closest('[data-chart], .overflow-x-auto')) continue;
+      // Invisible enlarged touch target (::before inset −12px) widens scrollWidth without clipping any text.
+      if (el.classList.contains('hit-area')) continue;
       if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) out.push(`${el.tagName.toLowerCase()}: ${el.textContent?.trim().slice(0, 40)}`);
     }
     return out;

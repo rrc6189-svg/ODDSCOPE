@@ -1,14 +1,34 @@
-import { templateExplanation } from '@oddscope/content';
+import {
+  METRIC_DEFINITIONS,
+  TERMINATION_GROUPS,
+  metricDefinition,
+  riskMetricValues,
+  riskStory,
+  templateExplanation,
+  type ExactValues,
+  type MetricValue,
+} from '@oddscope/content';
+import { GAME_RULE_REGISTRY, registrySource } from '@oddscope/games';
 import type { SimulationSummary } from '@oddscope/simulation';
 import { TERMINATION_LABELS, type TerminationReason } from '@oddscope/shared';
 import { useMemo } from 'react';
 import { ChartCard } from '../charts/ChartCard';
 import { convergence, fanChart, finalHistogram, samplePaths, terminationBars } from '../charts/builders';
-import { freq, money, pct } from '../lib/format';
+import { freq, money, ms, pct } from '../lib/format';
 import type { ExactDigest } from '../state/db';
 import { useRun } from '../state/run';
-import { useSettings } from '../state/settings';
-import { Card, Notice, Stat, Term } from './ui';
+import { useSettings, type UnitLabel } from '../state/settings';
+import { Basis, Card, DataTable, Disclosure, Notice, Stat, StatusBadge, Term } from './ui';
+
+const unitSuffix = (unit: UnitLabel) => (unit === 'unit' ? '' : '원');
+const toExact = (ex: ExactDigest | null): ExactValues | null =>
+  ex
+    ? {
+        expectedProfit: ex.expectedProfit,
+        expectedWagered: ex.expectedWagered,
+        reasonProbabilities: ex.reasonProbabilities,
+      }
+    : null;
 
 /** Key metrics: expected value always next to risk metrics. */
 export function KeyStats({ s, exact }: { s: SimulationSummary; exact: ExactDigest | null }) {
@@ -17,12 +37,14 @@ export function KeyStats({ s, exact }: { s: SimulationSummary; exact: ExactDiges
   const ex = exact;
   const ep = ex ? ex.expectedProfit : s.profit.mean;
   const pTarget = ex ? (ex.reasonProbabilities.TARGET_REACHED ?? 0) : s.probabilities.targetReached.p;
-  const pStop = ex ? (ex.reasonProbabilities.STOP_LOSS ?? 0) + (ex.reasonProbabilities.BANKRUPT ?? 0) : s.probabilities.stopLossOrBankrupt.p;
+  const pStop = ex
+    ? (ex.reasonProbabilities.STOP_LOSS ?? 0) + (ex.reasonProbabilities.BANKRUPT ?? 0)
+    : s.probabilities.stopLossOrBankrupt.p;
   const pNeg = ex ? ex.pProfitNegative : s.probabilities.profitNegative.p;
   const ciText = (e: { lower: number; upper: number }) => `95% CI ${pct(e.lower)}–${pct(e.upper)}`;
   const beginner = mode === 'beginner';
   return (
-    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 md:grid-cols-3" data-testid="key-stats">
+    <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2 md:grid-cols-3" data-testid="key-stats">
       <Stat
         testId="stat-ev"
         label={<Term id="ev">기대손익</Term>}
@@ -31,37 +53,157 @@ export function KeyStats({ s, exact }: { s: SimulationSummary; exact: ExactDiges
         basis={!!ex}
         sub={ex ? '플레이하지 않으면 0원' : `±${money(1.96 * s.profit.se, unit)} (95%)`}
       />
-      <Stat label="목표 도달" value={beginner ? freq(pTarget) : pct(pTarget)} basis={!!ex} sub={ex ? undefined : beginner ? undefined : ciText(s.probabilities.targetReached)} testId="stat-target" text={beginner} />
-      <Stat label="손실 한도·자금 소진" value={beginner ? freq(pStop) : pct(pStop)} tone="caution" basis={!!ex} sub={ex || beginner ? undefined : ciText(s.probabilities.stopLossOrBankrupt)} testId="stat-stop" text={beginner} />
-      <Stat label="손실로 끝남" value={beginner ? freq(pNeg) : pct(pNeg)} tone="caution" basis={!!ex} testId="stat-neg" text={beginner} />
-      <Stat label={<Term id="quantile">하위 5% 손익</Term>} value={money(s.profit.quantiles.p05, unit, { signed: true })} tone="caution" basis={false} sub={beginner ? '100번 중 5번은 이보다 나쁨' : `CVaR ${money(s.profit.tail.cvar, unit, { signed: true })}`} testId="stat-p05" />
-      <Stat label="평균 누적 베팅" value={money(ex ? ex.expectedWagered : s.wagered.mean, unit, { compact: true })} basis={!!ex} sub={`평균 ${(ex ? ex.expectedRounds : s.rounds.mean).toFixed(1)}회차`} testId="stat-wagered" />
+      <Stat
+        label="손실로 끝남"
+        value={beginner ? freq(pNeg) : pct(pNeg)}
+        tone="caution"
+        basis={!!ex}
+        testId="stat-neg"
+        text={beginner}
+      />
+      <Stat
+        label="손실 한도·자금 소진"
+        value={beginner ? freq(pStop) : pct(pStop)}
+        tone="caution"
+        basis={!!ex}
+        sub={ex || beginner ? undefined : ciText(s.probabilities.stopLossOrBankrupt)}
+        testId="stat-stop"
+        text={beginner}
+      />
+      <Stat
+        label="목표 도달"
+        value={beginner ? freq(pTarget) : pct(pTarget)}
+        basis={!!ex}
+        sub={ex ? undefined : beginner ? '높아도 평균은 손실' : ciText(s.probabilities.targetReached)}
+        testId="stat-target"
+        text={beginner}
+      />
+      <Stat
+        label={<Term id="quantile">하위 5% 손익</Term>}
+        value={money(s.profit.quantiles.p05, unit, { signed: true })}
+        tone="caution"
+        basis={false}
+        sub={
+          beginner
+            ? '100번 중 5번은 이보다 나쁨'
+            : `CVaR ${money(s.profit.tail.cvar, unit, { signed: true })}`
+        }
+        testId="stat-p05"
+      />
+      <Stat
+        label="평균 누적 베팅"
+        value={money(ex ? ex.expectedWagered : s.wagered.mean, unit, { compact: true })}
+        basis={!!ex}
+        sub={`평균 ${(ex ? ex.expectedRounds : s.rounds.mean).toFixed(1)}회차`}
+        testId="stat-wagered"
+      />
     </div>
+  );
+}
+
+/** Beginner flow steps 1–3: headline, key risks, plain-language explanation (engine numbers only). */
+export function RiskStoryView({
+  s,
+  exact,
+  baseUnit,
+}: {
+  s: SimulationSummary;
+  exact: ExactDigest | null;
+  baseUnit: number;
+}) {
+  const unit = useSettings((st) => st.unit);
+  const story = useMemo(
+    () => riskStory({ summary: s, exact: toExact(exact), unit: unitSuffix(unit), baseUnit }),
+    [s, exact, unit, baseUnit],
+  );
+  return (
+    <>
+      <section
+        aria-labelledby="headline-h"
+        className="rounded-xl border border-amber/40 bg-amber/5 p-4 sm:p-5"
+        data-testid="result-headline"
+      >
+        <h2 id="headline-h" className="text-[13px] font-semibold tracking-wide text-amber">
+          핵심 결과
+        </h2>
+        <p className="mt-1 text-[18px] leading-snug font-semibold text-ink sm:text-[20px]">
+          {story.headline}
+        </p>
+      </section>
+      {story.keyRisks.length > 0 && (
+        <Card title="주요 위험 요소" id="key-risks">
+          <ul className="grid gap-2.5 sm:grid-cols-2" data-testid="key-risks">
+            {story.keyRisks.map((r) => (
+              <li key={r.id} className="rounded-lg border border-line bg-surface-2 p-3">
+                <p
+                  className={`text-[14px] font-semibold ${r.tone === 'caution' ? 'text-amber' : 'text-ink'}`}
+                >
+                  {r.title}
+                </p>
+                <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{r.text}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card title="쉬운 설명" id="plain-explanation">
+        <dl className="prose-measure space-y-3.5" data-testid="plain-explanation">
+          {story.explanations.map((x) => (
+            <div key={x.id}>
+              <dt
+                className={`text-[15px] font-semibold ${x.tone === 'caution' ? 'text-amber' : 'text-teal'}`}
+              >
+                {x.title}
+              </dt>
+              <dd className="mt-1 text-[15px] leading-relaxed text-ink-2">{x.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-[13px] text-muted">
+          엔진 결과로 만든 템플릿 설명입니다(외부 AI 미사용). 특정 베팅액·전략·목표 달성 방법을 추천하지
+          않습니다.
+        </p>
+      </Card>
+    </>
   );
 }
 
 export function Explanation({ s, exact }: { s: SimulationSummary; exact: boolean }) {
   const mode = useSettings((st) => st.mode);
   const unit = useSettings((st) => st.unit);
-  const e = useMemo(() => templateExplanation({ summary: s, mode, unit: unit === 'unit' ? '' : '원', exact: false }), [s, mode, unit]);
+  const e = useMemo(
+    () => templateExplanation({ summary: s, mode, unit: unitSuffix(unit), exact: false }),
+    [s, mode, unit],
+  );
   return (
-    <Card title="결과 해설" id="explanation" dense>
-      <ul className="space-y-1.5 text-[14px] leading-relaxed" data-testid="explanation">
+    <Card title={mode === 'beginner' ? '결과 해설 (요약)' : '결과 해설'} id="explanation" dense>
+      <ul className="space-y-2 text-[15px] leading-relaxed" data-testid="explanation">
         {e.sections
           .filter((x) => x.id !== 'warning')
           .map((x, i) => (
             <li key={i} className={x.tone === 'caution' ? 'text-ink' : 'text-ink-2'}>
-              {x.tone === 'caution' && <span className="mr-1.5 inline-block h-1.5 w-1.5 translate-y-[-2px] rounded-full bg-amber" aria-hidden />}
+              {x.tone === 'caution' && (
+                <span
+                  className="mr-1.5 inline-block h-1.5 w-1.5 translate-y-[-2px] rounded-full bg-amber"
+                  aria-hidden
+                />
+              )}
               {x.text}
             </li>
           ))}
       </ul>
-      <p className="mt-2 text-[11px] text-muted">템플릿 기반 설명입니다(외부 AI 미사용).{exact ? ' 위 핵심 지표의 기대손익·확률은 정확 계산값이며, 해설의 수치는 시뮬레이션 추정값입니다.' : ''}</p>
+      <p className="mt-2 text-[13px] text-muted">
+        템플릿 기반 설명입니다(외부 AI 미사용).
+        {exact
+          ? ' 핵심 지표의 기대손익·확률은 정확 계산값이며, 이 해설의 수치는 시뮬레이션 추정값입니다.'
+          : ''}
+      </p>
     </Card>
   );
 }
 
-export function ResultCharts({ s }: { s: SimulationSummary }) {
+/** Charts. `which` = 'key' shows the two charts beginners see first; 'rest' the remaining; 'all' everything. */
+export function ResultCharts({ s, which = 'all' }: { s: SimulationSummary; which?: 'key' | 'rest' | 'all' }) {
   const unit = useSettings((st) => st.unit);
   const conv = useRun((st) => st.convergence);
   const exact = useRun((st) => st.exact);
@@ -69,14 +211,298 @@ export function ResultCharts({ s }: { s: SimulationSummary }) {
   const hist = useMemo(() => finalHistogram(s, unit), [s, unit]);
   const fan = useMemo(() => fanChart(s, unit), [s, unit]);
   const term = useMemo(() => terminationBars(s, exact?.reasonProbabilities ?? null), [s, exact]);
-  const cv = useMemo(() => (conv.length > 1 ? convergence(conv, unit, exact?.expectedProfit ?? null) : null), [conv, unit, exact]);
+  const cv = useMemo(
+    () => (conv.length > 1 ? convergence(conv, unit, exact?.expectedProfit ?? null) : null),
+    [conv, unit, exact],
+  );
+  const key = which !== 'rest';
+  const rest = which !== 'key';
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      {paths && <ChartCard id="chart-paths" code="A" title="자금 변화 (표본 세션)" option={paths.option} table={paths.table} exact={false} note={`처음 ${s.samplePaths.length}개 세션의 실제 경로입니다. 선에 마우스를 올리면 강조됩니다.`} />}
-      {fan && <ChartCard id="chart-fan" title="회차별 자금 분위수 (팬 차트)" option={fan.option} table={fan.table} exact={false} note={`처음 ${s.bands!.basedOnSessions.toLocaleString()}세션 기준. 종료된 세션은 최종 자금을 유지합니다.`} />}
-      <ChartCard id="chart-hist" code="F" title="최종 자금 분포" option={hist.option} table={hist.table} exact={false} />
-      <ChartCard id="chart-reasons" code="D" title="종료 사유 분포" option={term.option} table={term.table} exact={!!exact} note={exact ? '막대는 정확값, 표에 추정값과 신뢰구간을 함께 표시합니다.' : undefined} />
-      {cv && <ChartCard id="chart-convergence" title="시뮬레이션 수렴 (평균 손익)" option={cv.option} table={cv.table} exact={false} note={exact ? '주황 기준선은 정확 계산값입니다. 세션이 늘수록 신뢰구간이 좁아집니다.' : '세션이 늘수록 신뢰구간이 좁아집니다.'} className="xl:col-span-2" />}
+      {key && (
+        <ChartCard
+          id="chart-hist"
+          code="F"
+          title="최종 손익 분포 — 세션이 어떻게 끝났나"
+          option={hist.option}
+          table={hist.table}
+          exact={false}
+          note="막대 하나는 비슷한 결과로 끝난 세션의 비율입니다. 평균선 하나로는 보이지 않는 퍼짐을 보여줍니다."
+        />
+      )}
+      {key && (
+        <ChartCard
+          id="chart-reasons"
+          code="D"
+          title="종료 사유 분포"
+          option={term.option}
+          table={term.table}
+          exact={!!exact}
+          note={
+            exact
+              ? '막대는 정확값, 표에 추정값과 신뢰구간을 함께 표시합니다.'
+              : '손실 한도·자금 고갈, 목표 도달, 시간·회차 종료는 서로 다른 사건입니다.'
+          }
+        />
+      )}
+      {key && paths && (
+        <ChartCard
+          id="chart-paths"
+          code="A"
+          title="자금 변화 (표본 세션)"
+          option={paths.option}
+          table={paths.table}
+          exact={false}
+          note={`처음 ${s.samplePaths.length}개 세션의 실제 경로입니다.`}
+        />
+      )}
+      {rest && fan && (
+        <ChartCard
+          id="chart-fan"
+          title="회차별 자금 분위수 (팬 차트)"
+          option={fan.option}
+          table={fan.table}
+          exact={false}
+          note={`처음 ${s.bands!.basedOnSessions.toLocaleString()}세션 기준. 종료된 세션은 최종 자금을 유지합니다.`}
+        />
+      )}
+      {rest && cv && (
+        <ChartCard
+          id="chart-convergence"
+          title="시뮬레이션 수렴 (평균 손익)"
+          option={cv.option}
+          table={cv.table}
+          exact={false}
+          note={
+            exact
+              ? '주황 기준선은 정확 계산값입니다. 세션이 늘수록 신뢰구간이 좁아집니다.'
+              : '세션이 늘수록 신뢰구간이 좁아집니다.'
+          }
+          className={fan ? 'xl:col-span-2' : undefined}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Convergence status from the 95% CI half-width of the mean profit, relative to one base stake:
+ * ≤ 5% stable, ≤ 25% moderate, otherwise unstable. (Exact DP results need no convergence.)
+ */
+export function convergenceStatus(
+  s: SimulationSummary,
+  baseUnit: number,
+): { level: 'stable' | 'moderate' | 'unstable'; halfWidth: number; ratio: number } {
+  const halfWidth = 1.96 * s.profit.se;
+  const ratio = baseUnit > 0 ? halfWidth / baseUnit : Infinity;
+  return { level: ratio <= 0.05 ? 'stable' : ratio <= 0.25 ? 'moderate' : 'unstable', halfWidth, ratio };
+}
+
+function fmtMetric(v: MetricValue, unit: UnitLabel): string {
+  if (v.kind === 'money')
+    return money(v.value, unit, {
+      signed: v.id === 'expected-profit' || v.id === 'q01' || v.id === 'q05' || v.id === 'cvar05',
+    });
+  if (v.kind === 'probability' || v.kind === 'ratio') return pct(v.value, v.kind === 'ratio' ? 3 : 2);
+  return v.value.toFixed(2);
+}
+function fmtInterval(v: MetricValue, unit: UnitLabel): string {
+  if (v.lower === null || v.upper === null) return '—';
+  const f = (x: number) =>
+    v.kind === 'money' ? money(x, unit, { signed: true }) : v.kind === 'count' ? x.toFixed(2) : pct(x, 2);
+  return `${f(v.lower)} ~ ${f(v.upper)}`;
+}
+
+/** Step 5: detailed statistics with definitions (per round vs per session kept apart). */
+export function DetailedStats({ s, exact }: { s: SimulationSummary; exact: ExactDigest | null }) {
+  const unit = useSettings((st) => st.unit);
+  const values = useMemo(() => riskMetricValues(s, toExact(exact)), [s, exact]);
+  const row = (v: MetricValue) => {
+    const d = metricDefinition(v.id);
+    return [
+      <span key="n" className="font-medium text-ink">
+        {d.name}
+      </span>,
+      d.scope === 'round' ? '회차' : '세션',
+      fmtMetric(v, unit),
+      fmtInterval(v, unit),
+      <Basis key="b" exact={v.basis === 'exact'} />,
+      v.n !== null ? v.n.toLocaleString() : '—',
+    ];
+  };
+  const observed = Object.values(s.reasons).filter((e) => e.k > 0).length;
+  return (
+    <div className="space-y-4" data-testid="detailed-stats">
+      <DataTable
+        caption="위험 지표"
+        testId="metric-table"
+        head={['지표', '기준', '값', '95% 구간', '계산', '표본 n']}
+        numericCols={[2, 5]}
+        rows={values.map(row)}
+      />
+      <div>
+        <h3 className="mb-2 text-[15px] font-semibold text-ink">종료 조건별 비율</h3>
+        <DataTable
+          caption="종료 사유 그룹"
+          testId="termination-groups"
+          head={['그룹', '의미', '사유', '비율']}
+          numericCols={[3]}
+          rows={TERMINATION_GROUPS.map((g) => {
+            const p = g.reasons.reduce(
+              (a, r) =>
+                a +
+                (exact ? (exact.reasonProbabilities[r] ?? 0) : (s.reasons[r as TerminationReason]?.p ?? 0)),
+              0,
+            );
+            return [
+              g.label,
+              g.meaning,
+              g.reasons.map((r) => TERMINATION_LABELS[r as TerminationReason]?.ko ?? r).join(', '),
+              pct(p, 2),
+            ];
+          })}
+        />
+        <p className="mt-1.5 text-[13px] text-muted">
+          세 그룹은 서로 다른 사건이며 합치지 않습니다. 시뮬레이션에서 관찰된 종료 사유 {observed}종.
+        </p>
+      </div>
+      <Disclosure
+        title="지표 정의·계산 방법·한계"
+        summary="각 지표가 무엇을 뜻하고 어디까지 믿을 수 있는지"
+        testId="metric-definitions"
+      >
+        <dl className="space-y-3">
+          {METRIC_DEFINITIONS.map((d) => (
+            <div key={d.id} className="rounded-lg border border-line bg-surface-2 p-3">
+              <dt className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
+                {d.name}
+                <span className="rounded border border-line-strong px-1.5 text-[12px] font-normal text-muted">
+                  {d.scope === 'round' ? '회차 기준' : '세션 기준'}
+                </span>
+              </dt>
+              <dd className="mt-1 space-y-1 text-[14px] leading-relaxed text-ink-2">
+                <p>{d.definition}</p>
+                <p>
+                  <span className="text-muted">계산식 </span>
+                  <code className="num text-[13px] text-ink">{d.formula}</code>{' '}
+                  <span className="text-muted">· 단위 {d.unit}</span>
+                </p>
+                <p>
+                  <span className="text-muted">방법 </span>
+                  {d.method}
+                </p>
+                <p className="text-amber/90">
+                  <span className="text-muted">한계 </span>
+                  {d.limits}
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
+    </div>
+  );
+}
+
+/** Step 6: how it was computed and where the rules come from. */
+export function MethodAndSources({
+  s,
+  exact,
+  baseUnit,
+  presetKey,
+}: {
+  s: SimulationSummary;
+  exact: ExactDigest | null;
+  baseUnit: number;
+  presetKey: string | null;
+}) {
+  const unit = useSettings((st) => st.unit);
+  const run = useRun();
+  const conv = convergenceStatus(s, baseUnit);
+  const record = GAME_RULE_REGISTRY.find((r) => presetKey && r.presets.includes(presetKey));
+  const convLabel = { stable: '안정', moderate: '보통', unstable: '불안정' }[conv.level];
+  return (
+    <div className="space-y-4 text-[15px] leading-relaxed text-ink-2" data-testid="method-sources">
+      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+        <div>
+          <dt className="text-[13px] text-muted">계산 방법</dt>
+          <dd>
+            {exact ? '정확 계산(동적 계획법) + 몬테카를로(분포·꼬리 지표)' : '몬테카를로 시뮬레이션 (추정값)'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">세션 수 · 시드</dt>
+          <dd className="num">
+            {s.meta.sessions.toLocaleString()} / {s.meta.requested.toLocaleString()} · {s.meta.seed}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">수렴 상태</dt>
+          <dd data-testid="convergence-status">
+            {exact
+              ? '정확값 — 수렴 판단 불필요'
+              : `${convLabel} — 평균 손익 95% 구간 반폭 ${money(conv.halfWidth, unit)} (1회 베팅 단위의 ${pct(conv.ratio, 1)})`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">분위수 계산</dt>
+          <dd>
+            {s.meta.quantileMethod === 'exact' ? '세션별 값 전수 정렬' : '저수지 표본 근사(메모리 한도 초과)'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">기대값 항등식 검사</dt>
+          <dd>
+            z = {s.invariant.z.toFixed(2)} ({s.invariant.pass ? '통과' : '확인 필요'}) — E[손익] = Σ 회차별
+            기대손익
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-muted">엔진 버전 · 모델</dt>
+          <dd className="num text-[14px]">
+            {s.meta.engineVersion} · {s.meta.modelId} ({s.meta.modelConfidence})
+          </dd>
+        </div>
+        {run.perf && (
+          <div className="sm:col-span-2">
+            <dt className="text-[13px] text-muted">성능 측정 (이 실행)</dt>
+            <dd className="num text-[14px]" data-testid="perf-line">
+              {ms(run.elapsedMs)} · Worker {run.workers}개 + 집계 Worker 1개 · 집계 메모리{' '}
+              {(run.perf.retainedBytes / 1048576).toFixed(1)} MB · 요약 계산 최대{' '}
+              {ms(run.perf.maxSummarizeMs)} (Worker 안)
+              {run.perf.mainHeapBytes !== null
+                ? ` · 화면 스레드 힙 ${(run.perf.mainHeapBytes / 1048576).toFixed(1)} MB`
+                : ''}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {record && (
+        <div className="rounded-lg border border-line bg-surface-2 p-3">
+          <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
+            게임 규칙 출처 · {record.nameKo} <StatusBadge status={record.status} />
+          </p>
+          <p className="mt-1 text-[14px]">{record.mathNote}</p>
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[13px]">
+            {[...record.officialSources, ...record.secondarySources].map((id) => {
+              const src = registrySource(id);
+              return src ? (
+                <li key={id}>
+                  {src.kind === 'official' ? '공식' : src.kind === 'secondary' ? '보조' : '수학 자료'} ·{' '}
+                  {src.title} ({src.accessed} 확인)
+                </li>
+              ) : null;
+            })}
+          </ul>
+          <p className="mt-2 text-[12px] text-muted">
+            외부 사이트는 개발 중 규칙 확인용 참고 자료이며, 이용을 권하는 링크가 아닙니다.
+          </p>
+        </div>
+      )}
+      <p className="text-[14px]">
+        가정: 각 회차는 확률 모델대로 독립적으로 일어나며(바카라는 매 라운드 새 슈 기준), 지급액은 내림
+        정산합니다. 시뮬레이션은 미래의 실제 결과를 예측하지 않습니다.
+      </p>
     </div>
   );
 }
@@ -96,10 +522,15 @@ export function Warnings({ s }: { s: SimulationSummary }) {
 
 function translateWarning(w: string): string {
   let m = /^Cancelled after (\d+) of (\d+) sessions/.exec(w);
-  if (m) return `${Number(m[1]).toLocaleString()} / ${Number(m[2]).toLocaleString()} 세션에서 취소되었습니다. 완료된 세션만으로 추정했습니다.`;
-  if (w.startsWith('Quantiles are approximate')) return '메모리 한도를 넘어 분위수는 표본(저수지) 기반 근사값입니다.';
+  if (m)
+    return `${Number(m[1]).toLocaleString()} / ${Number(m[2]).toLocaleString()} 세션에서 취소되었습니다. 완료된 세션만으로 추정했습니다(부분 결과).`;
+  if (w.startsWith('Quantiles are approximate'))
+    return '메모리 한도를 넘어 분위수는 표본(저수지) 기반 근사값입니다.';
+  if (w.startsWith('Profit reservoir merged')) return '분위수 표본을 조각별 표본에서 합쳐 근사했습니다.';
   m = /^"(\w+)" was observed only (\d+) times.*≈(\d+)%/.exec(w);
-  if (m) return `‘${TERMINATION_LABELS[m[1] as TerminationReason]?.ko ?? m[1]}’ 종료는 ${m[2]}번만 관찰되어 확률의 상대 오차가 큽니다(약 ${m[3]}%).`;
-  if (w.startsWith('The confidence interval of the mean profit is wider')) return '평균 손익의 신뢰구간이 평균보다 넓습니다. 꼬리가 두꺼운 전략은 세션 수를 늘려야 안정적인 평균을 얻을 수 있습니다.';
+  if (m)
+    return `‘${TERMINATION_LABELS[m[1] as TerminationReason]?.ko ?? m[1]}’ 종료는 ${m[2]}번만 관찰되어 확률의 상대 오차가 큽니다(약 ${m[3]}%).`;
+  if (w.startsWith('The confidence interval of the mean profit is wider'))
+    return '평균 손익의 신뢰구간이 평균보다 넓습니다. 꼬리가 두꺼운 전략은 세션 수를 늘려야 안정적인 평균을 얻을 수 있습니다.';
   return w;
 }

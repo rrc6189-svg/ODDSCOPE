@@ -116,6 +116,10 @@ export class LabouchereStrategy extends StatefulStrategy<LabState> {
   get completedCycles(): number {
     return this.s.cycles;
   }
+  /** The completed-cycle counter is bookkeeping only. */
+  override stateKey(): string {
+    return `${this.s.seq.join(',')}|${this.s.stop ? 1 : 0}`;
+  }
   private stakeUnits(): number {
     const q = this.s.seq;
     if (q.length === 0) return 0;
@@ -182,6 +186,10 @@ export class OscarsGrindStrategy extends StatefulStrategy<OscarState> {
   }
   get cycleProfit(): number {
     return this.s.cp;
+  }
+  /** The completed-cycle counter is bookkeeping only. */
+  override stateKey(): string {
+    return `${this.s.u}|${this.s.cp}`;
   }
   nextStake(ctx: StrategyContext): number {
     const needed = this.p.goalUnits * ctx.baseUnit - this.s.cp;

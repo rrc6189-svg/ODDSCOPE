@@ -1,13 +1,13 @@
 import { findPreset } from '@oddscope/games';
 import { ENGINE_VERSION } from '@oddscope/shared';
-import { compileSession, materializeConfig, summarize, type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
+import { type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
 import { getStrategyDefinition } from '@oddscope/strategies';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, DataTable, Field, Notice, PageHeader, Segmented, Select } from '../components/ui';
 import { money, ms } from '../lib/format';
 import { detectDevice } from '../sim/device';
-import { runPool } from '../sim/pool';
+import { runPoolSummarized } from '../sim/pool';
 import { APP_SCHEMA_VERSION, clearAll, deleteRun, exportAll, importAll, listRuns, storageEstimate, type SavedRun } from '../state/db';
 import { toConfig, useLab } from '../state/lab';
 import { useRun } from '../state/run';
@@ -33,9 +33,10 @@ export function compareSummaries(a: Comparable, b: Comparable): { same: boolean;
 }
 
 async function runOnce(config: SerializableSessionConfig, sessions: number, seed: number, workers: number) {
-  const h = runPool({ config, sessions, seed, workers, collect: { samplePaths: 0, bandSessions: 0 } }, () => {});
-  const snap = await h.promise;
-  return summarize(snap, compileSession(materializeConfig(config)));
+  const h = runPoolSummarized({ config, sessions, seed, workers, memoryLimitSessions: 1_000_000, intervalMs: 60_000, collect: { samplePaths: 0, bandSessions: 0 } }, () => {});
+  const res = await h.promise;
+  if (!res.summary) throw new Error('no result');
+  return res.summary;
 }
 
 function SavedRuns() {

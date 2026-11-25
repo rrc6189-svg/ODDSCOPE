@@ -1,0 +1,203 @@
+{
+  "measuredAt": "2026-11-25T13:44:07.582Z",
+  "node": "v26.13.1",
+  "platform": "win32",
+  "monteCarlo": [
+    {
+      "label": "플랫 · 뱅커 · 100회차",
+      "sessions": 100000,
+      "rounds": 10000000,
+      "ms": 1378.0461,
+      "roundsPerSecond": 7256651.283291612,
+      "sessionsPerSecond": 72566.51283291611
+    },
+    {
+      "label": "플랫 · 뱅커 · 1,000회차",
+      "sessions": 10000,
+      "rounds": 10000000,
+      "ms": 1382.0957999999998,
+      "roundsPerSecond": 7235388.458600338,
+      "sessionsPerSecond": 7235.388458600338
+    },
+    {
+      "label": "마틴게일 · 플레이어 · 목표/손실 한도 · 최대 1,000회차",
+      "sessions": 100000,
+      "rounds": 4102827.0000000233,
+      "ms": 756.1686999999997,
+      "roundsPerSecond": 5425809.082021016,
+      "sessionsPerSecond": 132245.62190950252
+    },
+    {
+      "label": "라부셰르 · 뱅커 · 손실 한도 · 300회차",
+      "sessions": 50000,
+      "rounds": 1293581.9999999956,
+      "ms": 365.5023999999994,
+      "roundsPerSecond": 3539188.7987602754,
+      "sessionsPerSecond": 136798.00734550602
+    }
+  ],
+  "dp": [
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 30,
+      "mode": "compressed",
+      "ms": 21.86449999999968,
+      "maxLiveStates": 445,
+      "expectedProfit": -3173.715222739731,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 30,
+      "mode": "phase2",
+      "ms": 308.1710000000003,
+      "maxLiveStates": 7815,
+      "expectedProfit": -3173.715222739731,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 60,
+      "mode": "compressed",
+      "ms": 123.13140000000021,
+      "maxLiveStates": 1189,
+      "expectedProfit": -6344.374061391922,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 60,
+      "mode": "phase2",
+      "ms": 3143.1513999999997,
+      "maxLiveStates": 46001,
+      "expectedProfit": -6344.374061392038,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 100,
+      "mode": "compressed",
+      "ms": 223.52679999999964,
+      "maxLiveStates": 1399,
+      "expectedProfit": -10530.893816622789,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 100,
+      "mode": "phase2",
+      "ms": 17169.975599999998,
+      "maxLiveStates": 87878,
+      "expectedProfit": -10530.893816623604,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 200,
+      "mode": "compressed",
+      "ms": 602.0875000000015,
+      "maxLiveStates": 1399,
+      "expectedProfit": -20521.58194680966,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 200,
+      "mode": "phase2",
+      "ms": 55822.035200000006,
+      "maxLiveStates": 97641,
+      "expectedProfit": -20521.581946812687,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 500,
+      "mode": "compressed",
+      "ms": 1619.7148999999918,
+      "maxLiveStates": 1399,
+      "expectedProfit": -46252.51513560361,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+      "rounds": 500,
+      "mode": "phase2",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    },
+    {
+      "label": "바카라 뱅커 · 마틴게일 (랩 기본값)",
+      "rounds": 200,
+      "mode": "compressed",
+      "ms": 45937.700700000016,
+      "maxLiveStates": 73073,
+      "expectedProfit": -14659.300502352882,
+      "outcome": "ok"
+    },
+    {
+      "label": "바카라 뱅커 · 마틴게일 (랩 기본값)",
+      "rounds": 200,
+      "mode": "phase2",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    },
+    {
+      "label": "바카라 뱅커 · 라부셰르 (랩 기본값)",
+      "rounds": 100,
+      "mode": "compressed",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    },
+    {
+      "label": "바카라 뱅커 · 라부셰르 (랩 기본값)",
+      "rounds": 100,
+      "mode": "phase2",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    },
+    {
+      "label": "바카라 뱅커 · 오스카 그라인드 (랩 기본값)",
+      "rounds": 100,
+      "mode": "compressed",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "state-limit"
+    },
+    {
+      "label": "바카라 뱅커 · 오스카 그라인드 (랩 기본값)",
+      "rounds": 100,
+      "mode": "phase2",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    },
+    {
+      "label": "유럽식 룰렛 레드 · 달랑베르",
+      "rounds": 200,
+      "mode": "compressed",
+      "ms": 280.62430000002496,
+      "maxLiveStates": 1834,
+      "expectedProfit": -14120.61766601821,
+      "outcome": "ok"
+    },
+    {
+      "label": "유럽식 룰렛 레드 · 달랑베르",
+      "rounds": 200,
+      "mode": "phase2",
+      "ms": null,
+      "maxLiveStates": null,
+      "expectedProfit": null,
+      "outcome": "time-limit"
+    }
+  ]
+}

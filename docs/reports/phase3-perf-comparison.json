@@ -1,0 +1,446 @@
+{
+  "phase2": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+    "cores": 6,
+    "measuredAt": [
+      "2026-11-25T14:33:31.632Z",
+      "2026-11-25T14:34:58.402Z",
+      "2026-11-25T14:36:12.452Z"
+    ],
+    "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+    "rows": [
+      {
+        "sessions": 5000,
+        "wallMs": [
+          812,
+          551,
+          626
+        ],
+        "maxFrameGapMs": [
+          250,
+          150,
+          183
+        ],
+        "p99FrameGapMs": [
+          250,
+          150,
+          183
+        ],
+        "mainHeapMB": [
+          20.1,
+          20.7,
+          20.4
+        ],
+        "median": {
+          "wallMs": 626,
+          "maxFrameGapMs": 183,
+          "p99FrameGapMs": 183,
+          "mainHeapMB": 20.4
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "sessions": 20000,
+        "wallMs": [
+          1117,
+          587,
+          996
+        ],
+        "maxFrameGapMs": [
+          83,
+          67,
+          83
+        ],
+        "p99FrameGapMs": [
+          83,
+          67,
+          83
+        ],
+        "mainHeapMB": [
+          48.4,
+          48,
+          53.8
+        ],
+        "median": {
+          "wallMs": 996,
+          "maxFrameGapMs": 83,
+          "p99FrameGapMs": 83,
+          "mainHeapMB": 48.4
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "sessions": 100000,
+        "wallMs": [
+          3508,
+          1632,
+          3255
+        ],
+        "maxFrameGapMs": [
+          500,
+          83,
+          200
+        ],
+        "p99FrameGapMs": [
+          217,
+          83,
+          183
+        ],
+        "mainHeapMB": [
+          44.3,
+          64.6,
+          81.5
+        ],
+        "median": {
+          "wallMs": 3255,
+          "maxFrameGapMs": 200,
+          "p99FrameGapMs": 183,
+          "mainHeapMB": 64.6
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "sessions": 200000,
+        "wallMs": [
+          9656,
+          3952,
+          4752
+        ],
+        "maxFrameGapMs": [
+          600,
+          117,
+          183
+        ],
+        "p99FrameGapMs": [
+          200,
+          83,
+          133
+        ],
+        "mainHeapMB": [
+          99.2,
+          54.4,
+          93.1
+        ],
+        "median": {
+          "wallMs": 4752,
+          "maxFrameGapMs": 183,
+          "p99FrameGapMs": 133,
+          "mainHeapMB": 93.1
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "sessions": 500000,
+        "wallMs": [
+          13158,
+          5660,
+          9113
+        ],
+        "maxFrameGapMs": [
+          467,
+          200,
+          317
+        ],
+        "p99FrameGapMs": [
+          133,
+          150,
+          183
+        ],
+        "mainHeapMB": [
+          109.3,
+          87.6,
+          73.4
+        ],
+        "median": {
+          "wallMs": 9113,
+          "maxFrameGapMs": 317,
+          "p99FrameGapMs": 150,
+          "mainHeapMB": 87.6
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "sessions": 1000000,
+        "wallMs": [
+          21569,
+          10259,
+          14615
+        ],
+        "maxFrameGapMs": [
+          750,
+          367,
+          317
+        ],
+        "p99FrameGapMs": [
+          217,
+          233,
+          250
+        ],
+        "mainHeapMB": [
+          148.4,
+          198.6,
+          48.7
+        ],
+        "median": {
+          "wallMs": 14615,
+          "maxFrameGapMs": 367,
+          "p99FrameGapMs": 233,
+          "mainHeapMB": 148.4
+        },
+        "errors": 0,
+        "perfLine": [
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "phase3": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+    "cores": 6,
+    "measuredAt": [
+      "2026-11-25T14:34:28.343Z",
+      "2026-11-25T14:35:30.876Z",
+      "2026-11-25T14:36:40.975Z"
+    ],
+    "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+    "rows": [
+      {
+        "sessions": 5000,
+        "wallMs": [
+          1113,
+          707,
+          1075
+        ],
+        "maxFrameGapMs": [
+          183,
+          183,
+          133
+        ],
+        "p99FrameGapMs": [
+          183,
+          183,
+          133
+        ],
+        "mainHeapMB": [
+          19.8,
+          19.2,
+          14.7
+        ],
+        "median": {
+          "wallMs": 1075,
+          "maxFrameGapMs": 183,
+          "p99FrameGapMs": 183,
+          "mainHeapMB": 19.2
+        },
+        "errors": 0,
+        "perfLine": [
+          "620ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 0.9 MB · 요약 계산 최대 13ms (Worker 안) · 화면 스레드 힙 12.2 MB",
+          "502ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 0.9 MB · 요약 계산 최대 14ms (Worker 안) · 화면 스레드 힙 12.0 MB",
+          "528ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 0.9 MB · 요약 계산 최대 13ms (Worker 안) · 화면 스레드 힙 18.0 MB"
+        ]
+      },
+      {
+        "sessions": 20000,
+        "wallMs": [
+          1137,
+          1137,
+          682
+        ],
+        "maxFrameGapMs": [
+          67,
+          67,
+          83
+        ],
+        "p99FrameGapMs": [
+          67,
+          67,
+          83
+        ],
+        "mainHeapMB": [
+          26.1,
+          16.9,
+          27
+        ],
+        "median": {
+          "wallMs": 1137,
+          "maxFrameGapMs": 67,
+          "p99FrameGapMs": 67,
+          "mainHeapMB": 26.1
+        },
+        "errors": 0,
+        "perfLine": [
+          "783ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 1.4 MB · 요약 계산 최대 18ms (Worker 안) · 화면 스레드 힙 26.2 MB",
+          "599ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 1.4 MB · 요약 계산 최대 19ms (Worker 안) · 화면 스레드 힙 24.3 MB",
+          "554ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 1.4 MB · 요약 계산 최대 20ms (Worker 안) · 화면 스레드 힙 27.6 MB"
+        ]
+      },
+      {
+        "sessions": 100000,
+        "wallMs": [
+          3586,
+          1654,
+          2131
+        ],
+        "maxFrameGapMs": [
+          183,
+          67,
+          233
+        ],
+        "p99FrameGapMs": [
+          183,
+          67,
+          233
+        ],
+        "mainHeapMB": [
+          18,
+          34.8,
+          24.5
+        ],
+        "median": {
+          "wallMs": 2131,
+          "maxFrameGapMs": 183,
+          "p99FrameGapMs": 183,
+          "mainHeapMB": 24.5
+        },
+        "errors": 0,
+        "perfLine": [
+          "3.0초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 3.8 MB · 요약 계산 최대 100ms (Worker 안) · 화면 스레드 힙 55.5 MB",
+          "1.4초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 3.8 MB · 요약 계산 최대 43ms (Worker 안) · 화면 스레드 힙 25.4 MB",
+          "1.6초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 3.8 MB · 요약 계산 최대 35ms (Worker 안) · 화면 스레드 힙 36.8 MB"
+        ]
+      },
+      {
+        "sessions": 200000,
+        "wallMs": [
+          4550,
+          2674,
+          2566
+        ],
+        "maxFrameGapMs": [
+          383,
+          67,
+          50
+        ],
+        "p99FrameGapMs": [
+          133,
+          50,
+          50
+        ],
+        "mainHeapMB": [
+          35.1,
+          37.3,
+          49.2
+        ],
+        "median": {
+          "wallMs": 2674,
+          "maxFrameGapMs": 67,
+          "p99FrameGapMs": 50,
+          "mainHeapMB": 37.3
+        },
+        "errors": 0,
+        "perfLine": [
+          "4.3초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 6.9 MB · 요약 계산 최대 110ms (Worker 안) · 화면 스레드 힙 26.1 MB",
+          "2.4초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 6.9 MB · 요약 계산 최대 64ms (Worker 안) · 화면 스레드 힙 28.2 MB",
+          "2.3초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 6.9 MB · 요약 계산 최대 73ms (Worker 안) · 화면 스레드 힙 40.4 MB"
+        ]
+      },
+      {
+        "sessions": 500000,
+        "wallMs": [
+          13987,
+          6934,
+          5622
+        ],
+        "maxFrameGapMs": [
+          1417,
+          133,
+          67
+        ],
+        "p99FrameGapMs": [
+          167,
+          50,
+          50
+        ],
+        "mainHeapMB": [
+          24.9,
+          29.9,
+          41.1
+        ],
+        "median": {
+          "wallMs": 6934,
+          "maxFrameGapMs": 133,
+          "p99FrameGapMs": 50,
+          "mainHeapMB": 29.9
+        },
+        "errors": 0,
+        "perfLine": [
+          "13.7초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 16.0 MB · 요약 계산 최대 291ms (Worker 안) · 화면 스레드 힙 17.8 MB",
+          "6.5초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 16.0 MB · 요약 계산 최대 157ms (Worker 안) · 화면 스레드 힙 17.5 MB",
+          "5.5초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 16.0 MB · 요약 계산 최대 185ms (Worker 안) · 화면 스레드 힙 33.9 MB"
+        ]
+      },
+      {
+        "sessions": 1000000,
+        "wallMs": [
+          18057,
+          12739,
+          9911
+        ],
+        "maxFrameGapMs": [
+          133,
+          67,
+          50
+        ],
+        "p99FrameGapMs": [
+          83,
+          50,
+          33
+        ],
+        "mainHeapMB": [
+          36.4,
+          31,
+          43.8
+        ],
+        "median": {
+          "wallMs": 12739,
+          "maxFrameGapMs": 67,
+          "p99FrameGapMs": 50,
+          "mainHeapMB": 36.4
+        },
+        "errors": 0,
+        "perfLine": [
+          "17.5초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 31.3 MB · 요약 계산 최대 435ms (Worker 안) · 화면 스레드 힙 26.1 MB",
+          "12.6초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 31.3 MB · 요약 계산 최대 346ms (Worker 안) · 화면 스레드 힙 24.1 MB",
+          "9.4초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 31.3 MB · 요약 계산 최대 329ms (Worker 안) · 화면 스레드 힙 33.2 MB"
+        ]
+      }
+    ]
+  }
+}

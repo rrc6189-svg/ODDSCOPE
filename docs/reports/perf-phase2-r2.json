@@ -1,0 +1,80 @@
+{
+  "label": "phase2-r2",
+  "measuredAt": "2026-11-25T14:34:58.402Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+  "cores": 6,
+  "results": [
+    {
+      "sessions": 5000,
+      "wallMs": 551,
+      "maxFrameGapMs": 150,
+      "p99FrameGapMs": 150,
+      "frames": 17,
+      "mainHeapMB": 20.7,
+      "status": "완료 · 5,000 / 5,000 세션 · 406ms · 정확 계산 중…",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    },
+    {
+      "sessions": 20000,
+      "wallMs": 587,
+      "maxFrameGapMs": 67,
+      "p99FrameGapMs": 67,
+      "frames": 27,
+      "mainHeapMB": 48,
+      "status": "완료 · 20,000 / 20,000 세션 · 437ms · 정확 계산 중…",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    },
+    {
+      "sessions": 100000,
+      "wallMs": 1632,
+      "maxFrameGapMs": 83,
+      "p99FrameGapMs": 83,
+      "frames": 84,
+      "mainHeapMB": 64.6,
+      "status": "완료 · 100,000 / 100,000 세션 · 1.4초 · 정확 계산 중…",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    },
+    {
+      "sessions": 200000,
+      "wallMs": 3952,
+      "maxFrameGapMs": 117,
+      "p99FrameGapMs": 83,
+      "frames": 201,
+      "mainHeapMB": 54.4,
+      "status": "완료 · 200,000 / 200,000 세션 · 3.4초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    },
+    {
+      "sessions": 500000,
+      "wallMs": 5660,
+      "maxFrameGapMs": 200,
+      "p99FrameGapMs": 150,
+      "frames": 262,
+      "mainHeapMB": 87.6,
+      "status": "완료 · 500,000 / 500,000 세션 · 5.4초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    },
+    {
+      "sessions": 1000000,
+      "wallMs": 10259,
+      "maxFrameGapMs": 367,
+      "p99FrameGapMs": 233,
+      "frames": 436,
+      "mainHeapMB": 198.6,
+      "status": "완료 · 1,000,000 / 1,000,000 세션 · 9.8초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": null,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "label": "phase3-r2",
+  "measuredAt": "2026-11-25T14:35:30.876Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+  "cores": 6,
+  "results": [
+    {
+      "sessions": 5000,
+      "wallMs": 707,
+      "maxFrameGapMs": 183,
+      "p99FrameGapMs": 183,
+      "frames": 22,
+      "mainHeapMB": 19.2,
+      "status": "완료 · 5,000 / 5,000 세션 · 502ms · 정확 계산 중…",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "502ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 0.9 MB · 요약 계산 최대 14ms (Worker 안) · 화면 스레드 힙 12.0 MB",
+      "errors": []
+    },
+    {
+      "sessions": 20000,
+      "wallMs": 1137,
+      "maxFrameGapMs": 67,
+      "p99FrameGapMs": 67,
+      "frames": 55,
+      "mainHeapMB": 16.9,
+      "status": "완료 · 20,000 / 20,000 세션 · 599ms",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "599ms · Worker 5개 + 집계 Worker 1개 · 집계 메모리 1.4 MB · 요약 계산 최대 19ms (Worker 안) · 화면 스레드 힙 24.3 MB",
+      "errors": []
+    },
+    {
+      "sessions": 100000,
+      "wallMs": 1654,
+      "maxFrameGapMs": 67,
+      "p99FrameGapMs": 67,
+      "frames": 86,
+      "mainHeapMB": 34.8,
+      "status": "완료 · 100,000 / 100,000 세션 · 1.4초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "1.4초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 3.8 MB · 요약 계산 최대 43ms (Worker 안) · 화면 스레드 힙 25.4 MB",
+      "errors": []
+    },
+    {
+      "sessions": 200000,
+      "wallMs": 2674,
+      "maxFrameGapMs": 67,
+      "p99FrameGapMs": 50,
+      "frames": 145,
+      "mainHeapMB": 37.3,
+      "status": "완료 · 200,000 / 200,000 세션 · 2.4초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "2.4초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 6.9 MB · 요약 계산 최대 64ms (Worker 안) · 화면 스레드 힙 28.2 MB",
+      "errors": []
+    },
+    {
+      "sessions": 500000,
+      "wallMs": 6934,
+      "maxFrameGapMs": 133,
+      "p99FrameGapMs": 50,
+      "frames": 373,
+      "mainHeapMB": 29.9,
+      "status": "완료 · 500,000 / 500,000 세션 · 6.5초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "6.5초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 16.0 MB · 요약 계산 최대 157ms (Worker 안) · 화면 스레드 힙 17.5 MB",
+      "errors": []
+    },
+    {
+      "sessions": 1000000,
+      "wallMs": 12739,
+      "maxFrameGapMs": 67,
+      "p99FrameGapMs": 50,
+      "frames": 708,
+      "mainHeapMB": 31,
+      "status": "완료 · 1,000,000 / 1,000,000 세션 · 12.6초",
+      "workers": "Worker 5개 · 코어 6개 · 메모리 16GB",
+      "perfLine": "12.6초 · Worker 5개 + 집계 Worker 1개 · 집계 메모리 31.3 MB · 요약 계산 최대 346ms (Worker 안) · 화면 스레드 힙 24.1 MB",
+      "errors": []
+    }
+  ]
+}

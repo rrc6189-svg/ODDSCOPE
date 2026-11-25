@@ -1,4 +1,4 @@
-# ODDSCOPE 아키텍처 (PHASE 2 기준)
+# ODDSCOPE 아키텍처 (PHASE 3 기준)
 
 ## 1. 모듈 구조
 
@@ -107,3 +107,39 @@ packages/
 | Worker 풀 | `web/src/sim/pool.ts` — 세션 범위를 청크로 나눠 유휴 Worker에 순서대로 배정하고, 완료된 청크를 **연속 접두부만** 병합. 따라서 진행 중 결과와 취소된 결과도 같은 시드의 단일 실행과 동일. Worker 수·최대 세션·정확 분위수 보관 한도는 `device.ts`가 기기(코어·메모리·모바일)로 결정 |
 | 설명 | `content/src/explain.ts` 템플릿(초보자: 자연 빈도, 전문가: CI·CVaR·시드). `ExplanationProvider` 인터페이스는 향후 AI 제공자용이며 현재 연결 없음 |
 | 브라우저 검증 | `web/e2e` Playwright — 320/390/768/1440/1920px 레이아웃·잘림·콘솔 오류·axe 접근성, 실행·취소·저장·재현·단일/병렬 일치, 스크린샷 → `docs/reports/phase2-screenshots` |
+
+## 11. PHASE 3 추가 구조
+
+### 11-1. 게임 규칙 레지스트리 (`games/src/registry.ts`)
+
+`GAME_RULE_REGISTRY`는 조사한 게임마다 공식 이름·한국어 이름·제공사와 제공사 확인 상태·버전·진행 방식·결과 결정 방식·확률 모델 종류·배당·수수료·사이드 베팅·무작위 배수·RTP 주장(출처별)·가정·공식/보조 출처·확인일·출처 간 불일치·구현 상태(연결된 `MODEL_PRESETS` 키)·검증 상태·수학 검증 메모를 담습니다. `REGISTRY_SOURCES`(열람한 페이지)와 `UNREACHED_SOURCES`(열지 못한 페이지와 사유)를 분리하고, `validateRegistry()`가 구조를 검사합니다. 공개 RTP 주장과 엔진 값의 대조는 `validation/src/registryCheck.ts`.
+
+### 11-2. DP 가속 (`simulation/src/exact/dp.ts`)
+
+- `Strategy.stateKey?()`: 다음 행동에 영향을 주는 상태만 담은 정준 키. 예) 진행형 전략은 단위·(상한이 있을 때만) 연승·연패·정지 플래그, 오스카 그라인드는 사이클 수를 제외. 기본값은 `getState()`.
+- 결과 병합: 지급(분자/분모)·사이드 손익·승패 분류가 같은 결과를 확률 합으로 묶음.
+- 상태 저장: 전략 키 그룹 → 잔액 Map. `exactSession(cfg, { compress: false })`로 PHASE 2 동작을 재현할 수 있고, 두 방식의 결과가 같음을 모든 전략에 대해 테스트합니다.
+- `exactDistributionMetrics()`: 정확한 최종 분포에서 평균·표준편차·분위수(하위 규약)·CVaR 5%·손실/이익 확률.
+
+### 11-3. Worker 역할
+
+| 역할 | 메시지 | 내용 |
+| --- | --- | --- |
+| 시뮬레이션 | `run` / `cancel` | 세션 범위 청크 실행 (PHASE 2와 동일) |
+| 집계 | `agg-init` / `agg-chunk` / `agg-summarize` / `agg-dispose` | `PrefixAggregator`가 청크를 세션 순서대로만 붙이고(어긋나면 오류) 요약을 계산. 세션별 배열은 메모리 한도까지만 보관하고, 넘으면 단일 실행과 같은 저수지 표본을 재구성. 청크 배열은 transfer로 넘겨 화면 스레드가 사본을 갖지 않음 |
+| 정확 DP | `exact` | 예산 안 DP 시도 |
+| 범용 계산 | `compute` (`replay`, `sensitivity`, `streak`, `longestRun`, `dilution`, `replacement`, `lln`) | 재생·민감도·학습 실험. `runCompute()`는 호출마다 Worker를 만들고 `cancel()` 시 종료 |
+
+### 11-4. 위험 지표·설명 (`content/src/metrics.ts`, `riskStory.ts`)
+
+`METRIC_DEFINITIONS`는 지표마다 정의·공식·단위·범위(라운드/세션)·계산 방법·한계를 가집니다. `riskMetricValues()`는 요약(과 있으면 정확값)에서만 값을 만들고 추정값에는 n과 신뢰구간을 붙입니다. `TERMINATION_GROUPS`는 종료 사유를 손실·목표·시간·규칙 네 묶음으로 나눕니다. `riskStory()`는 같은 입력으로 핵심 결과·주요 위험·쉬운 설명 문장을 만드는 템플릿이며 베팅액·전략·목표를 추천하지 않습니다.
+
+### 11-5. 웹 (PHASE 3)
+
+| 영역 | 구현 |
+| --- | --- |
+| 화면 | 학습 실험실(`/learn`) 추가 → 8개 화면. 게임 랩에 규칙 레지스트리 탭, 전략 랩에 규칙 시각화 탭과 레이더(H), 위험 랩에 민감도(J), 시뮬레이션 랩에 재생(I)과 초보자 결과 순서 |
+| 공통 컴포넌트 | `Disclosure`(네이티브 details), `Tabs`/`TabPanel`(화살표·Home·End), `StatusBadge`(글자+기호, 색만으로 구분하지 않음) |
+| 차트 | 모두 `charts/builders.ts`의 순수 함수. 새 빌더: `riskRadar`, `replayChart`, `sensitivityCharts`, `strategyStateGraph`, `lossChainChart`, `streakChart`, `longestRunChart`, `dilutionCharts`, `replacementChart`, `llnCharts`. `EChart`는 화면 근처에서만(또는 유휴 시간에 하나씩) 초기화 |
+| 성능 측정 | `web/e2e/perf.spec.ts` (`pnpm e2e:perf`) — 5천~100만 세션의 벽시계 시간, 최대·p99 프레임 간격, 화면 스레드 힙(Chromium 정밀 메모리), 오류. `PERF_BASE_URL`로 다른 빌드(예: PHASE 2)를 같은 조건에서 측정 |
+| 브라우저 검증 | Chromium 전체 스펙, Firefox·WebKit 교차 엔진 스펙(Playwright 데스크톱 엔진 — 실기기 iOS/Android 아님) |

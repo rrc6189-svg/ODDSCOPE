@@ -46,12 +46,20 @@ test('run a simulation with the worker pool: progress, results, charts, exact la
   });
   await expect(page.getByTestId('key-stats')).toBeVisible();
   await expect(page.getByTestId('stat-ev')).toContainText('원');
-  // Default config (200 rounds): the exact DP exceeds its time budget → Monte Carlo, labelled as an estimate.
-  await expect(page.getByTestId('exact-status')).toContainText('몬테카를로 추정값', { timeout: 30_000 });
-  await expect(page.getByTestId('stat-ev')).toContainText('추정값');
-  for (const id of ['chart-paths-chart', 'chart-fan-chart', 'chart-hist-chart', 'chart-reasons-chart']) {
+  // PHASE 3: the compressed DP solves the default config (200 rounds, flat) exactly within its budget.
+  await expect(page.getByTestId('exact-status')).toContainText('정확 계산(동적 계획법) 완료', { timeout: 30_000 });
+  await expect(page.getByTestId('stat-ev')).toContainText('정확값');
+  // Beginner reading order: headline → key risks → plain explanation → key charts → (collapsed) details.
+  await expect(page.getByTestId('result-headline')).toBeVisible();
+  await expect(page.getByTestId('key-risks')).toBeVisible();
+  await expect(page.getByTestId('plain-explanation')).toBeVisible();
+  for (const id of ['chart-paths-chart', 'chart-hist-chart', 'chart-reasons-chart']) {
     await expect(page.getByTestId(id).locator('canvas').first()).toBeVisible();
   }
+  await expect(page.getByTestId('chart-fan-chart')).toBeHidden();
+  await page.getByTestId('details-stats').locator(':scope > summary').click();
+  await expect(page.getByTestId('chart-fan-chart').locator('canvas').first()).toBeVisible();
+  await expect(page.getByTestId('metric-table')).toBeVisible();
   await expect(page.getByTestId('explanation')).toContainText('평균적으로');
   await page.screenshot({ path: `${SHOTS}/flow-02-simulation-results.png`, fullPage: true });
   // Table view of a chart.
@@ -146,6 +154,8 @@ test('inputs persist across reload and mode switches; results persist across mod
   await page.getByTestId('sessions-input').fill('2000');
   await page.getByTestId('run-button').click();
   await expect(page.getByTestId('run-status')).toContainText('완료', { timeout: 60_000 });
+  // Wait for the exact DP to settle (it replaces the estimate) before reading the value.
+  await expect(page.getByTestId('exact-status')).toContainText('정확 계산(동적 계획법) 완료', { timeout: 30_000 });
   const ev = (await page.getByTestId('stat-ev').textContent()) ?? '';
   await page.getByTestId('mode-switch').getByRole('radio', { name: '초보자' }).click();
   await expect(page.getByTestId('stat-ev')).toHaveText(ev);
@@ -207,4 +217,11 @@ test('strategy lab: encyclopedia, comparison chart, 30-item tracking table', asy
   await page.screenshot({ path: `${SHOTS}/flow-08-strategy-compare.png`, fullPage: true });
   await page.getByTestId('tab-rules').click();
   await expect(page.getByTestId('tracking-table').locator('tbody tr')).toHaveCount(30);
+  // Graph H: radar of the compared strategies, with the normalisation disclosed.
+  await page.getByTestId('tab-compare').click();
+  await expect(page.getByTestId('chart-radar-chart').locator('canvas').first()).toBeVisible();
+  await expect(page.locator('#chart-radar')).toContainText('정규화 방법');
+  await page.locator('#chart-radar').getByRole('button', { name: '표' }).click();
+  await expect(page.getByTestId('chart-radar-table')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/flow-09-strategy-radar.png`, fullPage: true });
 });

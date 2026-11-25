@@ -45,7 +45,7 @@ export function payoutDistribution(model: RoundModel, betId: string): Built {
           data: rows.map(([, p]) => p),
           itemStyle: { color: SERIES[0], ...vBar },
           barMaxWidth: 36,
-          label: { show: rows.length <= 6, position: 'top', color: INK2, fontSize: 11, formatter: (p: { value: number }) => pct(p.value, 2) },
+          label: { show: rows.length <= 6, position: 'top', color: INK2, fontSize: 12, formatter: (p: { value: number }) => pct(p.value, 2) },
         },
       ],
     },
@@ -75,7 +75,7 @@ export function houseEdgeBars(items: { label: string; houseEdge: number; flag?: 
           data: rows.map((r) => r.houseEdge),
           itemStyle: { color: SERIES[0], ...hBar },
           barMaxWidth: 16,
-          label: { show: true, position: 'right', color: INK2, fontSize: 11, fontFamily: 'Fira Code, monospace', formatter: (p: { value: number }) => pct(p.value, 2) },
+          label: { show: true, position: 'right', color: INK2, fontSize: 12, fontFamily: 'Fira Code, monospace', formatter: (p: { value: number }) => pct(p.value, 2) },
         },
       ],
     },
@@ -96,6 +96,10 @@ export interface CompareEntry {
   pStop: number;
   cvar: number;
   wagered: number;
+  /** PHASE 3 (graph H): session profit SD, mean max drawdown, P(stop-loss ∪ bankrupt ∪ insufficient funds). */
+  sd?: number;
+  drawdown?: number;
+  pRuin?: number;
 }
 
 export function evComparison(entries: CompareEntry[], unit: UnitLabel): Built {
@@ -184,7 +188,7 @@ export function samplePaths(s: SimulationSummary, unit: UnitLabel): Built {
         lineStyle: { width: 1.25, color: SERIES[0], opacity: 0.55 },
         emphasis: { focus: 'series', lineStyle: { width: 2.5, opacity: 1, color: SERIES[1] } },
         z: i,
-        ...(i === 0 ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: MUTED, width: 1, type: 'solid' }, label: { color: MUTED, formatter: '초기 자금', fontSize: 11, position: 'insideEndTop' }, data: [{ yAxis: s.initialBankroll }] } } : {}),
+        ...(i === 0 ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: MUTED, width: 1, type: 'solid' }, label: { color: MUTED, formatter: '초기 자금', fontSize: 12, position: 'insideEndTop' }, data: [{ yAxis: s.initialBankroll }] } } : {}),
       })),
     },
     table: {
@@ -226,7 +230,7 @@ export function finalHistogram(s: SimulationSummary, unit: UnitLabel): Built {
             silent: true,
             symbol: 'none',
             lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' },
-            label: { color: INK2, fontSize: 11, formatter: '초기 자금' },
+            label: { color: INK2, fontSize: 12, formatter: '초기 자금' },
             data: [{ xAxis: nearestIndex(mids, s.initialBankroll) }],
           },
         },
@@ -256,7 +260,7 @@ export function fanChart(s: SimulationSummary, unit: UnitLabel): Built | null {
   return {
     option: {
       grid: grid({ top: 36 }),
-      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 11 }, itemWidth: 14, itemHeight: 8, data: ['5–95% 구간', '25–75% 구간', '중앙값', '평균'] },
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, itemWidth: 14, itemHeight: 8, data: ['5–95% 구간', '25–75% 구간', '중앙값', '평균'] },
       tooltip: {
         ...tooltipBase,
         trigger: 'axis',
@@ -329,7 +333,7 @@ export function terminationBars(s: SimulationSummary, exactReasons?: Record<stri
           data: rows.map((x) => x.exact ?? x.e.p),
           itemStyle: { color: SERIES[0], ...hBar },
           barMaxWidth: 16,
-          label: { show: true, position: 'right', color: INK2, fontSize: 11, fontFamily: 'Fira Code, monospace', formatter: (p: { value: number }) => pct(p.value) },
+          label: { show: true, position: 'right', color: INK2, fontSize: 12, fontFamily: 'Fira Code, monospace', formatter: (p: { value: number }) => pct(p.value) },
         },
       ],
     },
@@ -397,14 +401,14 @@ export function convergence(points: { sessions: number; mean: number; lower: num
       lineStyle: { width: 2, color: SERIES[0] },
       itemStyle: { color: SERIES[0] },
       ...(exactMean !== null
-        ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' }, label: { color: INK2, fontSize: 11, formatter: '정확값' }, data: [{ yAxis: exactMean }] } }
+        ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' }, label: { color: INK2, fontSize: 12, formatter: '정확값' }, data: [{ yAxis: exactMean }] } }
         : {}),
     },
   ];
   return {
     option: {
       grid: grid({ top: 36 }),
-      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 11 }, data: ['누적 평균 손익', '95% 신뢰구간'] },
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['누적 평균 손익', '95% 신뢰구간'] },
       tooltip: {
         ...tooltipBase,
         trigger: 'axis',
@@ -421,6 +425,480 @@ export function convergence(points: { sessions: number; mean: number; lower: num
       head: ['완료 세션', '평균 손익', 'CI 하한', 'CI 상한'],
       rows: points.map((p) => [p.sessions.toLocaleString(), money(p.mean, unit, { signed: true }), money(p.lower, unit, { signed: true }), money(p.upper, unit, { signed: true })]),
       numericCols: [0, 1, 2, 3],
+    },
+  };
+}
+
+// =============================================================================================
+// PHASE 3 builders: H (risk radar), I (session replay), J (sensitivity), strategy rule graph,
+// learning experiments. Inputs are engine outputs only.
+// =============================================================================================
+
+const LINE_TYPES = ['solid', 'dashed', 'dotted'] as const;
+const SYMBOLS = ['circle', 'rect', 'triangle', 'diamond', 'roundRect'] as const;
+
+/** Axes of graph H. Each axis is "larger = more risk"; raw values are always shown in the table. */
+export const RADAR_AXES = [
+  { key: 'loss', name: '기대손실', unit: 'money' },
+  { key: 'sd', name: '변동성 (표준편차)', unit: 'money' },
+  { key: 'drawdown', name: '평균 최대 낙폭', unit: 'money' },
+  { key: 'tail', name: '꼬리 위험 (−CVaR 5%)', unit: 'money' },
+  { key: 'ruin', name: '손실 한도·자금 고갈 확률', unit: 'prob' },
+] as const;
+
+export function radarRaw(e: CompareEntry): number[] {
+  return [Math.max(0, -e.mean), e.sd ?? 0, e.drawdown ?? 0, Math.max(0, -e.cvar), e.pRuin ?? e.pStop];
+}
+
+/**
+ * Graph H — risk-profile radar. Normalisation (disclosed on screen): each axis is divided by the largest value of
+ * that axis among the compared entries, so 1 = "largest among these", 0 = none. No composite score is formed and no
+ * entry is ranked or recommended.
+ */
+export function riskRadar(entries: CompareEntry[], unit: UnitLabel): Built {
+  const shown = entries.slice(0, 5);
+  const raw = shown.map(radarRaw);
+  const max = RADAR_AXES.map((_, j) => Math.max(0, ...raw.map((r) => r[j]!)));
+  const norm = raw.map((r) => r.map((v, j) => (max[j]! > 0 ? v / max[j]! : 0)));
+  const fmt = (v: number, j: number) => (RADAR_AXES[j]!.unit === 'prob' ? pct(v, 1) : money(v, unit, { compact: true }));
+  return {
+    option: {
+      legend: { top: 0, left: 0, type: 'scroll', textStyle: { color: INK2, fontSize: 12 }, data: shown.map((e) => e.label) },
+      tooltip: {
+        ...tooltipBase,
+        trigger: 'item',
+        formatter: (p: { dataIndex: number; seriesIndex: number; name: string }) => {
+          const i = shown.findIndex((e) => e.label === p.name);
+          if (i < 0) return '';
+          return `<b>${p.name}</b><br/>${RADAR_AXES.map((a, j) => `${a.name}: ${fmt(raw[i]![j]!, j)} (정규화 ${norm[i]![j]!.toFixed(2)})`).join('<br/>')}`;
+        },
+      },
+      radar: {
+        center: ['50%', '56%'],
+        radius: '62%',
+        indicator: RADAR_AXES.map((a) => ({ name: a.name, max: 1, min: 0 })),
+        axisName: { color: INK2, fontSize: 12 },
+        splitLine: { lineStyle: { color: '#24324d' } },
+        splitArea: { show: false },
+        axisLine: { lineStyle: { color: '#34466a' } },
+      },
+      series: [
+        {
+          type: 'radar',
+          data: shown.map((e, i) => ({
+            name: e.label,
+            value: norm[i],
+            symbol: SYMBOLS[i % SYMBOLS.length],
+            symbolSize: 6,
+            lineStyle: { color: SERIES[i % SERIES.length], width: 2, type: LINE_TYPES[i % LINE_TYPES.length] },
+            itemStyle: { color: SERIES[i % SERIES.length] },
+            areaStyle: { color: SERIES[i % SERIES.length], opacity: 0.06 },
+          })),
+        },
+      ],
+    },
+    table: {
+      head: ['전략', ...RADAR_AXES.map((a) => `${a.name} (원본)`), ...RADAR_AXES.map((a) => `${a.name} (정규화)`)],
+      rows: shown.map((e, i) => [e.label, ...raw[i]!.map((v, j) => fmt(v, j)), ...norm[i]!.map((v) => v.toFixed(3))]),
+      numericCols: Array.from({ length: RADAR_AXES.length * 2 }, (_, j) => j + 1),
+    },
+  };
+}
+
+export interface ReplayData {
+  sessionIndex: number;
+  initialBankroll: number;
+  reason: string;
+  endRound: number;
+  rounds: { round: number; stake: number; outcomeId: string; profit: number; bankroll: number; cumulativeProfit: number; drawdown: number; maxDrawdownSoFar: number }[];
+}
+
+/**
+ * Graph I — replay of one already-simulated session. `upTo` reveals rounds 1..upTo; the axes always span the whole
+ * session so nothing rescales while playing.
+ */
+export function replayChart(r: ReplayData, upTo: number, unit: UnitLabel, reasonLabel: string): Built {
+  const fmt = compactMoney(unit);
+  const shown = r.rounds.slice(0, Math.max(0, Math.min(upTo, r.rounds.length)));
+  const all = r.rounds;
+  const lo = Math.min(0, ...all.map((x) => Math.min(x.cumulativeProfit, -x.drawdown)));
+  const hi = Math.max(0, ...all.map((x) => x.cumulativeProfit));
+  const ended = upTo >= r.rounds.length;
+  const cur = shown[shown.length - 1];
+  return {
+    option: {
+      grid: grid({ top: 36, bottom: 24 }),
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['누적 손익', '고점 대비 하락', '최대 낙폭(지금까지)'] },
+      tooltip: {
+        ...tooltipBase,
+        trigger: 'axis',
+        formatter: (ps: { dataIndex: number }[]) => {
+          const x = shown[ps[0]!.dataIndex];
+          if (!x) return '';
+          return `${x.round}회차 · 베팅 ${money(x.stake, unit)} · 결과 ${x.outcomeId}<br/>이번 회차 ${money(x.profit, unit, { signed: true })}<br/>누적 손익 ${money(x.cumulativeProfit, unit, { signed: true })}<br/>고점 대비 ${money(-x.drawdown, unit, { signed: true })} · 최대 낙폭 ${money(x.maxDrawdownSoFar, unit)}`;
+        },
+      },
+      xAxis: { ...baseAxis, type: 'value', min: 0, max: Math.max(1, r.endRound), name: '회차', nameLocation: 'middle', nameGap: 24, splitLine: { show: false } },
+      yAxis: { ...baseAxis, type: 'value', min: lo, max: hi === lo ? lo + 1 : hi, axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
+      series: [
+        {
+          type: 'line',
+          name: '누적 손익',
+          data: [[0, 0], ...shown.map((x) => [x.round, x.cumulativeProfit])],
+          showSymbol: false,
+          lineStyle: { width: 2, color: SERIES[0] },
+          itemStyle: { color: SERIES[0] },
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            label: { color: INK2, fontSize: 12, formatter: '0' },
+            lineStyle: { color: MUTED, type: 'dashed', width: 1 },
+            data: [{ yAxis: 0 }],
+          },
+          ...(ended && cur
+            ? { markPoint: { symbol: 'pin', symbolSize: 34, itemStyle: { color: SERIES[1] }, label: { color: '#0b1220', fontSize: 11, formatter: '종료' }, data: [{ coord: [cur.round, cur.cumulativeProfit], name: reasonLabel }] } }
+            : {}),
+        },
+        {
+          type: 'line',
+          name: '고점 대비 하락',
+          data: [[0, 0], ...shown.map((x) => [x.round, -x.drawdown])],
+          showSymbol: false,
+          lineStyle: { width: 1, color: SERIES[1], opacity: 0.8 },
+          areaStyle: { color: SERIES[1], opacity: 0.18 },
+          itemStyle: { color: SERIES[1] },
+        },
+        {
+          type: 'line',
+          name: '최대 낙폭(지금까지)',
+          data: [[0, 0], ...shown.map((x) => [x.round, -x.maxDrawdownSoFar])],
+          showSymbol: false,
+          lineStyle: { width: 1.5, color: SERIES[3], type: 'dashed' },
+          itemStyle: { color: SERIES[3] },
+        },
+      ],
+    },
+    table: {
+      head: ['회차', '베팅액', '결과', '회차 손익', '누적 손익', '고점 대비', '최대 낙폭'],
+      rows: shown.map((x) => [x.round, money(x.stake, unit), x.outcomeId, money(x.profit, unit, { signed: true }), money(x.cumulativeProfit, unit, { signed: true }), money(-x.drawdown, unit, { signed: true }), money(x.maxDrawdownSoFar, unit)]),
+      numericCols: [0, 1, 3, 4, 5, 6],
+    },
+  };
+}
+
+export interface SensitivityRow {
+  x: number;
+  method: 'exact' | 'monte-carlo';
+  expectedProfit: number;
+  expectedProfitLower: number;
+  expectedProfitUpper: number;
+  pRuin: number;
+  pRuinLower: number;
+  pRuinUpper: number;
+  pTarget: number;
+  pTargetLower: number;
+  pTargetUpper: number;
+  q05: number;
+  sessions: number | null;
+}
+
+function bandSeries(name: string, color: string, pts: { x: number; lo: number; hi: number }[], stack: string) {
+  return [
+    { type: 'line', name: `${name} 하한`, data: pts.map((p) => [p.x, p.lo]), stack, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false } },
+    { type: 'line', name: `${name} 95% 구간`, data: pts.map((p) => [p.x, p.hi - p.lo]), stack, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true, areaStyle: { color, opacity: 0.18 }, tooltip: { show: false } },
+  ];
+}
+
+/**
+ * Graph J — risk sensitivity to ONE input. Exact points are filled circles, Monte Carlo points hollow with a 95% band.
+ * Two panels (money / probability) instead of a dual axis. No point is marked as "best".
+ */
+export function sensitivityCharts(rows: SensitivityRow[], current: number, paramLabel: string, fmtX: (v: number) => string, unit: UnitLabel): { money: Built; prob: Built } {
+  const pts = [...rows].sort((a, b) => a.x - b.x);
+  const sym = (r: SensitivityRow) => (r.method === 'exact' ? 'circle' : 'emptyCircle');
+  const cur = { silent: true, symbol: 'none', lineStyle: { color: INK2, type: 'dashed', width: 1 }, label: { color: INK2, fontSize: 12, formatter: '현재 값' }, data: [{ xAxis: current }] };
+  const xAxis = { ...baseAxis, type: 'value', scale: true, name: paramLabel, nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, axisLabel: { ...baseAxis.axisLabel, formatter: fmtX } };
+  const tableRows = pts.map((r) => [
+    fmtX(r.x),
+    r.method === 'exact' ? '정확값' : `추정 (n=${(r.sessions ?? 0).toLocaleString()})`,
+    money(r.expectedProfit, unit, { signed: true }),
+    r.method === 'exact' ? '—' : `${money(r.expectedProfitLower, unit, { signed: true })} ~ ${money(r.expectedProfitUpper, unit, { signed: true })}`,
+    money(r.q05, unit, { signed: true }),
+    pct(r.pRuin, 2),
+    pct(r.pTarget, 2),
+  ]);
+  const table: ChartTable = { head: [paramLabel, '계산 방법', '기대손익', '95% 구간', '하위 5%', '손실 한도·자금 고갈', '목표 도달'], rows: tableRows, numericCols: [2, 3, 4, 5, 6] };
+  const moneyOpt: EOption = {
+    grid: grid({ top: 36, bottom: 28 }),
+    legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['기대손익', '기대손익 95% 구간', '하위 5% 결과'] },
+    tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => money(v, unit, { signed: true }) },
+    xAxis,
+    yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: compactMoney(unit) } },
+    series: [
+      ...bandSeries('기대손익', SERIES[0], pts.map((r) => ({ x: r.x, lo: r.expectedProfitLower, hi: r.expectedProfitUpper })), 'ev'),
+      { type: 'line', name: '기대손익', data: pts.map((r) => ({ value: [r.x, r.expectedProfit], symbol: sym(r) })), symbolSize: 8, lineStyle: { width: 2, color: SERIES[0] }, itemStyle: { color: SERIES[0] }, markLine: cur },
+      { type: 'line', name: '하위 5% 결과', data: pts.map((r) => ({ value: [r.x, r.q05], symbol: sym(r) })), symbolSize: 7, lineStyle: { width: 1.5, color: SERIES[3], type: 'dashed' }, itemStyle: { color: SERIES[3] } },
+    ],
+  };
+  const probOpt: EOption = {
+    grid: grid({ top: 36, bottom: 28 }),
+    legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['손실 한도·자금 고갈', '목표 도달'] },
+    tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => pct(v, 2) },
+    xAxis,
+    yAxis: { ...baseAxis, type: 'value', min: 0, max: 1, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+    series: [
+      ...bandSeries('손실 한도·자금 고갈', SERIES[1], pts.map((r) => ({ x: r.x, lo: r.pRuinLower, hi: r.pRuinUpper })), 'ruin'),
+      { type: 'line', name: '손실 한도·자금 고갈', data: pts.map((r) => ({ value: [r.x, r.pRuin], symbol: sym(r) })), symbolSize: 8, lineStyle: { width: 2, color: SERIES[1] }, itemStyle: { color: SERIES[1] }, markLine: cur },
+      ...bandSeries('목표 도달', SERIES[2], pts.map((r) => ({ x: r.x, lo: r.pTargetLower, hi: r.pTargetUpper })), 'target'),
+      { type: 'line', name: '목표 도달', data: pts.map((r) => ({ value: [r.x, r.pTarget], symbol: sym(r) })), symbolSize: 8, lineStyle: { width: 2, color: SERIES[2], type: 'dashed' }, itemStyle: { color: SERIES[2] } },
+    ],
+  };
+  return { money: { option: moneyOpt, table }, prob: { option: probOpt, table } };
+}
+
+export interface GraphData {
+  nodes: { id: number; key: string; stakeUnits: number; depth: number; stopsSession: boolean }[];
+  edges: { from: number; to: number; result: 'win' | 'loss' }[];
+  lossChain: { losses: number; stakeUnits: number; cumulativeLossUnits: number }[];
+}
+
+const unitsText = (u: number) => `${Number.isInteger(u) ? u : +u.toFixed(2)}u`;
+
+/** Strategy rule graph: states (stake in units) and win/loss transitions, laid out by depth from the start state. */
+export function strategyStateGraph(g: GraphData): Built {
+  const byDepth = new Map<number, number[]>();
+  for (const n of g.nodes) byDepth.set(n.depth, [...(byDepth.get(n.depth) ?? []), n.id]);
+  const pos = new Map<number, [number, number]>();
+  for (const [d, ids] of byDepth) ids.forEach((id, i) => pos.set(id, [d * 120, (i - (ids.length - 1) / 2) * 64]));
+  return {
+    option: {
+      tooltip: {
+        ...tooltipBase,
+        formatter: (p: { dataType: string; data: { name?: string; value?: number; result?: string } }) =>
+          p.dataType === 'edge' ? (p.data.result === 'win' ? '승리 시 이동' : '패배 시 이동') : `상태 ${p.data.name}<br/>다음 베팅 ${unitsText(p.data.value ?? 0)} (기본 단위 배수)`,
+      },
+      series: [
+        {
+          type: 'graph',
+          layout: 'none',
+          roam: true,
+          edgeSymbol: ['none', 'arrow'],
+          edgeSymbolSize: 8,
+          label: { show: true, color: '#0b1220', fontSize: 12, fontFamily: 'Fira Code, monospace', formatter: (p: { value: number }) => unitsText(p.value) },
+          data: g.nodes.map((n) => ({
+            name: String(n.id),
+            value: n.stakeUnits,
+            x: pos.get(n.id)![0],
+            y: pos.get(n.id)![1],
+            symbol: n.stopsSession ? 'rect' : 'circle',
+            symbolSize: 34,
+            itemStyle: { color: n.id === 0 ? SERIES[0] : n.stopsSession ? MUTED : '#6d7fe8' },
+          })),
+          links: g.edges.map((e) => ({
+            source: String(e.from),
+            target: String(e.to),
+            result: e.result,
+            lineStyle: { color: e.result === 'win' ? SERIES[0] : SERIES[1], type: e.result === 'win' ? 'solid' : 'dashed', width: 1.6, curveness: e.from === e.to ? 0.6 : 0.18 },
+          })),
+        },
+      ],
+    },
+    table: {
+      head: ['상태', '다음 베팅 (단위)', '시작에서 최소 단계', '승리 시 →', '패배 시 →', '전략 자체 종료'],
+      rows: g.nodes.map((n) => [
+        n.id,
+        unitsText(n.stakeUnits),
+        n.depth,
+        g.edges.find((e) => e.from === n.id && e.result === 'win')?.to ?? '—',
+        g.edges.find((e) => e.from === n.id && e.result === 'loss')?.to ?? '—',
+        n.stopsSession ? '예' : '',
+      ]),
+      numericCols: [0, 2],
+    },
+  };
+}
+
+/** Exposure along a losing streak: next stake and cumulative loss in base units. */
+export function lossChainChart(chain: GraphData['lossChain']): Built {
+  return {
+    option: {
+      grid: grid({ top: 36, bottom: 24 }),
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['다음 베팅액', '누적 손실'] },
+      tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => unitsText(v) },
+      xAxis: { ...baseAxis, type: 'category', data: chain.map((c) => `${c.losses}연패`), splitLine: { show: false } },
+      yAxis: { ...baseAxis, type: 'value', name: '기본 단위', axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => `${v}u` } },
+      series: [
+        { type: 'bar', name: '다음 베팅액', data: chain.map((c) => c.stakeUnits), itemStyle: { color: SERIES[1], ...vBar }, barMaxWidth: 22 },
+        { type: 'line', name: '누적 손실', data: chain.map((c) => c.cumulativeLossUnits), lineStyle: { color: SERIES[3], width: 2 }, itemStyle: { color: SERIES[3] }, symbol: 'diamond', symbolSize: 7 },
+      ],
+    },
+    table: { head: ['연패 수', '다음 베팅 (단위)', '누적 손실 (단위)'], rows: chain.map((c) => [c.losses, unitsText(c.stakeUnits), unitsText(c.cumulativeLossUnits)]), numericCols: [0, 1, 2] },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Learning experiments
+// ---------------------------------------------------------------------------------------------
+
+export function streakChart(rows: { k: number; estimate: { p: number; lower: number; upper: number; n: number; k: number }; theory: number }[], targetLabel: string, streakLabel: string): Built {
+  const ok = rows.filter((r) => r.estimate.n > 0);
+  return {
+    option: {
+      grid: grid({ top: 36, bottom: 28 }),
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['관측 비율', '95% 구간', '독립 시행 이론값'] },
+      tooltip: {
+        ...tooltipBase,
+        trigger: 'axis',
+        formatter: (ps: { dataIndex: number }[]) => {
+          const r = ok[ps[0]!.dataIndex];
+          if (!r) return '';
+          return `직전 ${r.k}번 연속 ${streakLabel}<br/>다음이 ${targetLabel}: ${pct(r.estimate.p, 2)} (${r.estimate.k.toLocaleString()} / ${r.estimate.n.toLocaleString()})<br/>95% 구간 ${pct(r.estimate.lower, 2)} ~ ${pct(r.estimate.upper, 2)}<br/>이론값 ${pct(r.theory, 2)}`;
+        },
+      },
+      xAxis: { ...baseAxis, type: 'category', data: ok.map((r) => String(r.k)), name: `직전 연속 ${streakLabel} 횟수`, nameLocation: 'middle', nameGap: 26, splitLine: { show: false } },
+      yAxis: { ...baseAxis, type: 'value', min: 0, max: 1, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+      series: [
+        { type: 'line', name: 'CI 하한', data: ok.map((r) => r.estimate.lower), stack: 'ci', stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true },
+        { type: 'line', name: '95% 구간', data: ok.map((r) => r.estimate.upper - r.estimate.lower), stack: 'ci', stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, areaStyle: { color: SERIES[0], opacity: 0.2 }, itemStyle: { color: SERIES[0] } },
+        { type: 'line', name: '관측 비율', data: ok.map((r) => r.estimate.p), symbol: 'circle', symbolSize: 8, lineStyle: { color: SERIES[0], width: 2 }, itemStyle: { color: SERIES[0] } },
+        { type: 'line', name: '독립 시행 이론값', data: ok.map((r) => r.theory), showSymbol: false, lineStyle: { color: SERIES[1], width: 1.5, type: 'dashed' }, itemStyle: { color: SERIES[1] } },
+      ],
+    },
+    table: {
+      head: [`직전 연속 ${streakLabel}`, '관측 횟수 n', `다음 ${targetLabel}`, '관측 비율', '95% 구간', '이론값'],
+      rows: rows.map((r) => [r.k, r.estimate.n.toLocaleString(), r.estimate.k.toLocaleString(), r.estimate.n ? pct(r.estimate.p, 2) : '—', r.estimate.n ? `${pct(r.estimate.lower, 2)} ~ ${pct(r.estimate.upper, 2)}` : '—', pct(r.theory, 2)]),
+      numericCols: [0, 1, 2, 3, 5],
+    },
+  };
+}
+
+export function longestRunChart(count: number[], sequences: number, exactAtLeast: { L: number; p: number }[]): Built {
+  const last = count.length - 1;
+  let top = 0;
+  count.forEach((c, i) => (c > 0 ? (top = i) : null));
+  const xs = count.slice(0, Math.max(top + 1, 2));
+  return {
+    option: {
+      grid: grid({ top: 24, bottom: 28 }),
+      tooltip: { ...tooltipBase, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => pct(v, 2) },
+      xAxis: { ...baseAxis, type: 'category', data: xs.map((_, i) => (i === last ? `${i}+` : String(i))), name: '가장 긴 연속 길이', nameLocation: 'middle', nameGap: 26, splitLine: { show: false } },
+      yAxis: { ...baseAxis, type: 'value', axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+      series: [{ type: 'bar', name: '수열 비율', data: xs.map((c) => c / sequences), itemStyle: { color: SERIES[2], ...vBar }, barMaxWidth: 26 }],
+    },
+    table: {
+      head: ['가장 긴 연속', '수열 수', '비율', '이론: 이 길이 이상'],
+      rows: xs.map((c, i) => [i === last ? `${i}+` : i, c.toLocaleString(), pct(c / sequences, 2), exactAtLeast.find((e) => e.L === i) ? pct(exactAtLeast.find((e) => e.L === i)!.p, 2) : '']),
+      numericCols: [1, 2, 3],
+    },
+  };
+}
+
+export function dilutionCharts(points: { spins: number; meanShare: number; meanDeficit: number }[], p: number, theoreticalDeficit: number): { share: Built; deficit: Built } {
+  const xAxis = { ...baseAxis, type: 'log', name: '연속 이후 추가 스핀 수 (로그)', nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => v.toLocaleString() } };
+  const table: ChartTable = {
+    head: ['추가 스핀', '평균 비율', '이론 확률', '평균 부족분(개)', '이론 부족분'],
+    rows: points.map((x) => [x.spins.toLocaleString(), pct(x.meanShare, 2), pct(p, 2), x.meanDeficit.toFixed(2), theoreticalDeficit.toFixed(2)]),
+    numericCols: [0, 1, 2, 3, 4],
+  };
+  return {
+    share: {
+      option: {
+        grid: grid({ top: 36, bottom: 28 }),
+        legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['평균 비율 (연속 포함)', '이론 확률'] },
+        tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => pct(v, 2) },
+        xAxis,
+        yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+        series: [
+          { type: 'line', name: '평균 비율 (연속 포함)', data: points.map((x) => [x.spins, x.meanShare]), lineStyle: { color: SERIES[0], width: 2 }, itemStyle: { color: SERIES[0] }, symbolSize: 6 },
+          { type: 'line', name: '이론 확률', data: points.map((x) => [x.spins, p]), showSymbol: false, lineStyle: { color: SERIES[1], type: 'dashed', width: 1.5 }, itemStyle: { color: SERIES[1] } },
+        ],
+      },
+      table,
+    },
+    deficit: {
+      option: {
+        grid: grid({ top: 36, bottom: 28 }),
+        legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['평균 부족분', '연속 당시 부족분'] },
+        tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => `${v.toFixed(2)}개` },
+        xAxis,
+        yAxis: { ...baseAxis, type: 'value', min: 0, name: '기대 대비 부족한 횟수', axisLabel: { ...baseAxis.axisLabel } },
+        series: [
+          { type: 'line', name: '평균 부족분', data: points.map((x) => [x.spins, x.meanDeficit]), lineStyle: { color: SERIES[2], width: 2 }, itemStyle: { color: SERIES[2] }, symbolSize: 6 },
+          { type: 'line', name: '연속 당시 부족분', data: points.map((x) => [x.spins, theoreticalDeficit]), showSymbol: false, lineStyle: { color: SERIES[1], type: 'dashed', width: 1.5 }, itemStyle: { color: SERIES[1] } },
+        ],
+      },
+      table,
+    },
+  };
+}
+
+export function replacementChart(rows: { k: number; withoutReplacement: number; withReplacement: number; simulated: { p: number; lower: number; upper: number; n: number } }[], decks: number): Built {
+  return {
+    option: {
+      grid: grid({ top: 36, bottom: 28 }),
+      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['비복원 (정확)', '복원·독립 시행', '비복원 시뮬레이션'] },
+      tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => pct(v, 2) },
+      xAxis: { ...baseAxis, type: 'category', data: rows.map((r) => String(r.k)), name: '앞서 뽑힌 검은 카드 수', nameLocation: 'middle', nameGap: 26, splitLine: { show: false } },
+      yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+      series: [
+        { type: 'line', name: '비복원 (정확)', data: rows.map((r) => r.withoutReplacement), lineStyle: { color: SERIES[0], width: 2 }, itemStyle: { color: SERIES[0] }, symbol: 'circle', symbolSize: 7 },
+        { type: 'line', name: '복원·독립 시행', data: rows.map((r) => r.withReplacement), showSymbol: false, lineStyle: { color: SERIES[1], type: 'dashed', width: 1.5 }, itemStyle: { color: SERIES[1] } },
+        { type: 'line', name: '비복원 시뮬레이션', data: rows.map((r) => r.simulated.p), lineStyle: { opacity: 0 }, itemStyle: { color: SERIES[2] }, symbol: 'emptyCircle', symbolSize: 9 },
+      ],
+    },
+    table: {
+      head: ['앞선 검은 카드', `다음이 빨강 (비복원, ${decks}덱, 정확)`, '독립 시행', '시뮬레이션', '95% 구간', 'n'],
+      rows: rows.map((r) => [r.k, pct(r.withoutReplacement, 3), pct(r.withReplacement, 1), pct(r.simulated.p, 2), `${pct(r.simulated.lower, 2)} ~ ${pct(r.simulated.upper, 2)}`, r.simulated.n.toLocaleString()]),
+      numericCols: [0, 1, 2, 3, 5],
+    },
+  };
+}
+
+export function llnCharts(e: { checkpoints: number[]; expected: number; paths: { mean: number[]; total: number[] }[]; meanBand: { lower: number[]; upper: number[] }; totalBand: { lower: number[]; upper: number[] }; aheadShare: number[] }, maxPaths = 12): { mean: Built; total: Built } {
+  const cps = e.checkpoints;
+  const xAxis = { ...baseAxis, type: 'log', name: '회차 (로그)', nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => v.toLocaleString() } };
+  const paths = e.paths.slice(0, maxPaths);
+  const pathSeries = (key: 'mean' | 'total') =>
+    paths.map((p, i) => ({ type: 'line', name: i === 0 ? '개별 경로' : `경로 ${i + 1}`, data: cps.map((n, j) => [n, p[key][j]]), showSymbol: false, silent: true, lineStyle: { color: SERIES[2], width: 1, opacity: 0.45 }, itemStyle: { color: SERIES[2] } }));
+  const band = (lo: number[], hi: number[], name: string) => [
+    { type: 'line', name: `${name} 하한`, data: cps.map((n, j) => [n, lo[j]]), stack: name, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true },
+    { type: 'line', name, data: cps.map((n, j) => [n, hi[j]! - lo[j]!]), stack: name, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true, areaStyle: { color: SERIES[0], opacity: 0.16 }, itemStyle: { color: SERIES[0] } },
+  ];
+  const table: ChartTable = {
+    head: ['회차', '평균 결과의 이론값', '평균의 95% 범위', '누적 결과의 95% 범위 (단위)', '앞서 있는 경로 비율'],
+    rows: cps.map((n, j) => [n.toLocaleString(), pct(e.expected, 2), `${pct(e.meanBand.lower[j]!, 2)} ~ ${pct(e.meanBand.upper[j]!, 2)}`, `${e.totalBand.lower[j]!.toFixed(0)} ~ ${e.totalBand.upper[j]!.toFixed(0)}`, pct(e.aheadShare[j]!, 0)]),
+    numericCols: [0, 1, 4],
+  };
+  return {
+    mean: {
+      option: {
+        grid: grid({ top: 36, bottom: 28 }),
+        legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['개별 경로', '이론적 95% 범위', '기대값'] },
+        tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => pct(v, 2) },
+        xAxis,
+        yAxis: { ...baseAxis, type: 'value', axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+        series: [
+          ...band(e.meanBand.lower, e.meanBand.upper, '이론적 95% 범위'),
+          ...pathSeries('mean'),
+          { type: 'line', name: '기대값', data: cps.map((n) => [n, e.expected]), showSymbol: false, lineStyle: { color: SERIES[1], width: 2, type: 'dashed' }, itemStyle: { color: SERIES[1] } },
+        ],
+      },
+      table,
+    },
+    total: {
+      option: {
+        grid: grid({ top: 36, bottom: 28 }),
+        legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['개별 경로', '이론적 95% 범위', '기대 누적 결과'] },
+        tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => `${v.toFixed(0)} 단위` },
+        xAxis,
+        yAxis: { ...baseAxis, type: 'value', name: '누적 결과 (베팅 단위)' },
+        series: [
+          ...band(e.totalBand.lower, e.totalBand.upper, '이론적 95% 범위'),
+          ...pathSeries('total'),
+          { type: 'line', name: '기대 누적 결과', data: cps.map((n) => [n, n * e.expected]), showSymbol: false, lineStyle: { color: SERIES[1], width: 2, type: 'dashed' }, itemStyle: { color: SERIES[1] } },
+        ],
+      },
+      table,
     },
   };
 }

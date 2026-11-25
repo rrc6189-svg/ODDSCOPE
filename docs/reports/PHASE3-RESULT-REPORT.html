@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODDSCOPE PHASE 3 결과 보고서</title>
+<style>
+  :root {
+    --ink: #1a2233;
+    --ink-2: #4a5568;
+    --muted: #6b7686;
+    --line: #dfe3ea;
+    --bg: #ffffff;
+    --soft: #f5f7fa;
+    --teal: #127c78;
+    --teal-tint: #e3f3f2;
+    --good: #2f8a4c;
+    --good-tint: #e6f4ea;
+    --warn: #a86a00;
+    --warn-tint: #fdf3e0;
+    --mono: "Fira Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 21px; margin: 56px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 28px 0 8px; }
+  p { margin: 0 0 12px; }
+  .byline { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .lead {
+    background: var(--teal-tint);
+    border-left: 4px solid var(--teal);
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin: 0 0 8px;
+  }
+  .lead p:last-child { margin: 0; }
+  nav.toc { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); }
+  nav.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  nav.toc a { color: var(--teal); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 14px; }
+  th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: normal; }
+  td.num, td.c { white-space: nowrap; }
+  th { background: var(--soft); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.num, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+  td.c { text-align: center; }
+  .badge {
+    display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12.5px;
+    font-weight: 600; white-space: nowrap; border: 1px solid;
+  }
+  .b-wait { color: var(--warn); background: var(--warn-tint); border-color: #e9c98c; }
+  .b-ok { color: var(--good); background: var(--good-tint); border-color: #a9d6b6; }
+  .b-part { color: var(--ink-2); background: var(--soft); border-color: var(--line); }
+  ul { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .note { color: var(--muted); font-size: 14px; }
+  .callout {
+    border: 1px solid #e9c98c; background: var(--warn-tint); border-radius: 8px;
+    padding: 12px 16px; margin: 12px 0;
+  }
+  .callout strong { color: var(--warn); }
+  figure { margin: 16px 0 28px; }
+  figure img {
+    display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px;
+    background: #0b1220;
+  }
+  figure.narrow img { max-width: 390px; margin: 0 auto; }
+  figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+  figcaption b { color: var(--ink); }
+  .diagram { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 12px 0; }
+  .diagram svg { display: block; width: 100%; height: auto; }
+  .print-only { display: none; }
+  @media print { .print-only { display: inline; } }
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  @media (max-width: 640px) {
+    main { padding: 28px 16px 56px; }
+    h1 { font-size: 24px; }
+    nav.toc ol { columns: 1; }
+    .table-wrap { margin-left: -16px; margin-right: -16px; border-radius: 0; border-left: 0; border-right: 0; }
+  }
+  @media print {
+    main { max-width: none; padding: 0; }
+    h2 { break-after: avoid; }
+    figure, .diagram { break-inside: avoid; }
+    nav.toc { display: none; }
+    a { color: inherit; text-decoration: none; }
+    body { font-size: 10.5pt; }
+    h2 { margin-top: 28px; }
+    table { min-width: 0; font-size: 9pt; }
+    .table-wrap { overflow: visible; }
+    tr { break-inside: avoid; }
+    figure img { width: auto; max-width: 100%; max-height: 215mm; margin: 0 auto; }
+    td.num { white-space: normal; }
+    td.num:first-child { white-space: nowrap; }
+    figure.narrow img { width: 90mm; max-width: 90mm; height: 190mm; max-height: none; object-fit: cover; object-position: top; }
+    .badge, .lead, .callout, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>ODDSCOPE PHASE 3 결과 보고서</h1>
+<div class="byline">2026-11-26 · PHASE 3 / 5 — 시각화 · 성능 · 위험 인텔리전스</div>
+
+<div class="lead">
+  <p>PHASE 3의 구현과 로컬 검증을 마쳤고, 승인을 기다리고 있습니다. 게임 규칙 레지스트리(36개 게임), 정확 계산 가속, Worker 집계, 위험 지표 해석, 그래프 H·I·J, 전략 규칙 시각화, 학습 실험실, 초보자 중심 화면 개편을 만들었습니다.</p>
+  <p>자동 테스트 292개, PHASE 3 수학 검증 53건, 브라우저 테스트 37개(Chromium·Firefox·WebKit)가 모두 통과했습니다. 요청에 따라 직접 만들어 두신 GitHub 저장소(rrc6189-svg/ODDSCOPE, 공개)에 올렸고, 배포·유료 API 연결·PHASE 4 진입은 하지 않았습니다.</p>
+</div>
+
+<nav class="toc" aria-label="목차">
+  목차
+  <ol>
+    <li><a href="#approval">승인이 필요한 사항</a></li>
+    <li><a href="#criteria">완료 기준 18개 판정</a></li>
+    <li><a href="#features">새로 만든 기능</a></li>
+    <li><a href="#perf">성능: PHASE 2와 비교</a></li>
+    <li><a href="#research">게임 규칙 조사</a></li>
+    <li><a href="#verify">검증 결과</a></li>
+    <li><a href="#screens">실제 화면</a></li>
+    <li><a href="#bugs">발견한 오류와 해결</a></li>
+    <li><a href="#gaps">못 한 것과 검증하지 않은 것</a></li>
+    <li><a href="#next">PHASE 4 이관</a></li>
+  </ol>
+</nav>
+
+<h2 id="approval">승인이 필요한 사항</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>사항</th><th>현재 상태</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>PHASE 3 결과 승인과 PHASE 4 진입</td><td><span class="badge b-wait">승인 대기</span></td></tr>
+    <tr><td class="num">2</td><td>레지스트리 검증 상태 기준(VERIFIED = 구현 + 독립 수학 자료 일치 + 제공사 공식 매개변수 + 불일치 없음)</td><td><span class="badge b-wait">확인 필요</span></td></tr>
+    <tr><td class="num">3</td><td>공개 RTP와 엔진 값이 다를 때 엔진 실패가 아니라 "출처 불일치"로 기록 (노커미션 바카라 98.94% 2건)</td><td><span class="badge b-wait">확인 필요</span></td></tr>
+    <tr><td class="num">4</td><td>박보는 공식 전체 배당표를 찾기 전까지 "출처 불일치" 유지</td><td><span class="badge b-wait">확인 필요</span></td></tr>
+    <tr><td class="num">5</td><td>그래프 J 계산 예산(상태 12만·1.5초, 넘으면 몬테카를로 4,000세션), 레이더 정규화(축별 최댓값), 수렴 판정 기준(1회 베팅의 5%/25%)</td><td><span class="badge b-wait">확인 필요</span></td></tr>
+    <tr><td class="num">6</td><td>부분 충족 3건(성능 7번, 전략 시각화 10번, 브라우저 14번)의 후속 계획</td><td><span class="badge b-wait">확인 필요</span></td></tr>
+    <tr><td class="num">7</td><td>GitHub: 직접 만들어 두신 빈 공개 저장소 rrc6189-svg/ODDSCOPE에 업로드. 공개 여부는 그대로 두었고, 배포는 별도 승인</td><td><span class="badge b-ok">요청대로 진행</span></td></tr>
+  </tbody>
+</table></div>
+<p class="note">개발 중 결정 전체는 저장소의 <code>docs/DECISIONS.md</code> "PHASE 3" 절에 있습니다. 기존 결정(손실 한도 사전 예약, 반올림 내림, En Prison 단일 수감, DP 예산 15만·6초, 고정 시드, 한국어 우선, 성인 확인)은 바꾸지 않았습니다.</p>
+
+<h2 id="criteria">완료 기준 18개 판정</h2>
+<p>15개 충족, 3개 부분 충족, 미충족 없음.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>#</th><th>기준</th><th>판정</th><th>근거 · 남은 일</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>기존 PHASE 1·2 기능 보존</td><td><span class="badge b-ok">충족</span></td><td>기존 테스트 전부 통과, 삭제한 기능 없음</td></tr>
+    <tr><td class="num">2</td><td>기존 테스트·수학 검증 통과</td><td><span class="badge b-ok">충족</span></td><td>292개 테스트, PHASE 1·2 검증 보고서 재생성</td></tr>
+    <tr><td class="num">3</td><td>게임 규칙 조사 레지스트리</td><td><span class="badge b-ok">충족</span></td><td>36개 레코드, 열람 75쪽, 미열람 8쪽 별도 기록</td></tr>
+    <tr><td class="num">4</td><td>출처·검증 상태 관리</td><td><span class="badge b-ok">충족</span></td><td>상태 5종 판정 규칙, 제공사 확인 4단계, 자동 구조 검사</td></tr>
+    <tr><td class="num">5</td><td>정확 계산 최적화와 비교 측정</td><td><span class="badge b-ok">충족</span></td><td>기본 설정 55.8초 → 0.60초, 결과 동일 검증</td></tr>
+    <tr><td class="num">6</td><td>Worker 기반 요약 계산</td><td><span class="badge b-ok">충족</span></td><td>집계 Worker, 100만 세션 화면 스레드 힙 148MB → 36MB</td></tr>
+    <tr><td class="num">7</td><td>대규모 시뮬레이션 성능·안정성</td><td><span class="badge b-part">부분 충족</span></td><td>100만 세션까지 오류 0, 메모리·응답성 개선. <b>실행 시간 단축은 입증 못 함</b>(측정 편차 큼), 50만 세션에서 1회 1.4초 멈춤 관찰 → PHASE 4</td></tr>
+    <tr><td class="num">8</td><td>그래프 H·I·J</td><td><span class="badge b-ok">충족</span></td><td>브라우저 테스트로 조작·표 보기 확인</td></tr>
+    <tr><td class="num">9</td><td>위험 분석 해석 고도화</td><td><span class="badge b-ok">충족</span></td><td>지표 17개 정의, 종료 사유 4묶음, 템플릿 설명</td></tr>
+    <tr><td class="num">10</td><td>전략 규칙 교육용 시각화</td><td><span class="badge b-part">부분 충족</span></td><td>상태 전이·연패 체인·노출 한계 완료. <b>시각적 전략 편집기는 미구현</b> → PHASE 4</td></tr>
+    <tr><td class="num">11</td><td>도박사의 오류 대화형 학습</td><td><span class="badge b-ok">충족</span></td><td>실험 4종</td></tr>
+    <tr><td class="num">12</td><td>큰 수의 법칙 대화형 학습</td><td><span class="badge b-ok">충족</span></td><td>평균 수렴과 누적 손실 확산</td></tr>
+    <tr><td class="num">13</td><td>초보자·전문가 UI/UX</td><td><span class="badge b-ok">충족</span></td><td>초보자 6단계 순서, 펼치기, 5개 화면 폭 검증</td></tr>
+    <tr><td class="num">14</td><td>모바일·브라우저 검증</td><td><span class="badge b-part">부분 충족</span></td><td>3개 엔진·모바일 폭 에뮬레이션 통과. <b>실제 아이폰·안드로이드 기기, 스크린 리더 실사용은 미검증</b></td></tr>
+    <tr><td class="num">15</td><td>저장 데이터 호환성</td><td><span class="badge b-ok">충족</span></td><td>IndexedDB 스키마 v1 그대로, 호환 테스트 추가</td></tr>
+    <tr><td class="num">16</td><td>책임 있는 이용 원칙</td><td><span class="badge b-ok">충족</span></td><td>19+, ☎1336, 가상 표시, 금지 표현 자동 검사 0건</td></tr>
+    <tr><td class="num">17</td><td>타입 검사·린트·테스트·빌드</td><td><span class="badge b-ok">충족</span></td><td><code>pnpm check</code> 통과</td></tr>
+    <tr><td class="num">18</td><td>개발 결과 보고서</td><td><span class="badge b-ok">충족</span></td><td>Markdown 보고서, 이 HTML, PDF</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="features">새로 만든 기능</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>기능</th><th>어디서 보나</th><th>내용</th></tr></thead>
+  <tbody>
+    <tr><td>게임 규칙 레지스트리</td><td>게임 랩 → 규칙 레지스트리·출처</td><td>36개 게임의 규칙·배당·RTP·출처·확인일·불일치·검증 상태. 외부 링크는 출처 확인용(이용 권유 아님)</td></tr>
+    <tr><td>초보자 결과 순서</td><td>시뮬레이션 랩</td><td>핵심 결과 → 주요 위험 → 쉬운 설명 → 핵심 그래프 → (펼치기) 상세 통계 → 경로 재생 → 계산 방법·출처</td></tr>
+    <tr><td>그래프 H 위험 레이더</td><td>전략 랩 → 전략 비교</td><td>기대손실·변동성·낙폭·꼬리 위험·소진 확률. 정규화 방법 공개, 종합 점수·순위 없음</td></tr>
+    <tr><td>그래프 I 경로 재생</td><td>시뮬레이션 랩 → 세션 경로 재생</td><td>실제로 계산된 세션 하나를 회차 순서대로 재생·일시정지·이동</td></tr>
+    <tr><td>그래프 J 위험 민감도</td><td>위험 랩</td><td>입력 하나(기본 단위·최대 회차·손실 한도·목표)를 바꿨을 때의 위험. 정확값/추정값과 95% 구간, "최적값 아님" 명시</td></tr>
+    <tr><td>전략 규칙 시각화</td><td>전략 랩 → 규칙 시각화</td><td>상태 전이 그래프, 연패 시 베팅액·누적 손실, 손실 한도·테이블 한도 도달 지점</td></tr>
+    <tr><td>학습 실험실</td><td>새 메뉴 "학습 실험실"</td><td>연속 결과 뒤 확률, 긴 연속의 흔함, 평균 회귀 오해, 비복원 추출, 큰 수의 법칙</td></tr>
+    <tr><td>모바일 입력/결과 탭</td><td>작은 화면의 시뮬레이션 랩</td><td>실행하면 결과 탭으로 자동 이동, 입력값 유지</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="perf">성능: PHASE 2와 비교</h2>
+<h3>정확 계산(DP) 가속</h3>
+<p>같은 기기·같은 설정에서 PHASE 2 방식과 PHASE 3 방식을 함께 실행했습니다. 기대손익은 소수 8자리 이상 같습니다.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>설정</th><th>회차</th><th>PHASE 2</th><th>PHASE 3</th></tr></thead>
+  <tbody>
+    <tr><td>바카라 뱅커 · 플랫 (기본값)</td><td class="num">100</td><td class="num">17,170ms</td><td class="num">224ms</td></tr>
+    <tr><td>바카라 뱅커 · 플랫 (기본값)</td><td class="num">200</td><td class="num">55,822ms</td><td class="num">602ms</td></tr>
+    <tr><td>바카라 뱅커 · 플랫</td><td class="num">500</td><td class="num">60초 초과</td><td class="num">1,620ms</td></tr>
+    <tr><td>유럽식 룰렛 레드 · 달랑베르</td><td class="num">200</td><td class="num">60초 초과</td><td class="num">281ms</td></tr>
+    <tr><td>바카라 뱅커 · 마틴게일</td><td class="num">200</td><td class="num">60초 초과</td><td class="num">45,938ms (화면에서는 추정값으로 전환)</td></tr>
+    <tr><td>라부셰르 / 오스카 그라인드</td><td class="num">100</td><td class="num">초과</td><td class="num">여전히 초과 (추정값으로 전환)</td></tr>
+  </tbody>
+</table></div>
+
+<h3>대규모 시뮬레이션 (브라우저, 3회 중앙값)</h3>
+<p>두 빌드를 번갈아 3회씩 실행했습니다. 조건: 6코어·16GB Windows 11, Chromium, 기본 설정(200회차), 시뮬레이션 Worker 5개.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>세션</th><th>실행 시간 (2 → 3)</th><th>최대 화면 멈춤</th><th>화면 스레드 메모리</th></tr></thead>
+  <tbody>
+    <tr><td class="num">5,000</td><td class="num">626 → 1,075ms</td><td class="num">183 → 183ms</td><td class="num">20.4 → 19.2MB</td></tr>
+    <tr><td class="num">20,000</td><td class="num">996 → 1,137ms</td><td class="num">83 → 67ms</td><td class="num">48.4 → 26.1MB</td></tr>
+    <tr><td class="num">100,000</td><td class="num">3,255 → 2,131ms</td><td class="num">200 → 183ms</td><td class="num">64.6 → 24.5MB</td></tr>
+    <tr><td class="num">200,000</td><td class="num">4,752 → 2,674ms</td><td class="num">183 → 67ms</td><td class="num">93.1 → 37.3MB</td></tr>
+    <tr><td class="num">500,000</td><td class="num">9,113 → 6,934ms</td><td class="num">317 → 133ms</td><td class="num">87.6 → 29.9MB</td></tr>
+    <tr><td class="num">1,000,000</td><td class="num">14,615 → 12,739ms</td><td class="num">367 → 67ms</td><td class="num">148.4 → 36.4MB</td></tr>
+  </tbody>
+</table></div>
+<div class="callout"><strong>해석:</strong> 화면 스레드 메모리와 화면 멈춤은 큰 실행에서 분명히 줄었습니다. 실행 시간은 같은 빌드 안에서도 회차마다 ±50% 달라져(100만 세션: PHASE 2 10.3~21.6초, PHASE 3 9.9~18.1초) <b>빨라졌다고 주장하지 않습니다</b>. PHASE 3 50만 세션 1회에서 1.4초 멈춤이 한 번 있었습니다. 오류는 36회 실행 모두 0건.</div>
+
+<h2 id="research">게임 규칙 조사</h2>
+<ul>
+  <li>열람한 페이지 75개: 제공사(Evolution) 공식 33 · 보조 사이트 29 · 수학 참고 13. 모두 2026-11-25 확인. 로그인·가입·입금은 하지 않았습니다.</li>
+  <li>열지 못한 페이지 8개(404, 스크립트 로딩 화면만 수신)는 읽은 것으로 취급하지 않고 따로 기록했습니다.</li>
+  <li>검증 상태: 검증됨 3(룰렛 3종) · 부분 검증 6 · 출처 불일치 1(박보) · 데이터 부족 17 · 미구현 9.</li>
+  <li>출처 간 불일치 19건을 기록했습니다. 예: 크레이지 타임 RTP(공식 96.08% vs 보조 94.4%), 슈퍼 식보 배당표, 레드 도어 룰렛 배당, 블랙잭 딜러 규칙 표기.</li>
+  <li>RTP만 공개되고 배수 분포가 없는 게임(라이트닝 계열·게임쇼)은 평균만 표시하고 분산·꼬리 위험은 계산하지 않았습니다.</li>
+</ul>
+<p class="note">전체 목록(열람·미열람 주소, 불일치 상세)은 <code>docs/reports/PHASE3-DEVELOPMENT-REPORT.md</code> 부록 A~C에 있습니다.</p>
+
+<h2 id="verify">검증 결과</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>종류</th><th>결과</th></tr></thead>
+  <tbody>
+    <tr><td>자동 테스트 (Vitest)</td><td>17개 파일 · 292개 통과 (PHASE 2: 223개)</td></tr>
+    <tr><td>PHASE 3 수학 검증</td><td>53건 통과 · 실패 0. 압축 DP = 기존 DP(21개 전략, 최대 차이 1.9×10⁻¹⁶), 집계 Worker = 단일 실행(비트 단위 동일), 학습 실험 이론값 일치</td></tr>
+    <tr><td>브라우저 (Playwright)</td><td>37개 통과 · 실패 0 · 재시도 0 (Chromium 33 · Firefox 2 · WebKit 2). Firefox·WebKit은 Playwright 데스크톱 엔진이며 실제 휴대폰 브라우저가 아닙니다</td></tr>
+    <tr><td>화면 폭 320·390·768·1440·1920px</td><td>가로 넘침 0, 잘린 글자 0, 콘솔 오류 0, 접근성(axe) 심각 위반 0</td></tr>
+    <tr><td>저장 데이터</td><td>스키마 v1 유지, PHASE 2 데이터 호환 테스트 통과</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="screens">실제 화면</h2>
+<p class="note">브라우저 테스트가 저장한 실제 화면입니다. 긴 화면 전체 캡처에서는 고정된 메뉴가 중간에 한 번 더 찍히는데, 캡처 방식 때문이며 실제 화면에서는 생기지 않습니다.</p>
+<figure><img src="phase3-screenshots/p3-02-beginner-results.png" alt="초보자 모드 결과 화면, 1440px"><figcaption><b>초보자 결과 순서.</b> 핵심 결과 → 주요 위험 → 쉬운 설명 → 핵심 지표·그래프 → 펼치기(상세 통계·재생·계산 방법과 출처).</figcaption></figure>
+<figure><img src="phase3-screenshots/p3-01-fallback-replay.png" alt="전문가 모드, 몬테카를로 전환과 경로 재생, 1440px"><figcaption><b>마틴게일 200회차:</b> 정확 계산 예산 초과로 추정값 표시와 사유, 그래프 I 경로 재생.</figcaption></figure>
+<figure><img src="phase3-screenshots/p3-03-risk-sensitivity.png" alt="위험 랩 민감도 그래프 J, 1440px"><figcaption><b>그래프 J 위험 민감도.</b> 입력 하나만 바꾼 비교, "최적·추천 아님" 문구.</figcaption></figure>
+<figure><img src="phase3-screenshots/flow-09-strategy-radar.png" alt="전략 비교와 레이더 그래프 H, 1440px"><figcaption><b>그래프 H 위험 레이더.</b> 정규화 방법을 그래프 아래에 공개.</figcaption></figure>
+<figure><img src="phase3-screenshots/p3-04-strategy-rules.png" alt="전략 규칙 시각화, 1440px"><figcaption><b>규칙 시각화(마틴게일).</b> 5연패 뒤 손실 한도, 9연패 뒤 테이블 최대를 넘는 지점 표시.</figcaption></figure>
+<figure><img src="phase3-screenshots/p3-05-learn.png" alt="학습 실험실, 1440px"><figcaption><b>학습 실험실.</b> 실험 5종, 이론선은 정확 공식.</figcaption></figure>
+<figure><img src="phase3-screenshots/p3-06-registry.png" alt="게임 규칙 레지스트리, 1440px"><figcaption><b>게임 규칙 레지스트리.</b> 상태 기준, 필터, 게임별 출처와 불일치.</figcaption></figure>
+<figure class="narrow"><img src="phase3-screenshots/p3-07-390-results-tab.png" alt="휴대폰 결과 탭, 390px"><figcaption><b>390px 휴대폰 폭.</b> 실행 후 결과 탭으로 자동 이동.</figcaption></figure>
+<figure class="narrow"><img src="phase3-screenshots/xb-webkit-390-results.png" alt="WebKit 엔진 390px 결과"><figcaption><b>WebKit 엔진(390px).</b> Playwright 데스크톱 WebKit이며 실제 아이폰 Safari가 아닙니다.</figcaption></figure>
+
+<h2 id="bugs">발견한 오류와 해결</h2>
+<ul>
+  <li><b>PHASE 2부터 있던 문제:</b> 결과를 합칠 때 메모리 한도가 적용되지 않았습니다 → 집계 Worker가 한도를 넘으면 단일 실행과 같은 표본으로 전환.</li>
+  <li><b>기본 설정 정확 계산 55초:</b> 행동과 무관한 카운터가 상태를 쪼갬 → 정준 상태 키로 병합.</li>
+  <li><b>민감도(J) 축 오류:</b> 입력을 바꾸면 이전 입력의 값이 새 축에 찍힘 → 값에 입력 종류를 붙이고 캐시 결과를 다시 표시, 회귀 테스트 추가.</li>
+  <li><b>결과 첫 표시 때 화면 멈춤(최대 1.1초):</b> 차트 6개 동시 초기화 → 화면 근처·유휴 시간에 차례로 초기화.</li>
+  <li><b>전략 비교 결과가 탭 이동 시 사라짐</b> → 비교 패널 유지.</li>
+  <li><b>레지스트리의 98.94% 해석 오류</b> → 표준 뱅커 값임을 확인하고 불일치로 기록.</li>
+</ul>
+
+<h2 id="gaps">못 한 것과 검증하지 않은 것</h2>
+<ul>
+  <li>실제 아이폰·안드로이드 기기 검증, 스크린 리더(NVDA·VoiceOver) 실사용 검증</li>
+  <li>시각적 전략 편집기 (규칙 시각화는 완료)</li>
+  <li>마틴게일 장기·라부셰르·오스카 그라인드의 브라우저 정확 계산 (추정값으로 전환되고 화면에 표시)</li>
+  <li>큰 실행의 실행 시간 단축 입증</li>
+  <li>영어 장문 콘텐츠 (PHASE 5)</li>
+</ul>
+
+<h2 id="next">PHASE 4 이관</h2>
+<ul>
+  <li>블랙잭 등 의사결정형 게임, 랜덤 배수형·게임쇼 확률 모델</li>
+  <li>바카라 유한 슈 모델, 추가 사이드 베팅, En Prison 재수감 규칙</li>
+  <li>레지스트리의 공식 규칙 기반 모델 확장</li>
+  <li>시각적 전략 편집기 (PHASE 3에서 이월)</li>
+  <li>대규모 실행 처리량 조정, 큰 상태 공간 전략의 DP 추가 가속 검토</li>
+  <li>실기기·스크린 리더 검증</li>
+</ul>
+<p>PHASE 5(변경 없음): PWA, 설정 공유 URL, CSV·PDF 내보내기, 다국어 최종 정비, 안정화, 최종 디자인 검수, AI 설명 기능 검토(별도 승인), 배포 준비.</p>
+
+<footer>ODDSCOPE는 확률·통계 학습과 위험 분석을 위한 가상 시뮬레이션입니다. 실제 베팅·결과 예측 기능이 없으며 어떤 전략도 수익을 보장하지 않습니다. 도박 문제 상담: 한국도박문제예방치유원 ☎ 1336 (24시간).</footer>
+</main>
+</body>
+</html>

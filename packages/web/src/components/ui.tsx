@@ -1,17 +1,27 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GLOSSARY } from '@oddscope/content';
 
-export function Card(props: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string; dense?: boolean }) {
+export function Card(props: {
+  title?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  id?: string;
+  dense?: boolean;
+}) {
   return (
     <section
       id={props.id}
       aria-labelledby={props.id && props.title ? `${props.id}-h` : undefined}
-      className={`min-w-0 rounded-lg border border-line bg-surface ${props.dense ? 'p-3' : 'p-4'} ${props.className ?? ''}`}
+      className={`min-w-0 rounded-xl border border-line bg-surface ${props.dense ? 'p-3 sm:p-4' : 'p-4 sm:p-5'} ${props.className ?? ''}`}
     >
       {(props.title || props.actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {props.title && (
-            <h2 id={props.id ? `${props.id}-h` : undefined} className="text-[15px] font-semibold text-ink">
+            <h2
+              id={props.id ? `${props.id}-h` : undefined}
+              className="text-[17px] leading-snug font-semibold text-ink"
+            >
               {props.title}
             </h2>
           )}
@@ -27,8 +37,10 @@ export function PageHeader(props: { title: string; lead?: ReactNode; actions?: R
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{props.title}</h1>
-        {props.lead && <p className="mt-1 max-w-3xl text-sm text-muted">{props.lead}</p>}
+        <h1 className="text-[22px] font-semibold tracking-tight text-ink sm:text-[28px]">{props.title}</h1>
+        {props.lead && (
+          <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-ink-2">{props.lead}</p>
+        )}
       </div>
       {props.actions && <div className="flex flex-wrap gap-2">{props.actions}</div>}
     </header>
@@ -38,28 +50,53 @@ export function PageHeader(props: { title: string; lead?: ReactNode; actions?: R
 /** Exact vs estimate label — every number on screen carries one. */
 export function Basis(props: { exact: boolean; title?: string }) {
   return props.exact ? (
-    <span title={props.title ?? '정확 계산(동적 계획법·조합 열거) 결과'} className="inline-flex items-center gap-1 rounded border border-teal/50 px-1.5 py-px text-[11px] font-medium text-teal">
-      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5.2 4 7.5 8.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+    <span
+      title={props.title ?? '정확 계산(동적 계획법·조합 열거) 결과'}
+      className="inline-flex items-center gap-1 rounded border border-teal/50 px-1.5 py-px text-[12px] font-medium whitespace-nowrap text-teal"
+    >
+      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10">
+        <path d="M1.5 5.2 4 7.5 8.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
       정확값
     </span>
   ) : (
-    <span title={props.title ?? '몬테카를로 추정값 (신뢰구간 참고)'} className="inline-flex items-center gap-1 rounded border border-amber/50 px-1.5 py-px text-[11px] font-medium text-amber">
-      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 1.5" /></svg>
+    <span
+      title={props.title ?? '몬테카를로 추정값 (신뢰구간 참고)'}
+      className="inline-flex items-center gap-1 rounded border border-amber/50 px-1.5 py-px text-[12px] font-medium whitespace-nowrap text-amber"
+    >
+      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10">
+        <path d="M1 5h8" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 1.5" />
+      </svg>
       추정값
     </span>
   );
 }
 
-export function Stat(props: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: 'neutral' | 'caution' | 'good'; basis?: boolean; testId?: string; text?: boolean }) {
+export function Stat(props: {
+  label: ReactNode;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: 'neutral' | 'caution' | 'good';
+  basis?: boolean;
+  testId?: string;
+  text?: boolean;
+}) {
   const tone = props.tone === 'caution' ? 'text-amber' : props.tone === 'good' ? 'text-teal' : 'text-ink';
   return (
-    <div className="min-w-0 rounded-md border border-line bg-surface-2 px-3 py-2.5" data-testid={props.testId}>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[12px] leading-tight text-muted">
+    <div
+      className="min-w-0 rounded-lg border border-line bg-surface-2 px-3.5 py-3"
+      data-testid={props.testId}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-tight text-ink-2">
         <span className="min-w-0">{props.label}</span>
         {props.basis !== undefined && <Basis exact={props.basis} />}
       </div>
-      <div className={`${props.text ? 'text-base sm:text-lg' : 'num text-lg sm:text-xl'} mt-1 font-semibold leading-tight ${tone}`}>{props.value}</div>
-      {props.sub && <div className="mt-0.5 text-[12px] leading-snug text-muted">{props.sub}</div>}
+      <div
+        className={`${props.text ? 'text-[17px] sm:text-lg' : 'num text-xl sm:text-2xl'} mt-1.5 font-semibold leading-tight ${tone}`}
+      >
+        {props.value}
+      </div>
+      {props.sub && <div className="mt-1 text-[13px] leading-snug text-muted">{props.sub}</div>}
     </div>
   );
 }
@@ -90,24 +127,30 @@ export function Button(props: {
       disabled={props.disabled}
       data-testid={props.testId}
       aria-label={props.ariaLabel}
-      className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed ${cls} ${props.className ?? ''}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium transition-colors duration-150 disabled:cursor-not-allowed ${cls} ${props.className ?? ''}`}
     >
       {props.children}
     </button>
   );
 }
 
-export function Field(props: { label: ReactNode; help?: ReactNode; error?: string; children: (id: string) => ReactNode; className?: string }) {
+export function Field(props: {
+  label: ReactNode;
+  help?: ReactNode;
+  error?: string;
+  children: (id: string) => ReactNode;
+  className?: string;
+}) {
   const id = useId();
   return (
     <div className={`min-w-0 ${props.className ?? ''}`}>
-      <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-ink-2">
+      <label htmlFor={id} className="mb-1.5 block text-[14px] font-medium text-ink-2">
         {props.label}
       </label>
       {props.children(id)}
-      {props.help && <p className="mt-1 text-[12px] leading-snug text-muted">{props.help}</p>}
+      {props.help && <p className="mt-1 text-[13px] leading-snug text-muted">{props.help}</p>}
       {props.error && (
-        <p role="alert" className="mt-1 text-[12px] text-critical">
+        <p role="alert" className="mt-1 text-[13px] text-critical">
           {props.error}
         </p>
       )}
@@ -116,9 +159,20 @@ export function Field(props: { label: ReactNode; help?: ReactNode; error?: strin
 }
 
 const inputCls =
-  'num h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] text-ink placeholder:text-muted/70 focus:border-teal focus:outline-none';
+  'num h-11 w-full rounded-lg border border-line-strong bg-bg px-3 text-[16px] text-ink placeholder:text-muted/70 focus:border-teal focus:outline-none';
 
-export function NumberInput(props: { id: string; value: number | null; onChange: (v: number | null) => void; min?: number; max?: number; step?: number; nullable?: boolean; placeholder?: string; testId?: string; suffix?: string }) {
+export function NumberInput(props: {
+  id: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  nullable?: boolean;
+  placeholder?: string;
+  testId?: string;
+  suffix?: string;
+}) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? (props.value === null ? '' : String(props.value));
   return (
@@ -146,15 +200,31 @@ export function NumberInput(props: { id: string; value: number | null; onChange:
         }}
         onBlur={() => setText(null)}
       />
-      {props.suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12px] text-muted">{props.suffix}</span>}
+      {props.suffix && (
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-muted">
+          {props.suffix}
+        </span>
+      )}
     </div>
   );
 }
 
-export function Select<T extends string>(props: { id: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; group?: string }[]; testId?: string }) {
+export function Select<T extends string>(props: {
+  id: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; group?: string }[];
+  testId?: string;
+}) {
   const groups = [...new Set(props.options.map((o) => o.group ?? ''))];
   return (
-    <select id={props.id} value={props.value} data-testid={props.testId} onChange={(e) => props.onChange(e.target.value as T)} className={`${inputCls.replace('num ', '')} cursor-pointer pr-8`}>
+    <select
+      id={props.id}
+      value={props.value}
+      data-testid={props.testId}
+      onChange={(e) => props.onChange(e.target.value as T)}
+      className={`${inputCls.replace('num ', '')} cursor-pointer pr-8`}
+    >
       {groups.map((g) =>
         g ? (
           <optgroup key={g} label={g}>
@@ -180,9 +250,20 @@ export function Select<T extends string>(props: { id: string; value: T; onChange
   );
 }
 
-export function Segmented<T extends string>(props: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; testId?: string }) {
+export function Segmented<T extends string>(props: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  testId?: string;
+}) {
   return (
-    <div role="radiogroup" aria-label={props.label} className="inline-flex rounded-md border border-line-strong p-0.5" data-testid={props.testId}>
+    <div
+      role="radiogroup"
+      aria-label={props.label}
+      className="inline-flex rounded-lg border border-line-strong p-0.5"
+      data-testid={props.testId}
+    >
       {props.options.map((o) => (
         <button
           key={o.value}
@@ -190,7 +271,7 @@ export function Segmented<T extends string>(props: { label: string; value: T; op
           role="radio"
           aria-checked={props.value === o.value}
           onClick={() => props.onChange(o.value)}
-          className={`min-h-9 cursor-pointer rounded px-3 text-[13px] font-medium transition-colors ${props.value === o.value ? 'bg-surface-3 text-teal' : 'text-ink-2 hover:text-ink'}`}
+          className={`min-h-10 cursor-pointer rounded-md px-3 text-[14px] font-medium transition-colors ${props.value === o.value ? 'bg-surface-3 text-teal' : 'text-ink-2 hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -214,12 +295,16 @@ export function Term(props: { id: string; children?: ReactNode }) {
         aria-controls={did}
         aria-label={`${term.term} 설명`}
         onClick={() => setOpen(!open)}
-        className="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-muted/60 align-[1px] text-[10px] text-muted hover:border-teal hover:text-teal"
+        className="hit-area relative ml-1 inline-flex h-5 w-5 cursor-help items-center justify-center rounded-full border border-muted/60 align-[1px] text-[11px] text-muted hover:border-teal hover:text-teal"
       >
         ?
       </button>
       {open && (
-        <span id={did} role="note" className="absolute top-6 left-0 z-30 block w-64 rounded-md border border-line-strong bg-surface-3 p-2.5 text-left text-[12px] leading-snug font-normal text-ink shadow-lg">
+        <span
+          id={did}
+          role="note"
+          className="absolute top-7 left-0 z-30 block w-64 max-w-[80vw] rounded-lg border border-line-strong bg-surface-3 p-3 text-left text-[13px] leading-snug font-normal text-ink shadow-lg"
+        >
           <strong className="block text-teal">{term.term}</strong>
           {term.definition}
         </span>
@@ -231,8 +316,13 @@ export function Term(props: { id: string; children?: ReactNode }) {
 export function Notice(props: { tone?: 'info' | 'caution'; children: ReactNode; title?: string }) {
   const caution = props.tone === 'caution';
   return (
-    <div role={caution ? 'alert' : 'note'} className={`rounded-md border px-3 py-2 text-[13px] leading-snug ${caution ? 'border-amber/50 bg-amber/5 text-ink' : 'border-line bg-surface-2 text-ink-2'}`}>
-      {props.title && <strong className={`mb-0.5 block ${caution ? 'text-amber' : 'text-ink'}`}>{props.title}</strong>}
+    <div
+      role={caution ? 'alert' : 'note'}
+      className={`rounded-lg border px-3.5 py-2.5 text-[14px] leading-relaxed ${caution ? 'border-amber/50 bg-amber/5 text-ink' : 'border-line bg-surface-2 text-ink-2'}`}
+    >
+      {props.title && (
+        <strong className={`mb-0.5 block ${caution ? 'text-amber' : 'text-ink'}`}>{props.title}</strong>
+      )}
       {props.children}
     </div>
   );
@@ -242,22 +332,42 @@ export function ProgressBar(props: { value: number; max: number; label: string }
   const p = props.max > 0 ? Math.min(1, props.value / props.max) : 0;
   return (
     <div>
-      <div role="progressbar" aria-label={props.label} aria-valuemin={0} aria-valuemax={props.max} aria-valuenow={props.value} className="h-2 overflow-hidden rounded-full bg-surface-3">
-        <div className="h-full rounded-full bg-teal transition-[width] duration-200" style={{ width: `${(p * 100).toFixed(1)}%` }} />
+      <div
+        role="progressbar"
+        aria-label={props.label}
+        aria-valuemin={0}
+        aria-valuemax={props.max}
+        aria-valuenow={props.value}
+        className="h-2 overflow-hidden rounded-full bg-surface-3"
+      >
+        <div
+          className="h-full rounded-full bg-teal transition-[width] duration-200"
+          style={{ width: `${(p * 100).toFixed(1)}%` }}
+        />
       </div>
     </div>
   );
 }
 
-export function DataTable(props: { caption: string; head: ReactNode[]; rows: ReactNode[][]; numericCols?: number[]; testId?: string }) {
+export function DataTable(props: {
+  caption: string;
+  head: ReactNode[];
+  rows: ReactNode[][];
+  numericCols?: number[];
+  testId?: string;
+}) {
   return (
-    <div className="max-w-full overflow-x-auto rounded-md border border-line" data-testid={props.testId}>
-      <table className="w-full border-collapse text-[13px]">
+    <div className="max-w-full overflow-x-auto rounded-lg border border-line" data-testid={props.testId}>
+      <table className="w-full border-collapse text-[14px]">
         <caption className="sr-only">{props.caption}</caption>
         <thead className="bg-surface-2 text-muted">
           <tr>
             {props.head.map((h, i) => (
-              <th key={i} scope="col" className={`px-2.5 py-2 font-medium whitespace-nowrap ${props.numericCols?.includes(i) ? 'text-right' : 'text-left'}`}>
+              <th
+                key={i}
+                scope="col"
+                className={`px-3 py-2.5 font-medium whitespace-nowrap ${props.numericCols?.includes(i) ? 'text-right' : 'text-left'}`}
+              >
                 {h}
               </th>
             ))}
@@ -267,7 +377,10 @@ export function DataTable(props: { caption: string; head: ReactNode[]; rows: Rea
           {props.rows.map((r, i) => (
             <tr key={i} className="border-t border-line">
               {r.map((c, j) => (
-                <td key={j} className={`px-2.5 py-1.5 align-top ${props.numericCols?.includes(j) ? 'num text-right whitespace-nowrap' : ''}`}>
+                <td
+                  key={j}
+                  className={`px-3 py-2 align-top ${props.numericCols?.includes(j) ? 'num text-right whitespace-nowrap' : ''}`}
+                >
                   {c}
                 </td>
               ))}
@@ -276,5 +389,131 @@ export function DataTable(props: { caption: string; head: ReactNode[]; rows: Rea
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Progressive disclosure: native <details> (keyboard and screen-reader friendly without extra script). */
+export function Disclosure(props: {
+  title: ReactNode;
+  summary?: ReactNode;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  testId?: string;
+  id?: string;
+}) {
+  return (
+    <details
+      className="disclosure rounded-xl border border-line bg-surface"
+      open={props.defaultOpen}
+      data-testid={props.testId}
+      id={props.id}
+    >
+      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 py-2 select-none hover:bg-surface-2 sm:px-5">
+        <svg aria-hidden className="chev shrink-0 text-teal" width="14" height="14" viewBox="0 0 14 14">
+          <path
+            d="M5 2.5 9.5 7 5 11.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold text-ink">{props.title}</span>
+          {props.summary && (
+            <span className="block text-[13px] leading-snug text-muted">{props.summary}</span>
+          )}
+        </span>
+      </summary>
+      <div className="border-t border-line px-4 py-4 sm:px-5">{props.children}</div>
+    </details>
+  );
+}
+
+/** Accessible tabs (roving focus with arrow keys, Home/End). */
+export function Tabs<T extends string>(props: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  tabs: readonly (readonly [T, string])[];
+  idPrefix: string;
+  className?: string;
+}) {
+  const keys = props.tabs.map(([k]) => k);
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const i = keys.indexOf(props.value);
+    let n = -1;
+    if (e.key === 'ArrowRight') n = (i + 1) % keys.length;
+    else if (e.key === 'ArrowLeft') n = (i - 1 + keys.length) % keys.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = keys.length - 1;
+    if (n < 0) return;
+    e.preventDefault();
+    props.onChange(keys[n]!);
+    document.getElementById(`${props.idPrefix}-tab-${keys[n]}`)?.focus();
+  };
+  return (
+    <div
+      role="tablist"
+      aria-label={props.label}
+      className={`mb-4 flex gap-1 overflow-x-auto border-b border-line ${props.className ?? ''}`}
+    >
+      {props.tabs.map(([k, l]) => (
+        <button
+          key={k}
+          id={`${props.idPrefix}-tab-${k}`}
+          role="tab"
+          type="button"
+          aria-selected={props.value === k}
+          aria-controls={`${props.idPrefix}-panel`}
+          tabIndex={props.value === k ? 0 : -1}
+          data-testid={`tab-${k}`}
+          onKeyDown={onKey}
+          onClick={() => props.onChange(k)}
+          className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-2 px-3.5 text-[15px] whitespace-nowrap ${props.value === k ? 'border-teal font-medium text-teal' : 'border-transparent text-ink-2 hover:text-ink'}`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function TabPanel(props: { idPrefix: string; value: string; children: ReactNode }) {
+  return (
+    <div
+      role="tabpanel"
+      id={`${props.idPrefix}-panel`}
+      aria-labelledby={`${props.idPrefix}-tab-${props.value}`}
+      className="outline-none"
+    >
+      {props.children}
+    </div>
+  );
+}
+
+export type RegistryStatusValue =
+  'VERIFIED' | 'PARTIALLY_VERIFIED' | 'SOURCE_CONFLICT' | 'INSUFFICIENT_DATA' | 'NOT_IMPLEMENTED';
+
+/** Verification-status badge for the game rule registry: text + mark, never colour alone. */
+export function StatusBadge(props: { status: RegistryStatusValue }) {
+  const map = {
+    VERIFIED: ['검증됨', 'border-teal/60 text-teal', '●'],
+    PARTIALLY_VERIFIED: ['부분 검증', 'border-teal/40 text-ink-2', '◐'],
+    SOURCE_CONFLICT: ['출처 불일치', 'border-amber/60 text-amber', '▲'],
+    INSUFFICIENT_DATA: ['데이터 부족', 'border-line-strong text-muted', '○'],
+    NOT_IMPLEMENTED: ['미구현', 'border-line-strong text-muted', '–'],
+  } as const;
+  const [label, cls, mark] = map[props.status];
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded border px-1.5 py-px text-[12px] whitespace-nowrap ${cls}`}
+      title={props.status}
+      data-status={props.status}
+    >
+      <span aria-hidden>{mark}</span>
+      {label}
+    </span>
   );
 }
