@@ -457,6 +457,7 @@ export function Learn() {
     <div>
       <PageHeader
         title="학습 실험실"
+        actions={<Link to="/reality" className="text-teal underline">리얼리티 랩</Link>}
         lead="확률에 대한 흔한 착각을 직접 실험해 봅니다. 모든 결과는 가상 시뮬레이션이며, 이론선은 정확한 공식입니다. 어떤 실험도 다음 결과를 예측하지 않습니다."
       />
       <div className="space-y-4">

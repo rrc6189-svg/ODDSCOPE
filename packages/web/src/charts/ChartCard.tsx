@@ -22,12 +22,15 @@ export function ChartCard(props: {
   height?: number;
   note?: ReactNode;
   className?: string;
+  headingLevel?: 'h2' | 'h3';
+  keyboardTable?: boolean;
 }) {
   const [showTable, setShowTable] = useState(false);
   return (
     <Card
       id={props.id}
       className={props.className}
+      headingLevel={props.headingLevel}
       title={
         <span className="flex flex-wrap items-center gap-2">
           {props.code && <span className="num rounded bg-surface-3 px-1.5 text-[11px] text-muted">{props.code}</span>}
@@ -49,7 +52,7 @@ export function ChartCard(props: {
       }
     >
       {showTable ? (
-        <DataTable caption={props.title} head={props.table.head} rows={props.table.rows} numericCols={props.table.numericCols} testId={`${props.id}-table`} />
+        <DataTable caption={props.title} head={props.table.head} rows={props.table.rows} numericCols={props.table.numericCols} testId={`${props.id}-table`} focusable={props.keyboardTable} />
       ) : (
         <EChart option={props.option} height={props.height} ariaLabel={props.title} testId={`${props.id}-chart`} />
       )}

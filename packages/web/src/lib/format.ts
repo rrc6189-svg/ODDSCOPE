@@ -23,6 +23,15 @@ export function pct(p: number, digits = 1): string {
   return `${(p * 100).toFixed(digits)}%`;
 }
 
+/** Expectations may have fractional minor units even when every settlement is integral. */
+export function realityMoney(value: number, signed = true): string {
+  if (!Number.isFinite(value) || Number.isInteger(value)) return money(value, '원', { signed });
+  const abs = Math.abs(value);
+  const digits = abs < 0.0005 ? abs.toExponential(2) : abs.toLocaleString('ko-KR', { maximumFractionDigits: 3 });
+  const sign = value < 0 ? '−' : signed ? '+' : '';
+  return `${sign}${digits}원`;
+}
+
 export function num(v: number, digits = 0): string {
   if (!Number.isFinite(v)) return '—';
   return v.toLocaleString('ko-KR', { maximumFractionDigits: digits, minimumFractionDigits: digits });

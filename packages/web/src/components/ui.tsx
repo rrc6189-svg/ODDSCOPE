@@ -9,7 +9,9 @@ export function Card(props: {
   className?: string;
   id?: string;
   dense?: boolean;
+  headingLevel?: 'h2' | 'h3';
 }) {
+  const Heading = props.headingLevel ?? 'h2';
   return (
     <section
       id={props.id}
@@ -19,12 +21,12 @@ export function Card(props: {
       {(props.title || props.actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {props.title && (
-            <h2
+            <Heading
               id={props.id ? `${props.id}-h` : undefined}
               className="text-[17px] leading-snug font-semibold text-ink"
             >
               {props.title}
-            </h2>
+            </Heading>
           )}
           {props.actions && <div className="flex flex-wrap items-center gap-2">{props.actions}</div>}
         </header>
@@ -378,9 +380,14 @@ export function DataTable(props: {
   rows: ReactNode[][];
   numericCols?: number[];
   testId?: string;
+  focusable?: boolean;
 }) {
   return (
-    <div className="max-w-full overflow-x-auto rounded-lg border border-line" data-testid={props.testId}>
+    <div
+      className="max-w-full overflow-x-auto rounded-lg border border-line"
+      data-testid={props.testId}
+      {...(props.focusable && { tabIndex: 0, role: 'region', 'aria-label': props.caption })}
+    >
       <table className="w-full border-collapse text-[14px]">
         <caption className="sr-only">{props.caption}</caption>
         <thead className="bg-surface-2 text-muted">

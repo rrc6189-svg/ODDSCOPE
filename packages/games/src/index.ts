@@ -11,3 +11,4 @@ export * from './catalog';
 export * from './registry';
 export * from './shoe';
 export * from './sideBetAnalysis';
+export * from './exactConvolution';

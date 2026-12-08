@@ -45,6 +45,9 @@ export function Knowledge() {
                 ))}
               </ul>
               {a.example && <p className="mt-2 rounded border border-line bg-surface-2 p-2 text-[13px] text-ink-2"><strong className="text-teal">예시 </strong>{a.example}</p>}
+              {['expected-value', 'gamblers-fallacy', 'law-of-large-numbers'].includes(a.id) && (
+                <Link to="/reality" className="mt-2 inline-block text-sm text-teal underline">리얼리티 랩에서 실험하기</Link>
+              )}
             </Card>
           ))}
           <Card title="게임 규칙 요약" id="k-games" dense>

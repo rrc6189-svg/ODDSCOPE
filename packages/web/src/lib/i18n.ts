@@ -8,6 +8,7 @@ const STRINGS = {
   simulationLab: { ko: '시뮬레이션 랩', en: 'Simulation Lab' },
   riskLab: { ko: '위험 랩', en: 'Risk Lab' },
   learn: { ko: '학습 실험실', en: 'Learning Lab' },
+  reality: { ko: '리얼리티 랩', en: 'Reality Lab' },
   knowledge: { ko: '지식', en: 'Knowledge' },
   settings: { ko: '설정', en: 'Settings' },
   beginner: { ko: '초보자', en: 'Beginner' },

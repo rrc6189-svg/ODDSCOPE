@@ -20,6 +20,10 @@ import { replaySession } from './replay';
 import { sensitivityPoint } from './sensitivity';
 import { dilutionExperiment, lawOfLargeNumbers, longestRunExperiment, probLongestRunAtLeast, replacementExperiment, streakExperiment } from './learning';
 import { shoePositionExperiment, shoeVsIid } from './shoeAnalysis';
+import {
+  realityBetOptions, realityIndependence, realityJackpot, realityLongRun,
+  realityMartingale, realityOpportunityCost, realitySurvivorship,
+} from './reality';
 
 /**
  * Pure computations that may take long enough to stall a UI thread (PHASE 3): replay, sensitivity point and the
@@ -39,6 +43,13 @@ export const COMPUTE_FUNCTIONS = {
   lln: (a: Parameters<typeof lawOfLargeNumbers>[0]) => lawOfLargeNumbers(a),
   'shoe-position': shoePositionExperiment,
   'shoe-vs-iid': shoeVsIid,
+  'reality-bets': realityBetOptions,
+  'reality-long-run': realityLongRun,
+  'reality-survivorship': realitySurvivorship,
+  'reality-independence': realityIndependence,
+  'reality-martingale': realityMartingale,
+  'reality-jackpot': realityJackpot,
+  'reality-opportunity-cost': realityOpportunityCost,
   'side-bet': (a: { model: ModelSpec; options: SideBetAnalysisOptions }) => analyzeSideBet(buildModel(a.model), a.options),
 } as const;
 export type ComputeName = keyof typeof COMPUTE_FUNCTIONS;

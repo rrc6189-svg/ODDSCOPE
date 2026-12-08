@@ -5,8 +5,8 @@
 import { TERMINATION_RISK_METRICS } from '@oddscope/content';
 import { payoutValue, type RoundModel } from '@oddscope/games';
 import { CALC_CONFIDENCE_LABELS, TERMINATION_LABELS, TERMINATION_REASONS, type CalcConfidence, type CalcConfidenceInput, type TerminationReason } from '@oddscope/shared';
-import type { SimulationSummary } from '@oddscope/simulation';
-import { money, pct } from '../lib/format';
+import type { ComputeResult, RealityMeasure, SimulationSummary } from '@oddscope/simulation';
+import { money, num, pct, realityMoney } from '../lib/format';
 import { RESERVOIR_LIMIT, resultConfidence } from '../lib/confidence';
 import type { UnitLabel } from '../state/settings';
 import type { ChartTable } from './ChartCard';
@@ -21,6 +21,191 @@ const vBar = { borderRadius: [4, 4, 0, 0] };
 const hBar = { borderRadius: [0, 4, 4, 0] };
 const grid = (o: Partial<Record<'left' | 'right' | 'top' | 'bottom', number>> = {}) => ({ left: 8, right: 16, top: 24, bottom: 8, containLabel: true, ...o });
 const compactMoney = (unit: UnitLabel) => (v: number) => money(v, unit, { compact: true });
+
+// Reality Lab charts. Formatting and presentation only, including the accessible data tables.
+export const realityPercent = (p: number) => {
+  if (p > 0 && p < 0.0000005) return `${(p * 100).toExponential(3)}%`;
+  if (p < 1 && p >= 0.9999995) return '100% 미만';
+  return pct(p, 4);
+};
+export const realityJackpotHitText = (p: number) => p === 1 ? '100% 미만' : realityPercent(p);
+export function realityMeasureText(value: RealityMeasure | null, format: (v: number) => string) {
+  if (!value) return '—';
+  return value.interval
+    ? `${format(value.value)} (95% CI ${format(value.interval.lower)}~${format(value.interval.upper)}, n=${num(value.interval.n)})`
+    : format(value.value);
+}
+
+type RealitySeries = { name: string; data: (number | null)[]; type: 'line' | 'bar'; color?: string };
+function realityChart(
+  categories: string[], x: string, y: string, series: RealitySeries[], table: ChartTable,
+  format: (v: number) => string, probability = false,
+) {
+  return {
+    option: {
+      animation: false,
+      grid: grid({ top: 54, bottom: 36, right: 22 }),
+      legend: { type: 'scroll', top: 0, left: 4, right: 4, selectedMode: false, textStyle: { color: INK2, fontSize: 11 } },
+      tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: format },
+      xAxis: {
+        ...baseAxis, type: 'category', data: categories, name: x, nameLocation: 'middle', nameGap: 26,
+        splitLine: { show: false }, boundaryGap: true,
+      },
+      yAxis: {
+        ...baseAxis, type: 'value', name: y, nameGap: 10,
+        axisLabel: { ...baseAxis.axisLabel, formatter: format },
+        ...(probability && { min: 0, max: 1 }),
+      },
+      series: series.map(({ color, ...s }, i) => ({
+        ...s,
+        itemStyle: { color: color ?? SERIES[i % SERIES.length], ...(s.type === 'bar' && vBar) },
+        ...(s.type === 'bar'
+          ? { barMaxWidth: 32 }
+          : { lineStyle: { type: i % 2 === 0 ? 'solid' : 'dashed', width: 2 }, symbolSize: 7, symbol: i % 2 === 0 ? 'circle' : 'diamond' }),
+      })),
+    },
+    table,
+  };
+}
+
+const won = (value: number) => realityMoney(value);
+const roundLabels = (rounds: number[]) => rounds.map((n) => num(n));
+function realityBand(built: ReturnType<typeof realityChart>, name: string, bounds: { lower: number; upper: number }[]) {
+  const option = built.option;
+  // Stacking across signs fills the interval between the two endpoints even for negative quantiles.
+  const lower = {
+    type: 'line', name: '띠 하한', stack: 'band', stackStrategy: 'all', symbol: 'none',
+    lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false }, z: 1,
+    data: bounds.map((b) => b.lower),
+  };
+  const upper = {
+    ...lower, name, areaStyle: { color: SERIES[0], opacity: 0.22 }, itemStyle: { color: SERIES[0] },
+    data: bounds.map((b) => b.upper - b.lower),
+  };
+  return {
+    ...built, option: {
+      ...option,
+      legend: { ...option.legend, data: [...option.series.map((s) => s.name), name] },
+      series: [lower, upper, ...option.series],
+    },
+  };
+}
+
+export function realityLongRunCharts(result: ComputeResult<'reality-long-run'>) {
+  const rows = result.rows;
+  const categories = roundLabels(rows.map((r) => r.rounds));
+  const method = (row: (typeof rows)[number]) => CALC_CONFIDENCE_LABELS[row.confidence.level].ko;
+  const chance = realityChart(categories, '회차 (판)', '이익 확률 (%)', [
+    { type: 'line', name: '누적 손익 > 0', data: rows.map((r) => r.positive.value) },
+  ], {
+    head: ['회차 (판)', '이익 확률', '95% 신뢰구간', '표본 수', '계산 신뢰도', '기대손익 (원)', '하위 5% (원)', '중앙값 (원)', '상위 경계 95% (원)'],
+    rows: rows.map((r) => [
+      num(r.rounds), realityPercent(r.positive.value),
+      r.positive.interval ? `${realityPercent(r.positive.interval.lower)}~${realityPercent(r.positive.interval.upper)}` : '—',
+      r.trials ? num(r.trials) : '—', method(r), won(r.expectedProfit),
+      realityMeasureText(r.q05, won), realityMeasureText(r.median, won), realityMeasureText(r.q95, won),
+    ]),
+  }, realityPercent, true);
+  const perRound = (n: number) => num(n, 3);
+  const average = realityChart(categories, '회차 (판)', '판당 평균 손익 (원)', [
+    { type: 'line', name: '중앙값', data: rows.map((r) => r.average.median.value) },
+    { type: 'line', name: '판당 기대손익', data: rows.map(() => result.expectedPerRound) },
+  ], {
+    head: ['회차 (판)', '하위 5% (원/판)', '중앙값 (원/판)', '95% 분위수 (원/판)', '기대손익 (원/판)', '계산 신뢰도'],
+    rows: rows.map((r) => [
+      num(r.rounds), realityMeasureText(r.average.q05, perRound), realityMeasureText(r.average.median, perRound),
+      realityMeasureText(r.average.q95, perRound), perRound(result.expectedPerRound), method(r),
+    ]),
+  }, perRound);
+  return {
+    chance,
+    average: realityBand(average, '5~95% 분위수 띠', rows.map((r) => ({ lower: r.average.q05.value, upper: r.average.q95.value }))),
+  };
+}
+
+export function realitySurvivorshipChart(result: ComputeResult<'reality-survivorship'>) {
+  const labels = ['전체 세션', '이익 세션만'];
+  return realityChart(labels, '관찰 집단', '평균 손익 (원)', [
+    { type: 'bar', name: '평균 손익', data: [result.allMean.value, result.observedMean?.value ?? null] },
+  ], {
+    head: ['관찰 집단', '평균 손익 (원)', '손실 확률', '전체 중 관찰 비율'],
+    rows: [
+      [labels[0]!, realityMeasureText(result.allMean, won), realityMeasureText(result.lossShare, realityPercent), realityMeasureText(result.allShare, realityPercent)],
+      [labels[1]!, realityMeasureText(result.observedMean, won), realityMeasureText(result.visibleLossShare, realityPercent), realityMeasureText(result.visibleShare, realityPercent)],
+    ],
+  }, won);
+}
+
+export function realityShoeChart(result: ComputeResult<'reality-independence'>['shoe']) {
+  const rows = result.rows;
+  const reference = '새 슈 정확값';
+  const minimum = '구성별 표본 최솟값';
+  const maximum = '구성별 표본 최댓값';
+  return realityChart(roundLabels(rows.map((r) => r.position)), '슈 내 위치 (판)', '드래곤 승리 확률 (%)', [
+    { type: 'line', name: minimum, data: rows.map((r) => r.conditional?.min ?? null) },
+    { type: 'line', name: maximum, data: rows.map((r) => r.conditional?.max ?? null) },
+    { type: 'line', name: reference, data: rows.map((r) => r.freshProbability) },
+    { type: 'line', name: '구성별 확률 평균', data: rows.map((r) => r.conditional?.mean ?? null) },
+    { type: 'line', name: '실제 결과 빈도', data: rows.map((r) => r.estimate?.p ?? null) },
+  ], {
+    head: ['위치 (판)', reference, minimum, maximum, '구성별 확률 평균', '실제 결과 빈도'],
+    rows: rows.map((r) => [
+      num(r.position), realityPercent(r.freshProbability),
+      r.conditional ? realityPercent(r.conditional.min) : '—', r.conditional ? realityPercent(r.conditional.max) : '—',
+      r.conditional ? realityMeasureText({ value: r.conditional.mean, interval: r.conditional }, realityPercent) : '—',
+      r.estimate ? realityMeasureText({ value: r.estimate.p, interval: r.estimate }, realityPercent) : '—',
+    ]),
+  }, realityPercent, true);
+}
+
+export function realityMartingaleChart(result: ComputeResult<'reality-martingale'>) {
+  const rows = result.distribution;
+  return realityChart(rows.map((r) => compactMoney('원')(r.profit)), '세션 손익 (원)', '확률 (%)', [
+    { type: 'bar', name: '손익별 확률', data: rows.map((r) => r.probability.value) },
+  ], {
+    head: ['세션 손익 (원)', '확률'],
+    rows: rows.map((r) => [won(r.profit), realityMeasureText(r.probability, realityPercent)]),
+  }, realityPercent, true);
+}
+
+export function realityJackpotCharts(result: ComputeResult<'reality-jackpot'>) {
+  const hit = ['한 판 적중', '한 번 이상 적중'];
+  const means = ['전체 세션', '적중 세션'];
+  return {
+    hit: realityChart(hit, '관찰 범위', '적중 확률 (%)', [
+      { type: 'bar', name: '적중 확률', data: [result.p, result.atLeastOne] },
+    ], {
+      head: ['관찰 범위', '회차 (판)', '확률', '순배당', '기준 빈도'],
+      rows: [
+        [hit[0]!, 1, realityPercent(result.p), `${num(result.payout)}:1`, `약 ${num(result.oneIn)}판에 1번`],
+        [hit[1]!, num(result.rounds), realityJackpotHitText(result.atLeastOne), '—', '—'],
+      ],
+    }, realityPercent, true),
+    means: realityChart(means, '관찰 집단', '평균 손익 (원)', [
+      { type: 'bar', name: '평균 손익', data: [result.expectation, result.hitMean] },
+    ], { head: ['관찰 집단', '평균 손익 (원)'], rows: [[means[0]!, won(result.expectation)], [means[1]!, won(result.hitMean)]] }, won),
+  };
+}
+
+export function realityOpportunityCharts(result: ComputeResult<'reality-opportunity-cost'>) {
+  const amounts = ['그대로 보유', '베팅 후 기대 잔여'];
+  const quantiles = ['5%', '50%', '95%'];
+  const rows = [result.q05, result.median, result.q95];
+  return {
+    balance: realityChart(amounts, '지출 선택', '금액 (원)', [
+      { type: 'bar', name: '명목 잔여 금액', data: [result.principal, result.expectedRemaining] },
+    ], {
+      head: ['지출 선택', '명목 잔여 금액 (원)'],
+      rows: [[amounts[0]!, won(result.principal)], [amounts[1]!, won(result.expectedRemaining)]],
+    }, won),
+    loss: realityChart(quantiles, '분위수 (%)', '누적 손실 (원)', [
+      { type: 'bar', name: '누적 손실 분위수', data: rows.map((r) => r.value) },
+    ], {
+      head: ['분위수', '누적 손실 (원)'],
+      rows: rows.map((r, i) => [quantiles[i]!, realityMeasureText(r, won)]),
+    }, won),
+  };
+}
 
 // ---------------------------------------------------------------------------------------------
 // 1. Outcome / net-payout distribution of one bet (exact)

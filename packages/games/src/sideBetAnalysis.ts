@@ -2,6 +2,7 @@ import { DiscreteDistribution, Rational, estimateProportion, sessionRng } from '
 import { addMoney, assertMoney, calcConfidence, type CalcConfidenceResult, type CalcMethod, type LocalizedText } from '@oddscope/shared';
 import { settle, validateRoundModel } from './payout';
 import type { BetDef, RoundModel } from './types';
+import { convolve, inverseCdf, type ProfitMass } from './exactConvolution';
 
 export interface SideBetAnalysisOptions {
   sideBetId: string;
@@ -12,11 +13,6 @@ export interface SideBetAnalysisOptions {
   maxConvolutionOps?: number;
   trials?: number;
   seed?: number;
-}
-
-interface ProfitMass {
-  profit: number;
-  probability: Rational;
 }
 
 const unavailable = (reason: LocalizedText) => {
@@ -70,39 +66,6 @@ function risk(mass: ProfitMass[], stake: number, confidence: CalcConfidenceResul
       oneIn: Rational.ONE.div(max.probability).toNumber(),
     } : null,
   };
-}
-
-/** Exact convolution via integer weights sharing a common denominator. */
-function convolve(mass: ProfitMass[], rounds: number, opsLimit: number) {
-  const denominator = mass.reduce((den, { probability: p }) => {
-    // Rational reduces den/p.den to lowest terms. Its numerator times p.den is the LCM.
-    return new Rational(den, p.den).num * p.den;
-  }, 1n);
-  const weights = mass.map(({ profit, probability: p }) => [profit, p.num * (denominator / p.den)] as const);
-  let current = new Map([[0, 1n]]);
-  let remaining = opsLimit;
-  for (let r = 0; r < rounds; r++) {
-    remaining -= current.size * weights.length;
-    if (remaining < 0) return null;
-    const next = new Map<number, bigint>();
-    for (const [a, aw] of current) {
-      for (const [b, bw] of weights) {
-        const profit = addMoney(a, b);
-        next.set(profit, (next.get(profit) ?? 0n) + aw * bw);
-      }
-    }
-    current = next;
-  }
-  return { denominator: denominator ** BigInt(rounds), bins: [...current].sort(([a], [b]) => a - b) };
-}
-
-function inverseCdf(bins: readonly (readonly [number, bigint])[], threshold: bigint): number {
-  let cumulative = 0n;
-  for (const [profit, count] of bins) {
-    cumulative += count;
-    if (cumulative >= threshold) return profit;
-  }
-  return bins.at(-1)![0];
 }
 
 const QUANTILES = [0.01, 0.05, 0.5, 0.95] as const;

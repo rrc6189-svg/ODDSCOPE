@@ -21,6 +21,11 @@ const NAV: { to: string; key: StringKey; icon: string }[] = [
     icon: 'M10 3 2 7l8 4 8-4zM5 8.5V13c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V8.5M18 7v5',
   },
   {
+    to: '/reality',
+    key: 'reality',
+    icon: 'M3 3v14h14M5 13l4-4 3 2 5-6',
+  },
+  {
     to: '/knowledge',
     key: 'knowledge',
     icon: 'M3 4.5A1.5 1.5 0 0 1 4.5 3H10v14H4.5A1.5 1.5 0 0 1 3 15.5zM17 4.5A1.5 1.5 0 0 0 15.5 3H10v14h5.5a1.5 1.5 0 0 0 1.5-1.5z',

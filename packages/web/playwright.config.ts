@@ -8,7 +8,7 @@ const baseURL = `http://localhost:${port}`;
 /**
  * Browser verification of the built app (vite preview). Screenshots go to docs/reports/phase3-screenshots.
  * Chromium runs every spec except the perf spec (run separately with `--project=perf`); Firefox and WebKit
- * run the cross-engine smoke spec. Playwright's WebKit/Firefox are desktop engines, not real iOS/Android browsers.
+ * run the cross-engine smoke and Reality Lab specs. Playwright's WebKit/Firefox are desktop engines.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -23,8 +23,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /perf\.spec\.ts/ },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /cross-browser\.spec\.ts/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /cross-browser\.spec\.ts/ },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /(?:cross-browser|reality)\.spec\.ts/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(?:cross-browser|reality)\.spec\.ts/ },
     { name: 'perf', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--enable-precise-memory-info'] } }, testMatch: /perf\.spec\.ts/ },
   ],
   webServer: {
