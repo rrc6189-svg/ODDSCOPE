@@ -353,7 +353,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -381,7 +380,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -408,7 +406,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -435,7 +432,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -462,7 +458,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: '결정(증액 여부)에 따라 분포가 달라지는 순차 결정 게임. 공개 카드 수·위치 규칙을 확인한 뒤 최적·고정 정책별 정확 열거로 구현 가능(PHASE 4).',
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -489,7 +484,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: 'Evolution 공식 페이지에서 게임을 찾지 못했습니다. 일부 사이드 베팅은 두 라운드에 걸친 조건이라 라운드 독립 모델로는 표현되지 않습니다. 공식 규칙 확인 전에는 구현하지 않습니다.',
-    plannedPhase: 4,
   },
   // =============================================================== Roulette family
   {
@@ -606,7 +600,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `${NO_DIST} 이븐 머니 베팅은 배수가 없어 유럽식과 같은 2.70% 엣지라는 점만 규칙으로 확인됩니다.`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -636,7 +629,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -668,7 +660,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `공식 게임 페이지를 찾지 못했습니다(공식 MONOPOLY Roulette 페이지에 "Red Door Roulette-style"이라는 언급만 있음). ${NO_DIST}`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -695,7 +686,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -722,7 +712,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: '두 공의 결합 확률(같은 칸 허용 여부)과 베팅별 배당표를 확인하면 정확 계산 가능.',
-    plannedPhase: 4,
   },
   // =============================================================== Blackjack family
   {
@@ -787,7 +776,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: '공식 규칙(덱 수, 딜러 규칙, 6카드 찰리 등) 확인 후 결정형 엔진으로 구현(PHASE 4).',
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -820,7 +808,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `결정형 게임이면서 배수 분포가 미공개. RTP가 "수수료 포함 총 베팅" 기준인지 "원 베팅" 기준인지에 따라 같은 게임이 0.44%~8.82%로 표기됩니다.`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -852,7 +839,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: 'Evolution 버전의 정확한 규칙(덱 수, 소프트 17)을 공식 자료로 확인한 뒤 구현(PHASE 4).',
-    plannedPhase: 4,
   },
   // =============================================================== Dice and table
   {
@@ -911,7 +897,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `공식 박보 페이지·바카라 허브에서 이 게임을 찾지 못했습니다(제공사 미확인). ${NO_DIST}`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -940,7 +925,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `기존 식보 모델(마카오·애틀랜틱시티)은 배수 없는 일반 식보입니다. ${NO_DIST}`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -995,7 +979,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1076,7 +1059,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: 'Evolution 배당표 확인 후 결정 정책별 정확 열거(PHASE 4). WoO의 표 3 엣지 2.16%는 다른 제공사 기준.',
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1105,7 +1087,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: '공식 Evolution 배당표 확인 전 구현하지 않음(PHASE 4).',
-    plannedPhase: 4,
   },
   // =============================================================== Game shows
   {
@@ -1138,7 +1119,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: `${NO_DIST} 공식 FAQ: 보너스 진입 확률 "1/6"(칸 수 9/54와 일치), "각 스핀은 독립".`,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1165,7 +1145,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: '배수 재회전과 중첩 곱은 공식으로 확인되지만 숫자별 칸 수와 Evolution 공식 베팅별 RTP는 레지스트리에 없습니다. 보조 출처의 96.5%는 베팅이 특정되지 않아 재구성 칸 수의 대조 기준으로 삼을 수 없습니다.',
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1192,7 +1171,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1221,7 +1199,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1250,7 +1227,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'INSUFFICIENT_DATA',
     mathNote: NO_DIST,
-    plannedPhase: 4,
   },
   {
     ...BASE,
@@ -1280,7 +1256,6 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     presets: [],
     status: 'NOT_IMPLEMENTED',
     mathNote: '공 구성과 사다리가 공식 확인되면 현금화 정책별 정확 계산이 가능한 순차 결정 게임입니다. 공식 페이지 미열람(제공사 미확인).',
-    plannedPhase: 4,
   },
 ];
 

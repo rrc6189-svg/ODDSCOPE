@@ -1,0 +1,806 @@
+{
+ "note": "Same machine (Windows 11, 6 cores, 16 GB, Node v26.13.1, Chromium 159), PHASE 3 = commit 6c14dff worktree build, PHASE 4 = working tree incl. integer-moment fast path. Runs alternated. Medians with [min,max]. Not a real-device measurement.",
+ "dpBench": {
+  "runs": 3,
+  "rows": [
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 30,
+    "ms": {
+     "median": 19.267100000000028,
+     "min": 19.172099999999773,
+     "max": 19.581899999999678,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 445,
+    "ev": -3173.715222739731
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 60,
+    "ms": {
+     "median": 78.68489999999974,
+     "min": 75.2208999999998,
+     "max": 85.18669999999929,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1189,
+    "ev": -6344.374061391922
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 100,
+    "ms": {
+     "median": 196.73009999999977,
+     "min": 192.46399999999994,
+     "max": 208.16370000000006,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -10530.893816622789
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 200,
+    "ms": {
+     "median": 577.4622999999992,
+     "min": 522.6006000000016,
+     "max": 1192.3731000000007,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -20521.58194680966
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 500,
+    "ms": {
+     "median": 1470.482999999993,
+     "min": 1450.1785999999993,
+     "max": 1560.862500000003,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -46252.51513560361
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 마틴게일 (랩 기본값)",
+    "rounds": 200,
+    "ms": {
+     "median": 36129.85069999998,
+     "min": 33337.623800000016,
+     "max": 42125.75649999999,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 73073,
+    "ev": -14659.300502352882
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 라부셰르 (랩 기본값)",
+    "rounds": 100,
+    "ms": null,
+    "outcomes": [
+     "time-limit"
+    ],
+    "states": null,
+    "ev": null
+   },
+   {
+    "v": "p3",
+    "label": "바카라 뱅커 · 오스카 그라인드 (랩 기본값)",
+    "rounds": 100,
+    "ms": null,
+    "outcomes": [
+     "state-limit"
+    ],
+    "states": null,
+    "ev": null
+   },
+   {
+    "v": "p3",
+    "label": "유럽식 룰렛 레드 · 달랑베르",
+    "rounds": 200,
+    "ms": {
+     "median": 259.02130000002217,
+     "min": 253.6064999999944,
+     "max": 398.7726000000257,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1834,
+    "ev": -14120.61766601821
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 30,
+    "ms": {
+     "median": 20.452200000000175,
+     "min": 18.631800000000112,
+     "max": 27.903400000000147,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 445,
+    "ev": -3173.715222739731
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 60,
+    "ms": {
+     "median": 81.71210000000065,
+     "min": 77.91430000000037,
+     "max": 108.12800000000061,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1189,
+    "ev": -6344.374061391922
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 100,
+    "ms": {
+     "median": 195.2581999999993,
+     "min": 191.54230000000007,
+     "max": 215.8184000000001,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -10530.893816622789
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 200,
+    "ms": {
+     "median": 561.5706000000027,
+     "min": 531.673700000003,
+     "max": 618.5334000000003,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -20521.58194680966
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 플랫 (랩 기본값)",
+    "rounds": 500,
+    "ms": {
+     "median": 1484.3315000000002,
+     "min": 1450.6929000000018,
+     "max": 1530.760699999999,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1399,
+    "ev": -46252.51513560361
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 마틴게일 (랩 기본값)",
+    "rounds": 200,
+    "ms": {
+     "median": 34765.177500000005,
+     "min": 34277.97779999999,
+     "max": 35279.21269999999,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 73073,
+    "ev": -14659.300502352882
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 라부셰르 (랩 기본값)",
+    "rounds": 100,
+    "ms": null,
+    "outcomes": [
+     "time-limit"
+    ],
+    "states": null,
+    "ev": null
+   },
+   {
+    "v": "p4",
+    "label": "바카라 뱅커 · 오스카 그라인드 (랩 기본값)",
+    "rounds": 100,
+    "ms": null,
+    "outcomes": [
+     "state-limit"
+    ],
+    "states": null,
+    "ev": null
+   },
+   {
+    "v": "p4",
+    "label": "유럽식 룰렛 레드 · 달랑베르",
+    "rounds": 200,
+    "ms": {
+     "median": 285.6875,
+     "min": 257.7107000000542,
+     "max": 290.12269999994896,
+     "n": 3
+    },
+    "outcomes": [
+     "ok"
+    ],
+    "states": 1834,
+    "ev": -14120.61766601821
+   }
+  ]
+ },
+ "monteCarloBeforeFastPath": {
+  "runs": 3,
+  "rows": [
+   {
+    "v": "p3",
+    "label": "플랫 · 뱅커 · 100회차",
+    "roundsPerSecond": {
+     "median": 8576146.922432523,
+     "min": 7952957.303196714,
+     "max": 8604107.46323723,
+     "n": 3
+    }
+   },
+   {
+    "v": "p3",
+    "label": "플랫 · 뱅커 · 1,000회차",
+    "roundsPerSecond": {
+     "median": 9176029.275203802,
+     "min": 8729289.542328589,
+     "max": 9309102.608094042,
+     "n": 3
+    }
+   },
+   {
+    "v": "p3",
+    "label": "마틴게일 · 플레이어 · 목표/손실 한도 · 최대 1,000회차",
+    "roundsPerSecond": {
+     "median": 6326540.021563297,
+     "min": 5613550.85950607,
+     "max": 6591959.462640301,
+     "n": 3
+    }
+   },
+   {
+    "v": "p3",
+    "label": "라부셰르 · 뱅커 · 손실 한도 · 300회차",
+    "roundsPerSecond": {
+     "median": 4108683.4306840473,
+     "min": 3459292.4450472584,
+     "max": 4235757.0849884115,
+     "n": 3
+    }
+   },
+   {
+    "v": "p4",
+    "label": "플랫 · 뱅커 · 100회차",
+    "roundsPerSecond": {
+     "median": 7262555.469583038,
+     "min": 7105813.521851513,
+     "max": 7780858.651988025,
+     "n": 3
+    }
+   },
+   {
+    "v": "p4",
+    "label": "플랫 · 뱅커 · 1,000회차",
+    "roundsPerSecond": {
+     "median": 8260606.949747754,
+     "min": 8215362.777686451,
+     "max": 8529036.336594665,
+     "n": 3
+    }
+   },
+   {
+    "v": "p4",
+    "label": "마틴게일 · 플레이어 · 목표/손실 한도 · 최대 1,000회차",
+    "roundsPerSecond": {
+     "median": 5807547.894119537,
+     "min": 5012291.811001631,
+     "max": 5923798.517674036,
+     "n": 3
+    }
+   },
+   {
+    "v": "p4",
+    "label": "라부셰르 · 뱅커 · 손실 한도 · 300회차",
+    "roundsPerSecond": {
+     "median": 3595513.550488401,
+     "min": 3563523.9488890576,
+     "max": 3955836.8824538067,
+     "n": 3
+    }
+   }
+  ],
+  "note": "PHASE 4 before the exact-double fast path in IntegerSessionStats (pure BigInt per session)."
+ },
+ "monteCarlo": {
+  "runs": 5,
+  "rows": [
+   {
+    "v": "p3",
+    "label": "플랫 · 뱅커 · 100회차",
+    "roundsPerSecond": {
+     "median": 7590297.595833958,
+     "min": 6197683.033384069,
+     "max": 7880500.717558993,
+     "n": 5
+    }
+   },
+   {
+    "v": "p3",
+    "label": "플랫 · 뱅커 · 1,000회차",
+    "roundsPerSecond": {
+     "median": 8604314.013751587,
+     "min": 6192515.651273683,
+     "max": 8859093.984001892,
+     "n": 5
+    }
+   },
+   {
+    "v": "p3",
+    "label": "마틴게일 · 플레이어 · 목표/손실 한도 · 최대 1,000회차",
+    "roundsPerSecond": {
+     "median": 5598569.336695106,
+     "min": 4468700.513971265,
+     "max": 6016364.96811694,
+     "n": 5
+    }
+   },
+   {
+    "v": "p3",
+    "label": "라부셰르 · 뱅커 · 손실 한도 · 300회차",
+    "roundsPerSecond": {
+     "median": 3308451.4001777936,
+     "min": 2759053.0020262226,
+     "max": 3799545.9044754384,
+     "n": 5
+    }
+   },
+   {
+    "v": "p4",
+    "label": "플랫 · 뱅커 · 100회차",
+    "roundsPerSecond": {
+     "median": 7125297.8641705895,
+     "min": 6809706.364780581,
+     "max": 7448410.63206989,
+     "n": 5
+    }
+   },
+   {
+    "v": "p4",
+    "label": "플랫 · 뱅커 · 1,000회차",
+    "roundsPerSecond": {
+     "median": 7846554.6602375135,
+     "min": 6973353.838712741,
+     "max": 7936732.180687009,
+     "n": 5
+    }
+   },
+   {
+    "v": "p4",
+    "label": "마틴게일 · 플레이어 · 목표/손실 한도 · 최대 1,000회차",
+    "roundsPerSecond": {
+     "median": 5463593.395631311,
+     "min": 5284536.572454207,
+     "max": 6024266.056197628,
+     "n": 5
+    }
+   },
+   {
+    "v": "p4",
+    "label": "라부셰르 · 뱅커 · 손실 한도 · 300회차",
+    "roundsPerSecond": {
+     "median": 3666485.7395925648,
+     "min": 3462625.025362424,
+     "max": 3947052.134095459,
+     "n": 5
+    }
+   }
+  ],
+  "note": "After the fast path. Single-thread Node, src/bench.ts runBenchmarks()."
+ },
+ "browser": {
+  "runs": 3,
+  "workers": 5,
+  "rows": [
+   {
+    "v": "phase3",
+    "sessions": 5000,
+    "wallMs": {
+     "median": 783,
+     "min": 648,
+     "max": 1136,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 167,
+     "min": 133,
+     "max": 183,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 167,
+     "min": 133,
+     "max": 183,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 18.8,
+     "min": 18.4,
+     "max": 18.9,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase3",
+    "sessions": 20000,
+    "wallMs": {
+     "median": 1091,
+     "min": 714,
+     "max": 1362,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 117,
+     "min": 50,
+     "max": 117,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 117,
+     "min": 50,
+     "max": 117,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 23.2,
+     "min": 18.5,
+     "max": 24.7,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase3",
+    "sessions": 100000,
+    "wallMs": {
+     "median": 1755,
+     "min": 1605,
+     "max": 2444,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 83,
+     "min": 50,
+     "max": 83,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 83,
+     "min": 50,
+     "max": 83,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 29.8,
+     "min": 29.7,
+     "max": 30.9,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase3",
+    "sessions": 200000,
+    "wallMs": {
+     "median": 2587,
+     "min": 2536,
+     "max": 3609,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 50,
+     "min": 50,
+     "max": 100,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 50,
+     "min": 50,
+     "max": 100,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 24.7,
+     "min": 24.7,
+     "max": 40.8,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase3",
+    "sessions": 500000,
+    "wallMs": {
+     "median": 6465,
+     "min": 5267,
+     "max": 9330,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 50,
+     "min": 50,
+     "max": 67,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 50,
+     "min": 50,
+     "max": 67,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 42.9,
+     "min": 26.7,
+     "max": 47.6,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase3",
+    "sessions": 1000000,
+    "wallMs": {
+     "median": 13484,
+     "min": 9891,
+     "max": 17403,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 133,
+     "min": 50,
+     "max": 1000,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 50,
+     "min": 33,
+     "max": 50,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 42.1,
+     "min": 28.8,
+     "max": 42.8,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 5000,
+    "wallMs": {
+     "median": 709,
+     "min": 684,
+     "max": 853,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 133,
+     "min": 117,
+     "max": 250,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 133,
+     "min": 117,
+     "max": 250,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 22.2,
+     "min": 20.8,
+     "max": 23.2,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 20000,
+    "wallMs": {
+     "median": 661,
+     "min": 647,
+     "max": 822,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 67,
+     "min": 33,
+     "max": 117,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 67,
+     "min": 33,
+     "max": 117,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 22.9,
+     "min": 18.4,
+     "max": 29.6,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 100000,
+    "wallMs": {
+     "median": 1863,
+     "min": 1850,
+     "max": 1911,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 133,
+     "min": 83,
+     "max": 167,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 133,
+     "min": 83,
+     "max": 167,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 37.9,
+     "min": 29.1,
+     "max": 40.5,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 200000,
+    "wallMs": {
+     "median": 3195,
+     "min": 2607,
+     "max": 3329,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 83,
+     "min": 67,
+     "max": 100,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 67,
+     "min": 67,
+     "max": 83,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 31.5,
+     "min": 29.6,
+     "max": 51.6,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 500000,
+    "wallMs": {
+     "median": 7896,
+     "min": 5250,
+     "max": 7926,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 67,
+     "min": 67,
+     "max": 83,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 67,
+     "min": 67,
+     "max": 67,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 29.5,
+     "min": 23.3,
+     "max": 53,
+     "n": 3
+    },
+    "errors": 0
+   },
+   {
+    "v": "phase4",
+    "sessions": 1000000,
+    "wallMs": {
+     "median": 14231,
+     "min": 11007,
+     "max": 16408,
+     "n": 3
+    },
+    "maxFrameGapMs": {
+     "median": 83,
+     "min": 83,
+     "max": 100,
+     "n": 3
+    },
+    "p99FrameGapMs": {
+     "median": 67,
+     "min": 67,
+     "max": 67,
+     "n": 3
+    },
+    "heapMB": {
+     "median": 34.4,
+     "min": 32,
+     "max": 46.6,
+     "n": 3
+    },
+    "errors": 0
+   }
+  ],
+  "raw": [
+   "perf-phase3-rerun-r1..3.json",
+   "perf-phase4-r1..3.json"
+  ]
+ }
+}

@@ -182,3 +182,5 @@ packages/
 - **정수 누산**: `simulation/src/sessionStats.ts`가 정수 지표의 합·제곱합을 BigInt로 누적하고 평균·분산을 그 값에서 계산하므로, 청크·Worker 분할과 병합 순서가 결과를 바꾸지 않습니다(독립 검증 재현 사례 — 룰렛 빨강 37판, 시드 47091, 503세션, 2·7분할 — 를 `simulation/test/aggregator.test.ts`에서 검사).
 - **사이드 베팅 사전 검증**: 사이드 베팅액 또는 그 최대 정산액이 금액 상한을 넘으면 1차 설정 검증에서 `ConfigError`(한국어 메시지)로 거부합니다. 개별로는 유효해도 같은 결과의 합계가 안전 정수를 넘는 경우는 기존처럼 컴파일 시 `MoneyError`입니다.
 - **경고 문구**: 엔진 요약 경고(영어 원문)는 `content`의 `translateWarning()`을 거쳐 결과 화면과 템플릿 설명 모두에서 한국어로 표시됩니다.
+- **정수 누산 고속 경로**: 절댓값 94,906,265 이하의 값은 제곱까지 double로 정확히 더하고, 합이 2⁵³에 닿기 전에 BigInt로 옮깁니다. 결과는 순수 BigInt 누적과 같습니다(속성 테스트).
+- **유한 슈 신뢰도**: `simulation/src/shoeConfidence.ts`의 `finiteShoeConfidence`(세션 요약·유한 슈 vs 독립 시행)와 `shoeStudyConfidence`(판 위치 연구, 리얼리티 C)가 프리셋의 `MODEL_VERIFICATION`과 컷·번 연구 가정을 함께 넘깁니다. 프리셋 결과는 최고 `PARTIAL`("일부 가정"), 프리셋에 없는 변형은 `UNVERIFIED`입니다.

@@ -15,9 +15,10 @@ import {
   type ProportionEstimate,
   type TailRisk,
 } from '@oddscope/core';
-import { ENGINE_VERSION, REASON_INDEX, RISK_TERMINATION_REASONS, TERMINATION_REASONS, calcConfidence, type CalcConfidenceResult, type DataConfidence, type TerminationReason } from '@oddscope/shared';
+import { ENGINE_VERSION, REASON_INDEX, RISK_TERMINATION_REASONS, TERMINATION_REASONS, type CalcConfidenceResult, type DataConfidence, type TerminationReason } from '@oddscope/shared';
 import type { AccumulatorSnapshot } from './accumulator';
 import type { CompiledSession } from './compile';
+import { finiteShoeConfidence } from './shoeConfidence';
 
 export interface Quantiles {
   p01: number;
@@ -292,10 +293,7 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
       engineVersion: ENGINE_VERSION,
       modelId: c.config.model.id,
       modelConfidence: c.config.model.confidence,
-      ...(finiteShoe ? { calcConfidence: calcConfidence({
-        method: 'monte-carlo', data: c.config.model.confidence,
-        registryStatus: c.config.model.paytable?.status === 'conflicting-sources' ? 'SOURCE_CONFLICT' : undefined,
-      }) } : {}),
+      ...(finiteShoe ? { calcConfidence: finiteShoeConfidence(c.config.model) } : {}),
       betId: c.config.betId,
       strategyId: c.config.strategy.id,
       seed: s.seed,

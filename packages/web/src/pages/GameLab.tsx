@@ -1,5 +1,5 @@
 import {
-  GAME_CATALOG,
+  DEFERRED_GAMES,
   GAME_RULE_REGISTRY,
   MODEL_PRESETS,
   analyzeBet,
@@ -347,20 +347,16 @@ export function GameLab() {
               />
             </Card>
 
-            <Card title="구조만 준비된 게임" actions={<Basis confidence={resultConfidence({ data: 'rtp-only' }, 'unavailable')} />} id="complex-games" className="mt-3" dense>
+            <Card title="계산을 보류한 게임" actions={<Basis confidence={resultConfidence({ data: 'rtp-only' }, 'unavailable')} />} id="complex-games" className="mt-3" dense>
               <p className="mb-2 text-[13px] text-ink-2">
-                아래 게임은 플레이어 결정이나 랜덤 배수 분포가 필요해 이번 단계에서는 데이터 구조만
-                준비했습니다. 공개 RTP 하나만으로는 결과 분포(분산·꼬리)를 알 수 없으므로 수치를 만들지
-                않았습니다.
+                아래 게임은 공식 배당표나 배수 분포 같은 필요한 자료를 확인하지 못해 계산을 보류했습니다.
+                공개 RTP 하나만으로는 결과 분포(분산·꼬리)를 알 수 없으므로 수치를 만들지 않았습니다.
               </p>
               <ul className="grid gap-1.5 text-[13px] sm:grid-cols-2 lg:grid-cols-3">
-                {GAME_CATALOG.filter((g) => g.status !== 'implemented').map((g) => (
-                  <li key={g.gameId} className="rounded border border-line px-2 py-1.5">
+                {DEFERRED_GAMES.map((g) => (
+                  <li key={g.id} className="rounded border border-line px-2 py-1.5">
                     <span className="text-ink">{g.name.ko}</span>
-                    <span className="block text-[11px] text-muted">
-                      {g.engine === 'player-decision' ? '플레이어 결정형' : '랜덤 배수형'} ·{' '}
-                      {g.status === 'interface-only' ? '인터페이스만' : '계획'} · PHASE {g.plannedPhase}
-                    </span>
+                    <span className="block text-[11px] text-muted">보류 · {g.reason.ko}</span>
                   </li>
                 ))}
               </ul>

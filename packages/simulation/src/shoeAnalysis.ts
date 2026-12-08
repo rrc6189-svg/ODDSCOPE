@@ -4,17 +4,15 @@ import {
   cardRank, createShoeRules, dealBaccarat, deckCopies, dragonTigerCountsFromCards,
   ShuffledShoe, type ShoeModelSpec, type ShoeOptions,
 } from '@oddscope/games';
-import { calcConfidence } from '@oddscope/shared';
 import { compileSession } from './compile';
 import type { SerializableSessionConfig } from './models';
 import type { RunControl } from './runner';
 import { runSession } from './session';
+import { finiteShoeConfidence, shoeStudyConfidence } from './shoeConfidence';
 
 type ShoeGame = 'baccarat' | 'dragon-tiger';
 type ShoeResult = (typeof BACCARAT_OUTCOMES)[number] | 'DRAGON' | 'TIGER' | 'SUITED_TIE' | 'UNSUITED_TIE';
 const DRAGON_TIGER_OUTCOMES = ['DRAGON', 'TIGER', 'SUITED_TIE', 'UNSUITED_TIE'] as const;
-const shoeEstimate = () => calcConfidence({ method: 'monte-carlo', data: 'exact-computed' });
-const exactReference = () => calcConfidence({ method: 'exact', data: 'exact-computed' });
 
 export interface ShoePositionArgs {
   game: ShoeGame;
@@ -78,6 +76,10 @@ export async function shoePositionExperiment(args: ShoePositionArgs, control: Ru
   const { game, decks = 8, trials, seed } = args;
   if (game !== 'baccarat' && game !== 'dragon-tiger') throw new RangeError('unsupported shoe game');
   const rules = createShoeRules(decks, game, args.shoe);
+  const study = {
+    ko: `유한 슈 연구 가정 · ${rules.decks}덱, 컷 뒤 ${rules.cutRemaining}장, 번 카드 ${rules.burn ? '사용' : '생략'}.`,
+    en: `Finite-shoe study assumptions: ${rules.decks} decks, cut ${rules.cutRemaining} cards from the end, burn ${rules.burn ? 'enabled' : 'disabled'}.`,
+  };
   const outcomes = game === 'baccarat' ? BACCARAT_OUTCOMES : DRAGON_TIGER_OUTCOMES;
   const positions = [...new Set(args.positions)].sort((a, b) => a - b);
   const limit = Math.floor((52 * decks) / (game === 'baccarat' ? 4 : 2));
@@ -109,7 +111,9 @@ export async function shoePositionExperiment(args: ShoePositionArgs, control: Ru
     }
   });
   return {
-    game, rules, trials, seed, confidence: shoeEstimate(), referenceConfidence: exactReference(),
+    game, rules, trials, seed,
+    confidence: shoeStudyConfidence(game, study, 'monte-carlo'),
+    referenceConfidence: shoeStudyConfidence(game, study, 'exact'),
     rows: [...bins].map(([position, b]) => ({
       position,
       reached: estimateProportion(b.reached, trials),
@@ -188,10 +192,7 @@ export async function shoeVsIid(args: ShoeComparisonArgs, control: RunControl = 
   const range: [number, number] = [Math.min(iidMean.min, shoeMean.min), Math.max(iidMean.max, shoeMean.max)];
   return {
     sessions, seed, assumptions: finite.config.model.assumptions,
-    confidence: calcConfidence({
-      method: 'monte-carlo', data: finite.config.model.confidence,
-      registryStatus: finite.config.model.paytable?.status === 'conflicting-sources' ? 'SOURCE_CONFLICT' : undefined,
-    }),
+    confidence: finiteShoeConfidence(finite.config.model),
     iid: {
       mean: meanInterval(iidMean), variance: varianceInterval(iidMean.variance, meanInterval(iidSquared), true),
       loss: estimateProportion(iidLosses, sessions),

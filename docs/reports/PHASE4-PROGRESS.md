@@ -19,7 +19,7 @@
 | 4 | REALITY LAB A~F | 완료 — Claude 재검증 check 370 통과, e2e 41/43(게임 랩 프리셋 수 15→19 기대값, WebKit 성인 확인 창 → 작업 5). 문구 수정 2건 메모(scratchpad claude-review-notes) |
 | 5 | 웹 통합 · 시각적 전략 빌더 · 초보자/전문가 · 그래프 개선 · 스크린샷 | 완료 — Claude 재검증 check 374 통과, e2e 65/66(ERR_NETWORK_CHANGED 1건, 단독 3회 통과). 스크린샷 검토로 수정 5건 발견 |
 | 6 | 독립 검증(새 Codex 세션, Python 재계산) | 완료 — 산술 대조 976건 일치. 버그 4건(EXACT 과대 표시, 한국어 문구, 분할 병합 비트 불일치, 사이드 오버플로 사전검증) |
-| 6b | 독립 검증·총괄 검토 결함 수정 | 진행 중 |
-| 7 | 성능 반복 측정 · e2e · 보고서(MD + 독립형 HTML) | 대기 |
+| 6b | 독립 검증·총괄 검토 결함 수정 | Codex 사용량 한도로 중단(FAILED) → Claude가 마무리, 커밋 `9d2bc87` |
+| 7 | 성능 반복 측정 · e2e · 보고서(MD + 독립형 HTML) | 완료 (Claude 직접) — 정수 누적 고속 경로, 유한 슈 신뢰도·게임 랩 보류 카드 수정, PHASE 3 대비 성능 측정, [PHASE4-DEVELOPMENT-REPORT.md](PHASE4-DEVELOPMENT-REPORT.md). 사용자 승인 대기 |
 
 지시서 원문은 각 작업 폴더의 `request.txt`에 있다.

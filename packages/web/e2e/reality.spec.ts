@@ -20,7 +20,8 @@ test('runs every Reality Lab experiment and exposes the source values in tables 
   for (const [id, confidence, charts] of [
     ['a', 'PARTIAL', ['a', 'a-average']],
     ['b', 'ESTIMATED', ['b']],
-    ['c', 'ESTIMATED', ['c-independent', 'c-shoe']],
+    // Dragon Tiger shoe study: 8 decks and cut/burn are study assumptions → PARTIAL.
+    ['c', 'PARTIAL', ['c-independent', 'c-shoe']],
     ['d', 'EXACT', ['d']],
     ['e', 'UNVERIFIED', ['e', 'e-mean']],
     // Baccarat standard: official payouts, 8-deck count assumed → PARTIAL under MODEL_VERIFICATION.

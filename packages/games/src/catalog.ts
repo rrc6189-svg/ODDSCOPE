@@ -34,12 +34,12 @@ export const GAME_CATALOG: readonly GameCatalogEntry[] = [
   { gameId: 'bac-bo', name: { ko: '박보', en: 'Bac Bo' }, engine: 'fixed-probability', status: 'implemented', presets: ['bacbo-evolution'], note: 'pay table: conflicting sources' },
   { gameId: 'andar-bahar', name: { ko: '안다르 바하르', en: 'Andar Bahar' }, engine: 'card-combinatorial', status: 'implemented', presets: ['andarbahar-classic'] },
   { gameId: 'blackjack', name: { ko: '블랙잭', en: 'Blackjack' }, engine: 'player-decision', status: 'implemented', presets: ['blackjack-assumed-s17'] },
-  { gameId: 'casino-holdem', name: { ko: '카지노 홀덤', en: "Casino Hold'em" }, engine: 'player-decision', status: 'interface-only', plannedPhase: 4 },
-  { gameId: 'teen-patti', name: { ko: '틴 패티', en: 'Teen Patti' }, engine: 'player-decision', status: 'interface-only', plannedPhase: 4 },
-  { gameId: 'lightning-roulette', name: { ko: '라이트닝 룰렛', en: 'Lightning Roulette' }, engine: 'random-multiplier', status: 'interface-only', plannedPhase: 4 },
-  { gameId: 'crazy-time', name: { ko: '크레이지 타임', en: 'Crazy Time' }, engine: 'random-multiplier', status: 'interface-only', plannedPhase: 4 },
-  { gameId: 'dream-catcher', name: { ko: '드림 캐처', en: 'Dream Catcher' }, engine: 'random-multiplier', status: 'planned', plannedPhase: 4 },
-  { gameId: 'monopoly-live', name: { ko: '모노폴리 라이브', en: 'Monopoly Live' }, engine: 'random-multiplier', status: 'interface-only', plannedPhase: 4 },
+  { gameId: 'casino-holdem', name: { ko: '카지노 홀덤', en: "Casino Hold'em" }, engine: 'player-decision', status: 'interface-only' },
+  { gameId: 'teen-patti', name: { ko: '틴 패티', en: 'Teen Patti' }, engine: 'player-decision', status: 'interface-only' },
+  { gameId: 'lightning-roulette', name: { ko: '라이트닝 룰렛', en: 'Lightning Roulette' }, engine: 'random-multiplier', status: 'interface-only' },
+  { gameId: 'crazy-time', name: { ko: '크레이지 타임', en: 'Crazy Time' }, engine: 'random-multiplier', status: 'interface-only' },
+  { gameId: 'dream-catcher', name: { ko: '드림 캐처', en: 'Dream Catcher' }, engine: 'random-multiplier', status: 'planned' },
+  { gameId: 'monopoly-live', name: { ko: '모노폴리 라이브', en: 'Monopoly Live' }, engine: 'random-multiplier', status: 'interface-only' },
 ];
 
 export interface DeferredGame {

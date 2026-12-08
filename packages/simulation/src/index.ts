@@ -15,4 +15,5 @@ export * from './replay';
 export * from './sensitivity';
 export * from './learning';
 export * from './shoeAnalysis';
+export * from './shoeConfidence';
 export * from './reality';

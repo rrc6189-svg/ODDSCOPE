@@ -76,7 +76,7 @@ export function BasisDetails({ confidence }: { confidence: CalcConfidenceResult 
   return (
     <span className="block text-[12px] leading-snug text-muted" data-testid="calculation-basis">
       <span className="block">계산 방법: {confidence.methodLabel.ko}</span>
-      <span className="block">자료: {confidence.dataLabel.ko}{confidence.reasons.length > 1 && ` · ${confidence.reasons.slice(1).map((r) => r.ko).join(' ')}`}</span>
+      <span className="block">자료: {confidence.dataLabel.ko}{confidence.reasons.length > 1 && ` · ${confidence.reasons.slice(1).map((r) => r.ko).join(' · ')}`}</span>
     </span>
   );
 }

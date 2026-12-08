@@ -3,7 +3,7 @@ import { buildModel } from '@oddscope/games';
 import { describe, expect, it } from 'vitest';
 import {
   compileSession, createWorkerHandler, defineSession, materializeConfig, mergeSnapshots, replaySession,
-  runBatch, runSession, shoePositionExperiment, shoeVsIid, splitRange, summarize, tryExactSession,
+  finiteShoeConfidence, runBatch, runSession, shoePositionExperiment, shoeVsIid, splitRange, summarize, tryExactSession,
   type AccumulatorSnapshot, type ShoeComparisonArgs, type WorkerResponse,
 } from '../src';
 
@@ -59,7 +59,8 @@ describe('finite-shoe sessions', () => {
     expect(merged.samplePaths).toEqual([]);
     const summary = summarize(merged, compiled);
     expect(summary.invariant.applicable).toBe(false);
-    expect(summary.meta.calcConfidence?.level).toBe('ESTIMATED');
+    // A 1-deck pair variant has no verification record: inputs are unverified, never "officially verified".
+    expect(summary.meta.calcConfidence?.level).toBe('UNVERIFIED');
   });
 
   it('returns structured-clone-safe aggregates for both research tasks', async () => {
@@ -76,7 +77,7 @@ describe('finite-shoe sessions', () => {
     expect(out.map((m) => structuredClone(m.value))).toEqual([p, c]);
     expect(p.rows[0]!.outcomes.every((x) => x.conditional!.min === x.conditional!.max)).toBe(true);
     expect(p.rows[1]!.outcomes.some((x) => x.conditional!.sd > 0)).toBe(true);
-    expect(c.confidence.level).toBe('ESTIMATED');
+    expect(c.confidence.level).toBe('UNVERIFIED');
     expect(c.iid.histogram.edges).toEqual(c.finiteShoe.histogram.edges);
     expect(c.finiteShoe.histogram.counts.reduce((sum, n) => sum + n, 0)).toBe(c.sessions);
     expect(c.difference.loss.lower).toBeLessThan(c.difference.loss.value);
@@ -95,5 +96,24 @@ describe('finite-shoe sessions', () => {
     await handle({ type: 'compute', taskId: 'stop', fn, args, progress: true });
     expect(messages.map((m) => m.type)).toEqual(['progress', 'error']);
     expect(messages[1]).toMatchObject({ message: 'cancelled' });
+  });
+});
+
+describe('finite-shoe confidence', () => {
+  it('preset shoes are PARTIAL with assumed inputs, never officially verified', async () => {
+    const preset = materializeConfig({ ...base, sideWagers: [], model: { game: 'baccarat', shoe: {} } });
+    const compiled = compileSession(preset);
+    const r = finiteShoeConfidence(compiled.config.model);
+    expect(r.level).toBe('PARTIAL');
+    expect(r.dataLabel.ko).toBe('일부 가정');
+    expect(r.reasons.map((x) => x.ko).join(' ')).toMatch(/유한 슈 연구 가정 · 8덱/);
+    const c = await shoeVsIid({ config: { ...base, sideWagers: [], model: { game: 'baccarat', shoe: {} } }, sessions: 200, seed: 3 });
+    expect(c.confidence.level).toBe('PARTIAL');
+    for (const game of ['baccarat', 'dragon-tiger'] as const) {
+      const p = await shoePositionExperiment({ game, positions: [1], trials: 100, seed: 1 });
+      expect([p.confidence.level, p.referenceConfidence.level], game).toEqual(['PARTIAL', 'PARTIAL']);
+      expect(p.confidence.dataLabel.ko, game).toBe('일부 가정');
+      expect(p.referenceConfidence.methodLabel.ko, game).toBe('정확 열거');
+    }
   });
 });
