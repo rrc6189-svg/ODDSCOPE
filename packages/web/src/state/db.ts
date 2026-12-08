@@ -43,6 +43,7 @@ export interface SavedRun {
 export interface ExactDigest {
   /** Absent from runs saved before PHASE 4. */
   metrics?: ExactDistributionMetrics;
+  massError?: number;
   expectedProfit: number;
   expectedWagered: number;
   expectedRounds: number;

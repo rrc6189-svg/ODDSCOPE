@@ -191,10 +191,11 @@ export function RiskLab() {
           <ChartCard
             id="chart-survival"
             code="C"
-            title="생존 곡선 — 회차별 계속 진행 중인 세션 비율"
+            title="회차 도달과 자금 고갈"
             option={sv.option}
             table={sv.table}
             confidence={estimate}
+            note={`몬테카를로 ${s.meta.sessions.toLocaleString()}세션 · 표에 점별 95% 구간`}
           />
         )}
         {sb && (

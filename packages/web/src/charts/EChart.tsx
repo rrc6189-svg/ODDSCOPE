@@ -2,14 +2,14 @@
  * ECharts wrapper (tree-shaken core). Charts are rendered from engine data only.
  * Dark chart surface tokens; series colours validated for CVD on #111a2c (see styles.css).
  */
-import { BarChart, CustomChart, GraphChart, LineChart, RadarChart } from 'echarts/charts';
+import { BarChart, CustomChart, GraphChart, LineChart, RadarChart, ScatterChart } from 'echarts/charts';
 import { AriaComponent, GridComponent, LegendComponent, MarkLineComponent, MarkPointComponent, RadarComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../state/settings';
 
-echarts.use([BarChart, LineChart, CustomChart, RadarChart, GraphChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, RadarComponent, AriaComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, CustomChart, RadarChart, GraphChart, ScatterChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkPointComponent, RadarComponent, AriaComponent, CanvasRenderer]);
 
 export type EOption = echarts.EChartsCoreOption;
 

@@ -258,7 +258,7 @@ export const METRIC_DEFINITIONS: readonly MetricDefinition[] = [
     definition: '손익 분포의 하위 5% 확률질량의 평균. 경계에 같은 손익이 몰려 있으면 5%를 채우는 데 필요한 양만 포함합니다.',
     formula: 'CVaR₀.₀₅ = (1 / 0.05) × ∫₀^₀.₀₅ Q(u) du',
     unit: '원',
-    method: '정확 DP 또는 몬테카를로 분포의 하위 5% 질량 가중평균',
+    method: '정확 DP 또는 몬테카를로 분포의 하위 5% 질량 가중평균. 전체 세션 표본을 보관한 경우 DKW 분포 오차 경계로 신뢰구간을 구합니다.',
     limits: '꼬리 표본 수 = 세션 수 × 5%입니다. 세션 수가 적으면 불확실성이 큽니다.',
   },
   {
@@ -375,7 +375,10 @@ export function riskMetricValues(s: SimulationSummary, exact: ExactValues | null
     tail('q01', s.profit.quantiles.p01, m?.q01),
     tail('q05', s.profit.quantiles.p05, m?.q05),
     tail('var05', Math.max(0, -s.profit.quantiles.p05), m && Math.max(0, -m.q05)),
-    tail('cvar05', s.profit.tail.cvar, m?.cvar05),
+    {
+      ...tail('cvar05', s.profit.tail.cvar, m?.cvar05),
+      ...(m?.cvar05 === undefined && s.profit.tail.interval),
+    },
     exact
       ? { id: 'loss-per-wagered', value: exact.expectedWagered > 0 ? -exact.expectedProfit / exact.expectedWagered : 0, lower: null, upper: null, basis: 'exact', n: null, kind: 'ratio' }
       : { id: 'loss-per-wagered', value: -s.profitPerUnitWagered, lower: null, upper: null, basis: 'estimate', n, kind: 'ratio' },

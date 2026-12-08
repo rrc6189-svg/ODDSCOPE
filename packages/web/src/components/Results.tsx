@@ -1,5 +1,6 @@
 import {
   METRIC_DEFINITIONS,
+  PHASE4_TEXT,
   TERMINATION_GROUPS,
   TERMINATION_RISK_METRICS,
   metricDefinition,
@@ -9,18 +10,18 @@ import {
   terminationProbability,
   type MetricValue,
 } from '@oddscope/content';
-import { GAME_RULE_REGISTRY, registrySource } from '@oddscope/games';
+import { GAME_RULE_REGISTRY, buildModel, registrySource } from '@oddscope/games';
 import type { SimulationSummary } from '@oddscope/simulation';
 import { TERMINATION_LABELS, type TerminationReason } from '@oddscope/shared';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
-import { convergence, fanChart, finalHistogram, samplePaths, streakBars, terminationBars } from '../charts/builders';
+import { convergence, fanChart, finalHistogram, moneyHistogram, payoutDistribution, samplePaths, streakBars, survivalCurve, terminationBars } from '../charts/builders';
 import { calculationSource, RESERVOIR_LIMIT, resultConfidence } from '../lib/confidence';
 import { freq, money, ms, pct } from '../lib/format';
 import type { ExactDigest } from '../state/db';
 import { useRun } from '../state/run';
 import { useSettings, type UnitLabel } from '../state/settings';
-import { Basis, Card, DataTable, Disclosure, Notice, Stat, StatusBadge, Term } from './ui';
+import { Basis, Button, Card, DataTable, Disclosure, Notice, Stat, StatusBadge, Term } from './ui';
 
 const unitSuffix = (unit: UnitLabel) => (unit === 'unit' ? '' : '원');
 function useResultSource(s: SimulationSummary) {
@@ -198,9 +199,19 @@ export function ResultCharts({ s, which = 'all' }: { s: SimulationSummary; which
   const streak = useMemo(() => streakBars(s), [s]);
   const term = useMemo(() => terminationBars(s, exact?.reasonProbabilities ?? null), [s, exact]);
   const cv = useMemo(
-    () => (conv.length > 1 ? convergence(conv, unit, exact?.expectedProfit ?? null) : null),
+    () => (conv.length ? convergence(conv, unit, exact?.expectedProfit ?? null) : null),
     [conv, unit, exact],
   );
+  const mdd = useMemo(() => s.maxDrawdown.histogram ? moneyHistogram(unit,
+    [{ name: '세션 수', histogram: s.maxDrawdown.histogram }], { axis: '최대 낙폭' }) : null, [s, unit]);
+  const tail = useMemo(() => (s.profit.histogram.edges[0] ?? 0) < 0 ? moneyHistogram(unit,
+    [{ name: '세션 수', histogram: s.profit.histogram }], {
+      axis: '최종 순손익 (하위 꼬리 확대)', max: Math.min(0, s.profit.quantiles.p05),
+      reference: { name: 'CVaR 5%', value: s.profit.tail.cvar },
+    }) : null, [s, unit]);
+  const survival = useMemo(() => survivalCurve(s), [s]);
+  const tailInterval = s.profit.tail.interval;
+  const sampled = resultConfidence(source, 'monte-carlo', s.meta.quantileMethod === 'reservoir' ? [RESERVOIR_LIMIT] : undefined);
   const key = which !== 'rest';
   const rest = which !== 'key';
   return (
@@ -212,8 +223,8 @@ export function ResultCharts({ s, which = 'all' }: { s: SimulationSummary; which
           title="최종 손익 분포 — 세션이 어떻게 끝났나"
           option={hist.option}
           table={hist.table}
-          confidence={resultConfidence(source, 'monte-carlo', s.meta.quantileMethod === 'reservoir' ? [RESERVOIR_LIMIT] : undefined)}
-          note="막대 하나는 비슷한 결과로 끝난 세션의 비율입니다. 평균선 하나로는 보이지 않는 퍼짐을 보여줍니다."
+          confidence={sampled}
+          note={`몬테카를로 · ${s.profit.histogram.total.toLocaleString()}세션의 최종 손익 집계`}
         />
       )}
       {key && (
@@ -235,7 +246,7 @@ export function ResultCharts({ s, which = 'all' }: { s: SimulationSummary; which
         <ChartCard
           id="chart-paths"
           code="A"
-          title="자금 변화 (표본 세션)"
+          title="누적 손익 경로 (표본 세션)"
           option={paths.option}
           table={paths.table}
           confidence={resultConfidence(source, 'monte-carlo')}
@@ -245,30 +256,38 @@ export function ResultCharts({ s, which = 'all' }: { s: SimulationSummary; which
       {rest && fan && (
         <ChartCard
           id="chart-fan"
-          title="회차별 자금 분위수 (팬 차트)"
+          title="회차별 누적 손익 분위수 (팬 차트)"
           option={fan.option}
           table={fan.table}
           confidence={resultConfidence(source, 'monte-carlo', s.bands!.basedOnSessions < s.meta.sessions
             ? [{ ko: '처음 일부 세션의 경로를 사용했습니다.', en: 'Only the first subset of session paths was used.' }]
             : undefined)}
-          note={`처음 ${s.bands!.basedOnSessions.toLocaleString()}세션 기준. 종료된 세션은 최종 자금을 유지합니다.`}
+          note={`처음 ${s.bands!.basedOnSessions.toLocaleString()}세션 기준. 종료된 세션은 최종 손익을 유지합니다.`}
         />
       )}
       {rest && cv && (
         <ChartCard
           id="chart-convergence"
-          title="시뮬레이션 수렴 (평균 손익)"
+          title="시뮬레이션 수렴 (누적 손익과 이론선)"
           option={cv.option}
           table={cv.table}
           confidence={resultConfidence(source, 'monte-carlo')}
           note={
             exact
-              ? '주황 기준선은 DP 결과입니다. 세션이 늘수록 신뢰구간이 좁아집니다.'
-              : '세션이 늘수록 신뢰구간이 좁아집니다.'
+              ? '이론선은 완료 세션 수에 세션당 DP 기대손익을 곱했습니다. 표에 세션당 평균도 표시합니다.'
+              : '시뮬레이션 누적 손익과 95% 구간입니다. 세션당 정확 기대손익이 계산되면 이론선을 표시합니다.'
           }
           className={fan ? 'xl:col-span-2' : undefined}
         />
       )}
+      {rest && survival && <ChartCard id="chart-result-survival" title="회차 도달과 자금 고갈" {...survival}
+        confidence={resultConfidence(source, 'monte-carlo')} note={`몬테카를로 ${s.meta.sessions.toLocaleString()}세션 · 표에 점별 95% 구간`} />}
+      {rest && mdd && <ChartCard id="chart-mdd" title="세션별 최대 낙폭 분포" {...mdd}
+        confidence={sampled} note={`몬테카를로 ${s.maxDrawdown.histogram!.total.toLocaleString()}세션`} />}
+      {rest && tail && <ChartCard id="chart-tail" title="극단적 손실 분포 (하위 꼬리)" {...tail}
+        confidence={sampled} note={`${PHASE4_TEXT.tailZoom} CVaR 5% ${money(s.profit.tail.cvar, unit, { signed: true })} · ${s.profit.tail.tailCount.toLocaleString()}개 하위 표본 / 전체 ${s.profit.histogram.total.toLocaleString()}세션${tailInterval
+          ? ` · 95% 구간 ${money(tailInterval.lower, unit)} ~ ${money(tailInterval.upper, unit)} (DKW)`
+          : ' · 95% 구간 자료 부족'}`} />}
       {rest && streak && (
         <ChartCard id="chart-results-streak" title="세션 중 최장 연패 분포"
           option={streak.option} table={streak.table} confidence={resultConfidence(source, 'monte-carlo')} />
@@ -410,6 +429,15 @@ export function MethodAndSources({
 }) {
   const unit = useSettings((st) => st.unit);
   const run = useRun();
+  const [copied, setCopied] = useState('');
+  const config = run.config;
+  const model = useMemo(() => config && buildModel(config.model), [config]);
+  const distribution = useMemo(() => model && config && payoutDistribution(model, config.betId), [config, model]);
+  const json = config && JSON.stringify({
+    seed: s.meta.seed, engineVersion: s.meta.engineVersion, modelId: s.meta.modelId, presetKey,
+    requestedSessions: s.meta.requested, completedSessions: s.meta.sessions, cancelled: s.meta.cancelled,
+    workers: run.workers, quantileMethod: s.meta.quantileMethod, quantileSamples: s.meta.quantileSamples, config,
+  }, null, 2);
   const conv = convergenceStatus(s, baseUnit);
   const record = GAME_RULE_REGISTRY.find((r) => presetKey && r.presets.includes(presetKey));
   const convLabel = { stable: '안정', moderate: '보통', unstable: '불안정' }[conv.level];
@@ -442,6 +470,12 @@ export function MethodAndSources({
             {s.meta.quantileMethod === 'exact' ? '세션별 값 전수 정렬' : '저수지 표본 근사(메모리 한도 초과)'}
           </dd>
         </div>
+        {exact?.massError !== undefined && (
+          <div>
+            <dt className="text-[13px] text-muted">DP 확률 질량 절대 오차</dt>
+            <dd className="num">{exact.massError.toExponential(3)}</dd>
+          </div>
+        )}
         <div>
           <dt className="text-[13px] text-muted">기대값 항등식 검사</dt>
           <dd>
@@ -469,6 +503,30 @@ export function MethodAndSources({
           </div>
         )}
       </dl>
+      {json && config && (
+        <Disclosure title={PHASE4_TEXT.reproduce} testId="repro-settings">
+          <Button testId="copy-repro-config" onClick={() => {
+            void (async () => {
+              try {
+                await navigator.clipboard.writeText(json);
+                setCopied(PHASE4_TEXT.copied);
+              } catch {
+                setCopied(PHASE4_TEXT.copyFailed);
+              }
+            })();
+          }}>{PHASE4_TEXT.copyConfig}</Button>
+          <p className="mt-2 text-sm text-muted" role="status">{copied}</p>
+          <pre data-testid="repro-json" className="mt-2 max-h-64 overflow-auto rounded border border-line p-3 text-xs">{json}</pre>
+        </Disclosure>
+      )}
+      {distribution && model && (
+        <Disclosure title={PHASE4_TEXT.modelDistribution} testId="method-distribution">
+          <ul className="mb-3 list-disc space-y-1 pl-4">
+            {model.assumptions.map((a) => <li key={a.ko}>{a.ko}</li>)}
+          </ul>
+          <DataTable caption="베팅 1단위 기준의 모델 확률 분포" {...distribution.table} />
+        </Disclosure>
+      )}
       {record && (
         <div className="rounded-lg border border-line bg-surface-2 p-3">
           <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">

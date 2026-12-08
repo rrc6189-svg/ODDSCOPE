@@ -62,6 +62,7 @@ export function exactDigest(a: WorkerExactAttempt | null): ExactDigest | null {
   const r = a.result;
   return {
     metrics: a.metrics,
+    massError: Math.abs(1 - r.totalMass),
     expectedProfit: r.expectedProfit,
     expectedWagered: r.expectedWagered,
     expectedRounds: r.expectedRounds,

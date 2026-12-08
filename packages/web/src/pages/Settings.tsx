@@ -245,7 +245,7 @@ export function SettingsPage() {
               variant="danger"
               testId="clear-all"
               onClick={() => {
-                if (window.confirm('이 기기에 저장된 모든 설정과 실행 기록을 삭제할까요? 되돌릴 수 없습니다.')) {
+                if (window.confirm('이 기기에 저장된 모든 설정, 사용자 전략과 실행 기록을 삭제할까요? 되돌릴 수 없습니다.')) {
                   void clearAll().then(() => {
                     setNotice('모든 데이터를 삭제했습니다.');
                     location.reload();

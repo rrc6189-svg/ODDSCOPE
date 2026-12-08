@@ -1,19 +1,22 @@
 /**
  * Simulation inputs shared by every lab. Switching beginner/expert mode never touches these values.
  */
-import { MODEL_PRESETS, buildModel, findPreset } from '@oddscope/games';
+import { MODEL_PRESETS, buildModel, findPreset, type BlackjackRules, type ModelSpec } from '@oddscope/games';
 import { DEFAULT_POLICIES, SAFE_LIMITS, compileSession, materializeConfig, type SerializableSessionConfig, type SessionPolicies } from '@oddscope/simulation';
 import { create } from 'zustand';
 import { kvGet, kvSet } from './db';
 
 export interface LabInputs {
   presetKey: string;
+  blackjackRules?: BlackjackRules;
   betId: string;
   sideBets: { betId: string; stake: number }[];
   initialBankroll: number;
   baseUnit: number;
   strategyId: string;
   strategyParams: Record<string, unknown>;
+  savedStrategyId?: string;
+  paramsByStrategy?: Record<string, Record<string, unknown>>;
   targetProfit: number | null;
   stopLoss: number | null;
   stopLossMode: 'reserve' | 'after-round';
@@ -56,10 +59,16 @@ export const DEFAULT_INPUTS: LabInputs = {
   seed: 20261124,
 };
 
-export function toConfig(i: LabInputs): SerializableSessionConfig {
+export function labModelSpec(i: Pick<LabInputs, 'presetKey' | 'blackjackRules'>): ModelSpec {
   const preset = findPreset(i.presetKey) ?? MODEL_PRESETS[0]!;
+  return preset.spec.game === 'blackjack' && i.blackjackRules
+    ? { game: 'blackjack', rules: i.blackjackRules }
+    : preset.spec;
+}
+
+export function toConfig(i: LabInputs): SerializableSessionConfig {
   return {
-    model: preset.spec,
+    model: labModelSpec(i),
     betId: i.betId,
     sideWagers: i.sideBets.filter((b) => b.stake > 0),
     initialBankroll: i.initialBankroll,
@@ -128,6 +137,7 @@ interface LabState {
   loaded: boolean;
   update(patch: Partial<LabInputs>): void;
   setPreset(key: string): void;
+  selectStrategy(id: string, params?: Record<string, unknown>, savedStrategyId?: string): void;
   reset(): void;
   load(): Promise<void>;
 }
@@ -149,6 +159,17 @@ export const useLab = create<LabState>((set, get) => ({
     const betId = model.bets.some((b) => b.id === cur.betId) ? cur.betId : preset.defaultBet;
     const sideBets = cur.sideBets.filter((s) => model.bets.some((b) => b.id === s.betId) && s.betId !== betId);
     get().update({ presetKey: key, betId, sideBets });
+  },
+  selectStrategy(id, params, savedStrategyId) {
+    const current = get().inputs;
+    const paramsByStrategy = { ...current.paramsByStrategy };
+    if (!current.savedStrategyId) paramsByStrategy[current.strategyId] = current.strategyParams;
+    get().update({
+      strategyId: id,
+      strategyParams: params ?? paramsByStrategy[id] ?? {},
+      savedStrategyId,
+      paramsByStrategy,
+    });
   },
   reset() {
     set({ inputs: DEFAULT_INPUTS });

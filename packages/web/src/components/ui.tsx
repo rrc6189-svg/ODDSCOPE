@@ -238,14 +238,16 @@ export function Select<T extends string>(props: {
   id: string;
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string; group?: string }[];
+  options: { value: T; label: string; group?: string; disabled?: boolean }[];
   testId?: string;
+  disabled?: boolean;
 }) {
   const groups = [...new Set(props.options.map((o) => o.group ?? ''))];
   return (
     <select
       id={props.id}
       value={props.value}
+      disabled={props.disabled}
       data-testid={props.testId}
       onChange={(e) => props.onChange(e.target.value as T)}
       className={`${inputCls.replace('num ', '')} cursor-pointer pr-8`}
@@ -256,7 +258,7 @@ export function Select<T extends string>(props: {
             {props.options
               .filter((o) => o.group === g)
               .map((o) => (
-                <option key={o.value} value={o.value}>
+                <option key={o.value} value={o.value} disabled={o.disabled}>
                   {o.label}
                 </option>
               ))}
@@ -265,7 +267,7 @@ export function Select<T extends string>(props: {
           props.options
             .filter((o) => !o.group)
             .map((o) => (
-              <option key={o.value} value={o.value}>
+              <option key={o.value} value={o.value} disabled={o.disabled}>
                 {o.label}
               </option>
             ))

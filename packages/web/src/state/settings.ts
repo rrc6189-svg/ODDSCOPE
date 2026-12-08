@@ -35,27 +35,36 @@ export const DEFAULT_SETTINGS: Settings = {
 
 interface SettingsState extends Settings {
   loaded: boolean;
-  set<K extends keyof Settings>(key: K, value: Settings[K]): void;
+  set<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void>;
   reset(): void;
   load(): Promise<void>;
 }
 
 const KEY = 'settings.v1';
+let revision = 0;
+let hydration: Promise<void> | undefined;
 
 export const useSettings = create<SettingsState>((set, get) => ({
   ...DEFAULT_SETTINGS,
   loaded: false,
   set(key, value) {
+    revision++;
     set({ [key]: value } as Partial<SettingsState>);
-    void kvSet(KEY, pick(get()));
+    return kvSet(KEY, pick(get()));
   },
   reset() {
+    revision++;
     set({ ...DEFAULT_SETTINGS, adultAck: get().adultAck });
     void kvSet(KEY, pick(get()));
   },
-  async load() {
-    const saved = await kvGet<Partial<Settings>>(KEY);
-    set({ ...DEFAULT_SETTINGS, ...(saved ?? {}), loaded: true });
+  load() {
+    if (hydration) return hydration;
+    const startedAt = revision;
+    hydration = kvGet<Partial<Settings>>(KEY).then((saved) => {
+      if (revision === startedAt) set({ ...DEFAULT_SETTINGS, ...(saved ?? {}) });
+      set({ loaded: true });
+    });
+    return hydration;
   },
 }));
 

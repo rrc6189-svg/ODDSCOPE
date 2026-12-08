@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const PAGES = [
   { path: '/', name: 'overview', heading: '개요' },
@@ -19,7 +19,8 @@ export const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ] as const;
 
-export const SHOTS = '../../docs/reports/phase3-screenshots';
+export const SHOTS = process.env.ODDSCOPE_LEGACY_SHOTS ?? '../../docs/reports/phase3-screenshots';
+export const PHASE4_SHOTS = '../../docs/reports/phase4-screenshots';
 
 /** Collect console errors and uncaught page errors. */
 export function trackErrors(page: Page): string[] {
@@ -38,18 +39,25 @@ export async function acknowledge(page: Page): Promise<void> {
   await gate.waitFor({ state: 'visible' });
   await page.getByTestId('adult-ack').click();
   await gate.waitFor({ state: 'detached' });
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve, reject) => {
+    const open = indexedDB.open('oddscope');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('kv');
+      const request = tx.objectStore('kv').get('settings.v1');
+      tx.oncomplete = () => {
+        db.close();
+        resolve(request.result?.value?.adultAck === true);
+      };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }))).toBe(true);
 }
 
 export async function freshStart(page: Page, path = '/'): Promise<void> {
+  // Each Playwright page fixture already starts in a clean browser context.
   await page.goto(`/#${path}`);
-  await page.evaluate(async () => {
-    await new Promise<void>((res) => {
-      const r = indexedDB.deleteDatabase('oddscope');
-      r.onsuccess = r.onerror = r.onblocked = () => res();
-    });
-  });
-  await page.goto(`/#${path}`);
-  await page.reload();
 }
 
 /** Horizontal overflow: the document must not be wider than the viewport. */

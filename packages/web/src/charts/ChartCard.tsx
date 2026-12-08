@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { CalcConfidenceResult } from '@oddscope/shared';
-import { Basis, Card, DataTable } from '../components/ui';
+import { CHART_GUIDES, PHASE4_TEXT } from '@oddscope/content';
+import { Basis, Card, DataTable, Disclosure } from '../components/ui';
+import { useSettings } from '../state/settings';
 import { EChart, type EOption } from './EChart';
 
 export interface ChartTable {
@@ -26,6 +28,7 @@ export function ChartCard(props: {
   keyboardTable?: boolean;
 }) {
   const [showTable, setShowTable] = useState(false);
+  const beginner = useSettings((s) => s.mode === 'beginner');
   return (
     <Card
       id={props.id}
@@ -57,6 +60,16 @@ export function ChartCard(props: {
         <EChart option={props.option} height={props.height} ariaLabel={props.title} testId={`${props.id}-chart`} />
       )}
       {props.note && <div className="mt-2 text-[12px] leading-snug text-muted">{props.note}</div>}
+      {beginner && (
+        <div className="mt-2">
+          <Disclosure title={PHASE4_TEXT.chartGuide} testId={`${props.id}-guide`}>
+            <p className="text-sm text-ink-2">
+              {CHART_GUIDES[props.id] ?? `${PHASE4_TEXT.chartAxes} ${props.table.head.join(' · ')}. ${PHASE4_TEXT.chartInterpretation}`}
+            </p>
+            <p className="mt-1 text-sm text-muted">{PHASE4_TEXT.chartTableGuide}</p>
+          </Disclosure>
+        </div>
+      )}
     </Card>
   );
 }

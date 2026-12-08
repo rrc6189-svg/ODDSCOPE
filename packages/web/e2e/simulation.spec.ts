@@ -3,6 +3,7 @@
  * labels, persistence, save/load/reproduce/delete, single vs parallel equality, main-thread responsiveness.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { MODEL_PRESETS, analyzeBet, buildModel } from '@oddscope/games';
 import { SHOTS, acknowledge, freshStart, trackErrors } from './helpers';
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -206,15 +207,20 @@ test('game lab: every variant renders its distribution; conflicting-source warni
   await freshStart(page, '/games');
   await acknowledge(page);
   await expect(page.getByTestId('game-preset')).toBeVisible();
-  const options = await page.getByTestId('game-preset').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
-  expect(options.length).toBe(15);
-  for (const v of options) {
-    await page.getByTestId('game-preset').selectOption(v);
-    await expect(page.getByTestId('house-edge')).toContainText('%');
+  const options = page.getByTestId('game-preset').locator('option');
+  await expect(options).toHaveCount(MODEL_PRESETS.length);
+  for (const preset of MODEL_PRESETS) {
+    await page.getByTestId('game-preset').selectOption(preset.key);
+    const analysis = analyzeBet(buildModel(preset.spec), preset.defaultBet);
+    await expect(page.getByTestId('house-edge')).toHaveText(`${(analysis.houseEdge * 100).toFixed(3)}%`);
     await expect(page.getByTestId('chart-payout-chart').locator('canvas').first()).toBeVisible();
+    await page.locator('#chart-payout').getByRole('button', { name: '표', exact: true }).click();
+    await expect(page.getByTestId('chart-payout-table').locator('tbody tr').first()).toBeVisible();
+    await page.locator('#chart-payout').getByRole('button', { name: '그래프', exact: true }).click();
   }
   await page.getByTestId('game-preset').selectOption('bacbo-evolution');
   await expect(page.getByText('배당표 출처 불일치')).toBeVisible();
+  await expect(page.getByTestId('game-source-check')).toContainText('98.87%와 일치');
   await expect(page.locator('#chart-payout [data-confidence]')).toHaveAttribute('data-confidence', 'UNVERIFIED');
   await page.getByTestId('game-preset').selectOption('roulette-european');
   await expect(page.getByTestId('house-edge')).toHaveText('2.703%');

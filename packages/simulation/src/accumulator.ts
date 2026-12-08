@@ -72,6 +72,7 @@ export interface AccumulatorSnapshot {
     wagered: Float64Array;
     maxDrawdown: Float64Array;
     longestLosingStreak: Uint32Array;
+    reasons: Uint8Array;
   } | null;
   /** Uniform sample of profits when per-session arrays are not kept. */
   profitReservoir: Float64Array | null;
@@ -180,6 +181,7 @@ export class SimulationAccumulator {
           wagered: new Float64Array(requested),
           maxDrawdown: new Float64Array(requested),
           longestLosingStreak: new Uint32Array(requested),
+          reasons: new Uint8Array(requested),
         }
       : null;
     this.reservoir = this.keepPerSession ? null : new Float64Array(this.opts.memoryLimitSessions);
@@ -214,6 +216,7 @@ export class SimulationAccumulator {
       this.per.wagered[i] = r.wagered;
       this.per.maxDrawdown[i] = r.maxDrawdown;
       this.per.longestLosingStreak[i] = r.longestLosingStreak;
+      this.per.reasons[i] = REASON_INDEX[r.reason];
     } else if (this.reservoir) {
       const cap = this.reservoir.length;
       if (i < cap) this.reservoir[i] = r.profit;
@@ -240,6 +243,7 @@ export class SimulationAccumulator {
           wagered: this.per.wagered.slice(0, n),
           maxDrawdown: this.per.maxDrawdown.slice(0, n),
           longestLosingStreak: this.per.longestLosingStreak.slice(0, n),
+          reasons: this.per.reasons.slice(0, n),
         }
       : null;
     return {
@@ -284,6 +288,12 @@ function concatU32(a: Uint32Array, b: Uint32Array): Uint32Array {
   out.set(b, a.length);
   return out;
 }
+function concatU8(a: Uint8Array, b: Uint8Array): Uint8Array {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+}
 
 /**
  * Merge snapshots of contiguous session ranges (e.g. from several workers) into one.
@@ -312,6 +322,7 @@ export function mergeSnapshots(snaps: readonly AccumulatorSnapshot[]): Accumulat
             wagered: concatF64(acc.perSession.wagered, b.perSession.wagered),
             maxDrawdown: concatF64(acc.perSession.maxDrawdown, b.perSession.maxDrawdown),
             longestLosingStreak: concatU32(acc.perSession.longestLosingStreak, b.perSession.longestLosingStreak),
+            reasons: concatU8(acc.perSession.reasons, b.perSession.reasons),
           }
         : null;
     const reservoir = per

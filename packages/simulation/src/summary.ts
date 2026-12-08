@@ -72,7 +72,10 @@ export interface SimulationSummary {
   };
   initialBankroll: number;
   bet: { houseEdge: number; houseEdgePerResolvedBet: number; pWin: number; pLoss: number; pPush: number };
-  profit: MeanEstimate & { min: number; max: number; quantiles: Quantiles; tail: TailRisk; histogram: Histogram };
+  profit: MeanEstimate & {
+    min: number; max: number; quantiles: Quantiles; histogram: Histogram;
+    tail: TailRisk & { interval?: { lower: number; upper: number } };
+  };
   finalBankroll: { mean: MeanEstimate; median: number };
   /** Probability of each termination reason. */
   reasons: Record<TerminationReason, ProportionEstimate>;
@@ -90,7 +93,7 @@ export interface SimulationSummary {
   wagered: MeanEstimate;
   /** Mean profit ÷ mean wagered — the realised edge on money bet. */
   profitPerUnitWagered: number;
-  maxDrawdown: MeanEstimate & { median?: number; p95: number; max?: number };
+  maxDrawdown: MeanEstimate & { median?: number; p95: number; max?: number; histogram?: Histogram };
   longestLosingStreak: MeanEstimate & { p95: number; max: number };
   longestWinningStreak: MeanEstimate & { max: number };
   invariant: InvariantCheck;
@@ -105,7 +108,7 @@ export interface SimulationSummary {
 
 export interface Distributions {
   /** P(session still running after r rounds) = P(rounds ≥ r), at the band checkpoints. */
-  survival: { rounds: number[]; p: number[] } | null;
+  survival: { rounds: number[]; p: number[]; depletion?: number[]; intervals?: ProportionEstimate[]; depletionIntervals?: ProportionEstimate[] } | null;
   /** Count of sessions by longest losing streak (index = streak length; last bucket = that length or more). */
   losingStreak: { length: number[]; count: number[] } | null;
   /** Loss exceedance P(loss ≥ x) for x on a grid from 0 to the largest observed loss. */
@@ -118,15 +121,35 @@ function computeDistributions(s: AccumulatorSnapshot, sortedProfit: Float64Array
   let survival: Distributions['survival'] = null;
   let losingStreak: Distributions['losingStreak'] = null;
   if (s.perSession) {
-    const rounds = s.perSession.rounds;
+    const { rounds, reasons } = s.perSession;
     const n = rounds.length;
     const cps = s.checkpointRounds;
-    const p = cps.map((r) => {
-      let k = 0;
-      for (let i = 0; i < n; i++) if (rounds[i]! >= r) k++;
-      return n > 0 ? k / n : 0;
-    });
-    survival = { rounds: cps, p };
+    const roundCounts = new Uint32Array((cps.at(-1) ?? 0) + 1);
+    const depletedCounts = new Uint32Array(roundCounts.length);
+    const depleted = new Set(RISK_TERMINATION_REASONS.fundsExhausted.map((reason) => REASON_INDEX[reason]));
+    for (let i = 0; i < n; i++) {
+      roundCounts[rounds[i]!]!++;
+      if (depleted.has(reasons[i]!)) depletedCounts[rounds[i]!]!++;
+    }
+    const p: number[] = [];
+    const depletion: number[] = [];
+    let running = n;
+    let exhausted = 0;
+    let previous = 0;
+    for (const r of cps) {
+      while (previous < r) {
+        running -= roundCounts[previous]!;
+        exhausted += depletedCounts[previous]!;
+        previous++;
+      }
+      p.push(n ? running / n : 0);
+      depletion.push(n ? (exhausted + depletedCounts[r]!) / n : 0);
+    }
+    survival = {
+      rounds: cps, p, depletion,
+      intervals: p.map((value) => estimateProportion(Math.round(value * n), n)),
+      depletionIntervals: depletion.map((value) => estimateProportion(Math.round(value * n), n)),
+    };
     const ls = s.perSession.longestLosingStreak;
     let max = 0;
     for (let i = 0; i < ls.length; i++) if (ls[i]! > max) max = ls[i]!;
@@ -203,6 +226,17 @@ function computeBands(s: AccumulatorSnapshot): Bands | null {
 /** z tolerance for the residual identity: |z| > 4 happens by chance with probability ≈ 6e-5. */
 export const INVARIANT_Z_TOLERANCE = 4;
 
+/** Integrate a DKW quantile envelope. The engine never risks more than available funds. */
+function tailInterval(sortedProfit: Float64Array, alpha: number, floor: number, confidence: number) {
+  const epsilon = Math.sqrt(Math.log(2 / (1 - confidence)) / (2 * sortedProfit.length));
+  if (alpha + epsilon > 1) return undefined;
+  const integral = (p: number) => p > 0 ? p * lowerTailRisk(sortedProfit, p).cvar : 0;
+  return {
+    lower: (Math.min(alpha, epsilon) * floor + integral(alpha - epsilon)) / alpha,
+    upper: (integral(alpha + epsilon) - integral(epsilon)) / alpha,
+  };
+}
+
 export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence = 0.95): SimulationSummary {
   const n = s.count;
   if (n === 0) throw new Error('summarize: no completed sessions');
@@ -251,6 +285,8 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
   }
 
   const bet = c.bet;
+  const tail = lowerTailRisk(sortedProfit, 0.05);
+  const interval = s.perSession ? tailInterval(sortedProfit, tail.alpha, -s.initialBankroll, confidence) : undefined;
   return {
     meta: {
       engineVersion: ENGINE_VERSION,
@@ -283,7 +319,7 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
       min: profitStats.min,
       max: profitStats.max,
       quantiles: quantiles(sortedProfit),
-      tail: lowerTailRisk(sortedProfit, 0.05),
+      tail: { ...tail, ...(interval && { interval }) },
       histogram: histogram(sortedProfit, 40),
     },
     finalBankroll: {
@@ -311,7 +347,8 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
     rounds: { ...meanInterval(roundsStats, confidence), median: roundsMedian },
     wagered: meanInterval(wageredStats, confidence),
     profitPerUnitWagered: wageredStats.mean > 0 ? profitStats.mean / wageredStats.mean : 0,
-    maxDrawdown: { ...meanInterval(ddStats, confidence), median: quantileSorted(dd, 0.5), p95: quantileSorted(dd, 0.95), max: ddStats.max },
+    maxDrawdown: { ...meanInterval(ddStats, confidence), median: quantileSorted(dd, 0.5), p95: quantileSorted(dd, 0.95), max: ddStats.max,
+      ...(dd.length ? { histogram: histogram(dd, 40) } : {}) },
     longestLosingStreak: { ...meanInterval(lossStreak, confidence), p95: lsP95, max: lossStreak.max },
     longestWinningStreak: { ...meanInterval(winStreak, confidence), max: winStreak.max },
     invariant: {

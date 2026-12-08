@@ -15,9 +15,13 @@ for (const vp of [
       const errors = trackErrors(page);
       await freshStart(page, '/');
       await acknowledge(page);
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 1, name: '개요' })).toBeVisible();
+      await expect(page.getByTestId('adult-gate')).toHaveCount(0);
       for (const p of PAGES) {
         await page.goto(`/#${p.path}`);
         await expect(page.getByRole('heading', { level: 1, name: p.heading })).toBeVisible();
+        await expect(page.getByTestId('adult-gate')).toHaveCount(0);
         expect(await horizontalOverflow(page), `${p.name} overflow`).toBeLessThanOrEqual(0);
       }
       await page.goto('/#/simulation');

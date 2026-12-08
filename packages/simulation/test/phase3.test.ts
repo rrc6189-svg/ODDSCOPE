@@ -74,6 +74,8 @@ describe('exact distribution metrics and sensitivity points (graph J)', () => {
     const s = simulate({ config: cfg, sessions: 40_000, seed: 2 });
     expect(Math.abs(s.profit.sd - m.sd) / m.sd).toBeLessThan(0.03);
     expect(Math.abs(s.profit.tail.cvar - m.cvar05) / Math.abs(m.cvar05)).toBeLessThan(0.05);
+    expect(s.profit.tail.interval!.lower).toBeLessThanOrEqual(m.cvar05);
+    expect(s.profit.tail.interval!.upper).toBeGreaterThanOrEqual(m.cvar05);
     expect(m.cvar05).toBeLessThanOrEqual(m.q05);
   });
 

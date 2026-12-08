@@ -3,9 +3,11 @@ import { STRATEGY_DEFINITIONS, getStrategyDefinition } from '@oddscope/strategie
 import { useMemo, useState } from 'react';
 import { STRATEGY_GUIDE } from '@oddscope/content';
 import { money, pct } from '../lib/format';
-import { useLab, type LabInputs } from '../state/lab';
+import { labModelSpec, useLab, type LabInputs } from '../state/lab';
 import { useSettings } from '../state/settings';
+import { useSavedStrategies } from '../state/strategies';
 import { Field, NumberInput, Notice, Segmented, Select, Term, useInputDraftError } from './ui';
+import { BlackjackRuleFields } from './BlackjackRules';
 
 const GAME_GROUP: Record<string, string> = {
   baccarat: '바카라',
@@ -15,6 +17,7 @@ const GAME_GROUP: Record<string, string> = {
   'fan-tan': '판탄',
   'bac-bo': '박보',
   'andar-bahar': '안다르 바하르',
+  blackjack: '블랙잭',
 };
 
 const FAMILY_LABEL: Record<string, string> = {
@@ -47,7 +50,9 @@ export function GameBetFields({ compact }: { compact?: boolean }) {
   const inputs = useLab((s) => s.inputs);
   const update = useLab((s) => s.update);
   const setPreset = useLab((s) => s.setPreset);
-  const model = useMemo(() => buildModel(findPreset(inputs.presetKey)!.spec), [inputs.presetKey]);
+  const { presetKey, blackjackRules } = inputs;
+  const spec = useMemo(() => labModelSpec({ presetKey, blackjackRules }), [presetKey, blackjackRules]);
+  const model = useMemo(() => buildModel(spec), [spec]);
   const bet = model.bets.find((b) => b.id === inputs.betId);
   const a = bet ? analyzeBet(model, bet.id) : null;
   return (
@@ -84,6 +89,11 @@ export function GameBetFields({ compact }: { compact?: boolean }) {
           />
         )}
       </Field>
+      {spec.game === 'blackjack' && (
+        <div className="min-w-0 sm:col-span-2">
+          <BlackjackRuleFields rules={spec.rules} onChange={(rules) => update({ blackjackRules: rules })} />
+        </div>
+      )}
     </div>
   );
 }
@@ -424,7 +434,14 @@ export function SideBetFields() {
 
 export function StrategyFields({ expert }: { expert: boolean }) {
   const i = useLab((s) => s.inputs);
-  const update = useLab((s) => s.update);
+  const selectStrategy = useLab((s) => s.selectStrategy);
+  const saved = useSavedStrategies();
+  const selected = i.savedStrategyId ? saved.find((s) => s.id === i.savedStrategyId) : undefined;
+  const options = [
+    ...strategyOptions(),
+    ...saved.map((s) => ({ value: s.id, label: s.name, group: '저장한 전략' })),
+    ...(i.savedStrategyId && !selected ? [{ value: i.savedStrategyId, label: '현재 불러온 사용자 전략', group: '사용자 정의' }] : []),
+  ];
   const def = getStrategyDefinition(i.strategyId);
   const guide = STRATEGY_GUIDE[i.strategyId];
   return (
@@ -434,14 +451,20 @@ export function StrategyFields({ expert }: { expert: boolean }) {
           <Select
             id={id}
             testId="strategy-select"
-            value={i.strategyId}
-            onChange={(v) => update({ strategyId: v, strategyParams: {} })}
-            options={strategyOptions()}
+            value={i.savedStrategyId ?? i.strategyId}
+            onChange={(v) => {
+              const item = saved.find((s) => s.id === v);
+              if (item) selectStrategy('sequence', { ...item.params }, item.id);
+              else selectStrategy(v);
+            }}
+            options={options}
           />
         )}
       </Field>
       {guide && !expert && <Notice>{guide.lossStructure}</Notice>}
-      {expert && <StrategyParams />}
+      {expert && !i.savedStrategyId && <StrategyParams />}
+      {i.savedStrategyId && <p className="text-sm text-muted">불러온 설정 · {i.strategyParams.units instanceof Array
+        ? i.strategyParams.units.join(' → ') : ''}배</p>}
     </div>
   );
 }
@@ -451,6 +474,9 @@ export function StrategyParams() {
   const i = useLab((s) => s.inputs);
   const update = useLab((s) => s.update);
   const def = getStrategyDefinition(i.strategyId);
+  if (i.strategyId === 'sequence' && Array.isArray(i.strategyParams.moves)) {
+    return <p className="text-[12px] text-muted">단계별 이동 규칙은 전략 랩의 전략 빌더에서 편집합니다.</p>;
+  }
   const params = { ...def.defaults, ...i.strategyParams } as Record<string, unknown>;
   // `reverse` is fixed by the strategy id (Labouchere vs reverse Labouchere).
   const keys = Object.keys(def.defaults).filter((k) => k !== 'reverse');

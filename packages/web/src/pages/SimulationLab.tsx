@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PHASE4_TEXT } from '@oddscope/content';
 import { Link } from 'react-router-dom';
 import {
   GameBetFields,
@@ -237,6 +238,16 @@ export function ResultsFlow() {
       <ExactStatus />
       <RiskStoryView s={summary} exact={exact} baseUnit={baseUnit} />
       <KeyStats s={summary} exact={exact} />
+      {!expert && (
+        <>
+          <Card title={PHASE4_TEXT.evVsWinTitle} id="ev-vs-win" dense>
+            <p className="text-sm text-ink-2">{PHASE4_TEXT.evVsWin}</p>
+          </Card>
+          <Disclosure title={PHASE4_TEXT.riskGuideTitle} testId="risk-plain-guide">
+            <p className="text-sm text-ink-2">{PHASE4_TEXT.riskGuide}</p>
+          </Disclosure>
+        </>
+      )}
       <Warnings s={summary} />
       <ResultCharts s={summary} which="key" />
       <Disclosure

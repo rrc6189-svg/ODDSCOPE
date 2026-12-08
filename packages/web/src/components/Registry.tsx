@@ -4,6 +4,7 @@
  */
 import {
   GAME_RULE_REGISTRY,
+  DEFERRED_GAMES,
   REGISTRY_SOURCES,
   REGISTRY_STATUS_RULES,
   UNREACHED_SOURCES,
@@ -161,6 +162,10 @@ export function RegistryView() {
         확인용이며 플레이·가입을 권하는 것이 아닙니다. 공개 RTP만 있고 결과 분포가 공개되지 않은 게임은
         분산·꼬리 위험을 계산하지 않습니다.
       </Notice>
+      <Disclosure title="보류 게임·베팅" summary="분석에 필요한 자료" testId="deferred-games">
+        <DataTable caption="보류 목록" head={['게임·베팅', '보류 사유', '필요한 자료']}
+          rows={DEFERRED_GAMES.map((game) => [game.name.ko, game.reason.ko, game.requiredData.ko])} />
+      </Disclosure>
       <Card title="검증 상태 기준" id="registry-status-rules" dense>
         <dl className="space-y-2 text-[14px] leading-relaxed">
           {STATUSES.map((s) => (

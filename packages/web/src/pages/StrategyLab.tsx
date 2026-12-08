@@ -1,9 +1,10 @@
 import { ORIGINAL_30, RULE_GUIDE, STRATEGY_GUIDE, TERMINATION_RISK_METRICS, terminationProbability, type StrategyGuide } from '@oddscope/content';
 import { analyzeBet, buildModel } from '@oddscope/games';
 import { compileSession, materializeConfig } from '@oddscope/simulation';
-import { STRATEGY_DEFINITIONS, getStrategyDefinition, strategyGraph } from '@oddscope/strategies';
+import { STRATEGY_DEFINITIONS, getStrategyDefinition, strategyGraph, type SequenceParams } from '@oddscope/strategies';
 import { useMemo, useRef, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
+import { StrategyBuilder } from '../components/StrategyBuilder';
 import {
   evComparison,
   lossChainChart,
@@ -29,6 +30,7 @@ import { detectDevice } from '../sim/device';
 import { runExact, runPoolSummarized } from '../sim/pool';
 import { toConfig, translateProblem, useLab } from '../state/lab';
 import { useSettings } from '../state/settings';
+import { useSavedStrategies } from '../state/strategies';
 
 const CATEGORY_LABEL: Record<StrategyGuide['category'], string> = {
   'bet-sizing': '베팅액 결정 전략',
@@ -125,6 +127,7 @@ const DEFAULT_COMPARE = ['flat', 'martingale', 'dalembert', 'fibonacci', 'paroli
 
 function Comparison() {
   const inputs = useLab((s) => s.inputs);
+  const saved = useSavedStrategies();
   const unit = useSettings((s) => s.unit);
   const settings = useSettings();
   const [selected, setSelected] = useState<string[]>(DEFAULT_COMPARE);
@@ -160,12 +163,18 @@ function Comparison() {
     const source = configCalculationSource(toConfig(inputs).model, inputs.presetKey);
     setSt({ running: true, index: 0, done: 0, total: selected.length, entries, skipped, source });
     for (let k = 0; k < selected.length && !cancelled.current; k++) {
-      const id = selected[k]!;
-      const label = getStrategyDefinition(id).name.ko;
+      const key = selected[k]!;
+      const custom = saved.find((item) => item.id === key);
+      if (!custom && key.startsWith('strategy.sequence.')) continue;
+      const id = custom ? 'sequence' : key;
+      const label = custom?.name ?? getStrategyDefinition(id).name.ko;
+      const strategyParams = custom ? { ...custom.params }
+        : id === inputs.strategyId && !inputs.savedStrategyId ? inputs.strategyParams
+          : inputs.paramsByStrategy?.[id] ?? {};
       const cfg = toConfig({
         ...inputs,
         strategyId: id,
-        strategyParams: id === inputs.strategyId ? inputs.strategyParams : {},
+        strategyParams,
       });
       try {
         // validate before launching workers
@@ -234,16 +243,18 @@ function Comparison() {
           적용합니다. 최대 8개.
         </p>
         <ul className="grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto pr-1">
-          {STRATEGY_DEFINITIONS.map((d) => (
+          {[...STRATEGY_DEFINITIONS.map((d) => ({ id: d.id, name: d.name.ko })),
+            ...saved.map((item) => ({ id: item.id, name: item.name }))].map((d) => (
             <li key={d.id}>
               <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-1.5 text-[13px] text-ink-2 hover:bg-surface-2">
                 <input
                   type="checkbox"
                   className="h-4 w-4 accent-[#2dd4bf]"
+                  disabled={st.running}
                   checked={selected.includes(d.id)}
                   onChange={() => toggle(d.id)}
                 />
-                {d.name.ko}
+                {d.name}
               </label>
             </li>
           ))}
@@ -335,7 +346,7 @@ function Comparison() {
                 정규화 방법: 각 축의 값을 비교한 전략 중 그 축의 최댓값으로 나눕니다(1 = 이 비교에서 가장 큼,
                 0 = 없음). 축마다 기준이 달라 면적이나 합계는 의미가 없으며, 종합 점수나 순위를 만들지
                 않습니다. 원래 값은 표 보기에서 확인하세요.
-                {st.entries.length > 5 ? ' 가독성을 위해 처음 5개 전략만 표시합니다.' : ''} 변동성·낙폭·CVaR는
+                {' '}변동성·낙폭·CVaR는
                 시뮬레이션 추정값입니다.
               </>
             }
@@ -362,10 +373,11 @@ function Comparison() {
 }
 
 /** Strategy rule visualisation: the real strategy object driven by win/loss results (STEP 5-1). */
-function RuleGraph() {
+function RuleGraph({ draft }: { draft?: SequenceParams }) {
   const inputs = useLab((s) => s.inputs);
   const unit = useSettings((s) => s.unit);
-  const [id, setId] = useState(inputs.strategyId);
+  const [selected, setId] = useState(inputs.strategyId);
+  const id = draft ? 'sequence' : selected;
   const cfg = useMemo(() => toConfig(inputs), [inputs]);
   const result = useMemo(() => {
     try {
@@ -382,9 +394,9 @@ function RuleGraph() {
         },
       };
       return {
-        graph: strategyGraph(id, id === inputs.strategyId ? inputs.strategyParams : {}, env, {
-          maxNodes: 40,
-          maxDepth: 8,
+        graph: strategyGraph(id, draft ? { ...draft } : id === inputs.strategyId ? inputs.strategyParams : inputs.paramsByStrategy?.[id] ?? {}, env, {
+          maxNodes: draft ? 65 : 40,
+          maxDepth: draft ? 64 : 8,
           chain: 12,
         }),
         error: null,
@@ -392,7 +404,7 @@ function RuleGraph() {
     } catch (e) {
       return { graph: null, error: (e as Error).message };
     }
-  }, [cfg, id, inputs.strategyId, inputs.strategyParams]);
+  }, [cfg, id, draft, inputs.strategyId, inputs.strategyParams, inputs.paramsByStrategy]);
   const g = result.graph;
   const graphChart = useMemo(() => (g && g.stateful ? strategyStateGraph(g) : null), [g]);
   const chainChart = useMemo(() => (g && g.stateful ? lossChainChart(g.lossChain) : null), [g]);
@@ -405,7 +417,7 @@ function RuleGraph() {
   const u = (v: number) => `${+v.toFixed(2)}u`;
   return (
     <div className="space-y-3" data-testid="rule-graph">
-      <Card title="규칙 시각화" id="rule-graph-setup">
+      {!draft && <Card title="규칙 시각화" id="rule-graph-setup">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)] sm:items-end">
           <label className="block">
             <span className="mb-1.5 block text-[14px] font-medium text-ink-2">전략</span>
@@ -422,10 +434,10 @@ function RuleGraph() {
             베팅액은 기본 단위({money(cfg.baseUnit, unit)})의 배수(u)로 표시합니다.
             {id === inputs.strategyId
               ? ' 시뮬레이션 랩의 매개변수를 사용합니다.'
-              : ' 기본 매개변수를 사용합니다.'}
+              : ' 이 전략의 설정을 사용합니다.'}
           </p>
         </div>
-      </Card>
+      </Card>}
       {result.error && <Notice tone="caution">이 조건에서는 규칙을 그릴 수 없습니다: {result.error}</Notice>}
       {g && !g.stateful && (
         <Notice>
@@ -496,7 +508,7 @@ function RuleGraph() {
   );
 }
 
-type LabTab = 'guide' | 'graph' | 'compare' | 'rules';
+type LabTab = 'guide' | 'graph' | 'builder' | 'compare' | 'rules';
 
 export function StrategyLab() {
   const [tab, setTab] = useState<LabTab>('guide');
@@ -514,6 +526,7 @@ export function StrategyLab() {
         tabs={[
           ['guide', '전략 백과'],
           ['graph', '규칙 시각화'],
+          ['builder', '전략 빌더'],
           ['compare', '전략 비교'],
           ['rules', '종료 조건·제약 · 30개 항목'],
         ]}
@@ -521,6 +534,7 @@ export function StrategyLab() {
       <TabPanel idPrefix="stratlab" value={tab}>
         {tab === 'guide' && <Encyclopedia />}
         {tab === 'graph' && <RuleGraph />}
+        {tab === 'builder' && <StrategyBuilder preview={(draft) => <RuleGraph draft={draft} />} />}
         {/* Kept mounted so comparison results survive tab switches. */}
         <div hidden={tab !== 'compare'}>
           <Comparison />

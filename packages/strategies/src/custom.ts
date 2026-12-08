@@ -11,12 +11,16 @@ import { StatefulStrategy, type BetResult, type Strategy, type StrategyContext }
 // ------------------------------------------------------------------------------------------------
 
 export type StepMove = 'next' | 'reset' | 'stay' | 'back';
+/** Numeric targets are zero-based indexes. */
+export type SequenceMove = StepMove | 'complete' | number;
 
 export interface SequenceParams {
   /** Stake multipliers in base units, e.g. [1, 3, 2, 6]. Positive integers. */
   units: number[];
   onWin: StepMove;
   onLoss: StepMove;
+  /** Optional per-step rules. Legacy sequences continue to use the uniform moves. */
+  moves?: { win: SequenceMove; loss: SequenceMove }[];
   /** What happens after moving past the last step. */
   onComplete: 'reset' | 'stop' | 'stay-last';
 }
@@ -39,6 +43,12 @@ export function validateSequenceParams(p: SequenceParams): string[] {
   const moves: StepMove[] = ['next', 'reset', 'stay', 'back'];
   if (!moves.includes(p.onWin)) e.push('onWin must be next | reset | stay | back');
   if (!moves.includes(p.onLoss)) e.push('onLoss must be next | reset | stay | back');
+  if (p.moves !== undefined && (!Array.isArray(p.moves) || p.moves.length !== p.units?.length ||
+    Array.from(p.moves).some((row) => !row || [row.win, row.loss].some((move) =>
+      typeof move === 'number' ? !Number.isInteger(move) || move < 0 || move >= p.units.length :
+        move !== 'complete' && !moves.includes(move))))) {
+    e.push('단계별 승리·패배 이동은 목록에 있는 단계를 가리켜야 합니다.');
+  }
   if (!['reset', 'stop', 'stay-last'].includes(p.onComplete)) e.push('onComplete must be reset | stop | stay-last');
   return e;
 }
@@ -51,8 +61,37 @@ function sequenceStake(units: number, baseUnit: number): number {
   return stake;
 }
 
-/** With a uniform move rule at each step, completion is reachable iff a possible result advances. */
+function stepTarget(p: SequenceParams, i: number, move: SequenceMove): number | null {
+  const last = p.units.length - 1;
+  if (typeof move === 'number') return move;
+  if (move === 'reset') return 0;
+  if (move === 'stay') return i;
+  if (move === 'back') return Math.max(0, i - 1);
+  if (move === 'next' && i < last) return i + 1;
+  if (p.onComplete === 'stop') return null;
+  return p.onComplete === 'reset' ? 0 : last;
+}
+
 export function sequenceWarnings(p: SequenceParams, possible: { win: boolean; loss: boolean } = { win: true, loss: true }): string[] {
+  if (p.moves) {
+    const visiting = new Set<number>();
+    const visited = new Set<number>();
+    const loops = (i: number): boolean => {
+      if (visiting.has(i)) return true;
+      if (visited.has(i)) return false;
+      visiting.add(i);
+      const row = p.moves![i]!;
+      const moves = [...(possible.win ? [row.win] : []), ...(possible.loss ? [row.loss] : [])];
+      const cycle = moves.some((move) => {
+        const next = stepTarget(p, i, move);
+        return next !== null && loops(next);
+      });
+      visiting.delete(i);
+      visited.add(i);
+      return cycle;
+    };
+    return loops(0) ? ['반복 경로가 있습니다. 승패가 특정 순서로 이어지면 전략이 스스로 끝나지 않아 세션 종료 조건이 적용됩니다.'] : [];
+  }
   if ((possible.win && p.onWin === 'next') || (possible.loss && p.onLoss === 'next')) return [];
   return ['이 수열은 스스로 끝나지 않으며 종료 조건이 세션을 끝냅니다.'];
 }
@@ -87,23 +126,11 @@ export class SequenceStrategy extends StatefulStrategy<SeqState> {
     return sequenceStake(this.p.units[this.s.i]!, ctx.baseUnit);
   }
   onResult(result: BetResult): void {
-    const move = result === 'win' ? this.p.onWin : this.p.onLoss;
-    const last = this.p.units.length - 1;
-    switch (move) {
-      case 'reset':
-        this.s.i = 0;
-        break;
-      case 'stay':
-        break;
-      case 'back':
-        this.s.i = Math.max(0, this.s.i - 1);
-        break;
-      case 'next':
-        if (this.s.i < last) this.s.i++;
-        else if (this.p.onComplete === 'reset') this.s.i = 0;
-        else if (this.p.onComplete === 'stop') this.s.stop = true;
-        break;
-    }
+    const row = this.p.moves?.[this.s.i];
+    const move = result === 'win' ? (row?.win ?? this.p.onWin) : (row?.loss ?? this.p.onLoss);
+    const next = stepTarget(this.p, this.s.i, move);
+    if (next === null) this.s.stop = true;
+    else this.s.i = next;
   }
 }
 

@@ -49,6 +49,7 @@ export class PrefixAggregator {
           wagered: new Float64Array(total),
           maxDrawdown: new Float64Array(total),
           longestLosingStreak: new Uint32Array(total),
+          reasons: new Uint8Array(total),
         }
       : null;
     this.reservoir = keep ? null : new Float64Array(memoryLimitSessions);
@@ -94,6 +95,7 @@ export class PrefixAggregator {
       this.per.wagered.set(s.perSession.wagered, offset);
       this.per.maxDrawdown.set(s.perSession.maxDrawdown, offset);
       this.per.longestLosingStreak.set(s.perSession.longestLosingStreak, offset);
+      this.per.reasons.set(s.perSession.reasons, offset);
     } else if (this.reservoir) {
       const values = s.perSession?.profit ?? s.profitReservoir ?? new Float64Array(0);
       if (!s.perSession) this.reservoirApprox = true;
@@ -152,6 +154,7 @@ export class PrefixAggregator {
             wagered: this.per.wagered.subarray(0, n),
             maxDrawdown: this.per.maxDrawdown.subarray(0, n),
             longestLosingStreak: this.per.longestLosingStreak.subarray(0, n),
+            reasons: this.per.reasons.subarray(0, n),
           }
         : null,
       profitReservoir: this.reservoir ? this.reservoir.subarray(0, Math.min(n, this.reservoir.length)) : null,

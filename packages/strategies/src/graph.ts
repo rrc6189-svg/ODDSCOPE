@@ -67,7 +67,7 @@ export function strategyGraph(
   const big = unit * 1e9;
   const ctx: StrategyContext = { bankroll: big, initialBankroll: big, available: big, baseUnit: unit, chip: 1, round: 0, targetBankroll: null };
   const keyOf = () => (s.stateKey ? s.stateKey() : s.getState());
-  const stake = () => s.nextStake(ctx) / unit;
+  const stake = () => s.wantsStop ? 0 : s.nextStake(ctx) / unit;
 
   // chains are computed for every strategy (proportional ones get stake 0 / fraction-based values)
   const lossChain: LossChainStep[] = [];

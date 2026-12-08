@@ -1,16 +1,20 @@
 import {
   GAME_CATALOG,
+  GAME_RULE_REGISTRY,
   MODEL_PRESETS,
   analyzeBet,
   buildModel,
   findPreset,
   payoutValue,
 } from '@oddscope/games';
+import { PHASE4_TEXT } from '@oddscope/content';
 import { useMemo, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
 import { houseEdgeBars, payoutDistribution } from '../charts/builders';
 import { presetOptions } from '../components/ConfigForm';
 import { RegistryView } from '../components/Registry';
+import { BlackjackRuleFields } from '../components/BlackjackRules';
+import { ShoeStudy, SideBetStudy } from '../components/GameStudies';
 import {
   Basis,
   Card,
@@ -40,10 +44,16 @@ export function GameLab() {
   const setPreset = useLab((s) => s.setPreset);
   const update = useLab((s) => s.update);
   const mode = useSettings((s) => s.mode);
-  const [tab, setTab] = useState<'analysis' | 'registry'>('analysis');
+  const [tab, setTab] = useState<'analysis' | 'side-bets' | 'finite-shoe' | 'registry'>('analysis');
   const [presetKey, setKey] = useState(inputs.presetKey);
+  const [blackjackRules, setBlackjackRules] = useState(inputs.blackjackRules);
   const preset = findPreset(presetKey) ?? MODEL_PRESETS[0]!;
-  const model = useMemo(() => buildModel(preset.spec), [preset]);
+  const isBlackjack = preset.spec.game === 'blackjack';
+  const model = useMemo(() => buildModel(isBlackjack && blackjackRules
+    ? { game: 'blackjack', rules: blackjackRules }
+    : preset.spec), [preset, isBlackjack, blackjackRules]);
+  const registry = GAME_RULE_REGISTRY.find((entry) => entry.id === presetKey)
+    ?? GAME_RULE_REGISTRY.find((entry) => entry.presets.includes(presetKey));
   const confidence = resultConfidence(calculationSource(model.confidence, preset.key, model.paytable?.status === 'conflicting-sources'), 'exact');
   const [betId, setBetId] = useState(
     model.bets.some((b) => b.id === inputs.betId) ? inputs.betId : preset.defaultBet,
@@ -82,19 +92,23 @@ export function GameLab() {
       <PageHeader
         title="게임 랩"
         lead="게임별 결과 공간, 확률, 배당, 기대값, 하우스 엣지, 분산을 확인합니다. 계산 유형과 출처 검증 상태를 함께 표시합니다."
-        actions={
+        actions={tab === 'analysis' && (
           <button
             type="button"
             data-testid="use-in-simulation"
             className="min-h-10 cursor-pointer rounded-md border border-teal/60 px-3 text-sm text-teal hover:bg-teal/10"
             onClick={() => {
               setPreset(presetKey);
-              update({ betId: bet.id });
+              update({
+                betId: bet.id,
+                sideBets: useLab.getState().inputs.sideBets.filter((side) => side.betId !== bet.id),
+                ...(isBlackjack ? { blackjackRules } : {}),
+              });
             }}
           >
             이 게임·베팅으로 시뮬레이션 설정
           </button>
-        }
+        )}
       />
       <Tabs
         label="게임 랩 보기"
@@ -103,11 +117,15 @@ export function GameLab() {
         onChange={setTab}
         tabs={[
           ['analysis', '게임 분석'],
+          ['side-bets', '사이드 베팅 분석'],
+          ['finite-shoe', '유한 슈'],
           ['registry', '규칙 레지스트리·출처'],
         ]}
       />
       <TabPanel idPrefix="gamelab" value={tab}>
         {tab === 'registry' && <RegistryView />}
+        {tab === 'side-bets' && <SideBetStudy />}
+        {tab === 'finite-shoe' && <ShoeStudy />}
         {tab === 'analysis' && (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:max-w-3xl">
@@ -135,11 +153,21 @@ export function GameLab() {
               </Field>
             </div>
 
-            {model.paytable?.status === 'conflicting-sources' && (
+            {isBlackjack && (
+              <div className="mb-3 space-y-2">
+                <Notice>{PHASE4_TEXT.blackjack}</Notice>
+                <BlackjackRuleFields rules={blackjackRules} onChange={setBlackjackRules} />
+              </div>
+            )}
+
+            {(model.paytable?.status === 'conflicting-sources' || !!registry?.conflicts.length) && (
               <div className="mb-3">
                 <Notice tone="caution" title="배당표 출처 불일치">
-                  {model.paytable.note?.ko} 이 모델의 수치는 공개 하우스 엣지와 일치하는 표를 기준으로 했지만,
-                  실제 제공사 규칙과 다를 수 있습니다.
+                  {model.paytable?.note?.ko}
+                  <ul className="list-disc space-y-1 pl-4">
+                    {registry?.conflicts.map((c) => <li key={c.topic}><strong>{c.topic}</strong> · {c.detail}</li>)}
+                  </ul>
+                  {registry?.mathNote && <p className="mt-1" data-testid="game-source-check">{registry.mathNote}</p>}
                 </Notice>
               </div>
             )}
@@ -170,8 +198,16 @@ export function GameLab() {
                         <Term id="variance">표준편차</Term>
                       </dt>
                       <dd className="num text-right">{a.sd.toFixed(4)}</dd>
-                      <dt className="text-muted">분산</dt>
-                      <dd className="num text-right">{a.variance.toFixed(4)}</dd>
+                    </>
+                  )}
+                  {(expert || isBlackjack) && (
+                    <>
+                      <dt className="text-muted">분산 (단위²)</dt>
+                      <dd className="num text-right" data-testid="game-variance">{a.variance.toFixed(4)}</dd>
+                    </>
+                  )}
+                  {expert && (
+                    <>
                       <dt className="text-muted">결정된 베팅 기준 엣지</dt>
                       <dd className="num text-right">{pct(a.houseEdgePerResolvedBet, 3)}</dd>
                       <dt className="text-muted">모델 기대값 (유리수)</dt>
@@ -202,7 +238,7 @@ export function GameLab() {
                 table={dist.table}
                 confidence={confidence}
                 className="lg:col-span-2"
-                note="한 판의 가능한 결과와 확률입니다. 막대 높이의 가중 평균이 기대값입니다."
+                note="막대 높이는 각 순손익이 나올 확률입니다. 순손익에 그 확률을 곱한 값을 모두 더하면 기대값이 됩니다."
               />
             </div>
 

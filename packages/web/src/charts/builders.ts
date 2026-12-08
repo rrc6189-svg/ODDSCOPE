@@ -3,6 +3,7 @@
  * No builder invents data: inputs are RoundModel / BetAnalysis / SimulationSummary / pool convergence points.
  */
 import { TERMINATION_RISK_METRICS } from '@oddscope/content';
+import { Rational, type Histogram } from '@oddscope/core';
 import { payoutValue, type RoundModel } from '@oddscope/games';
 import { CALC_CONFIDENCE_LABELS, TERMINATION_LABELS, TERMINATION_REASONS, type CalcConfidence, type CalcConfidenceInput, type TerminationReason } from '@oddscope/shared';
 import type { ComputeResult, RealityMeasure, SimulationSummary } from '@oddscope/simulation';
@@ -21,6 +22,7 @@ const vBar = { borderRadius: [4, 4, 0, 0] };
 const hBar = { borderRadius: [0, 4, 4, 0] };
 const grid = (o: Partial<Record<'left' | 'right' | 'top' | 'bottom', number>> = {}) => ({ left: 8, right: 16, top: 24, bottom: 8, containLabel: true, ...o });
 const compactMoney = (unit: UnitLabel) => (v: number) => money(v, unit, { compact: true });
+const htmlText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 // Reality Lab charts. Formatting and presentation only, including the accessible data tables.
 export const realityPercent = (p: number) => {
@@ -70,6 +72,99 @@ function realityChart(
 
 const won = (value: number) => realityMoney(value);
 const roundLabels = (rounds: number[]) => rounds.map((n) => num(n));
+
+type SideAnalysis = Extract<ComputeResult<'side-bet'>, { available: true }>;
+type SideHorizon = Extract<SideAnalysis['cumulative'], { available: true }>['horizons'][number];
+
+export function sideCumulativeChart(h: SideHorizon): Built {
+  const rows = h.method === 'exact'
+    ? h.distribution.map((bin) => ({ profit: bin.profit, p: new Rational(BigInt(bin.weight), BigInt(h.denominator)).toNumber(), ci: '—', n: '—' }))
+    : h.distribution.map(({ profit, probability: p }) => ({ profit, p: p.p, ci: `${realityPercent(p.lower)} ~ ${realityPercent(p.upper)}`, n: num(p.n) }));
+  return {
+    option: {
+      animation: false,
+      grid: grid({ bottom: 35, top: 46 }),
+      legend: { top: 0, textStyle: { color: INK2 } },
+      tooltip: { ...tooltipBase, valueFormatter: (v: unknown) => realityPercent(Number(v)) },
+      xAxis: { ...baseAxis, type: 'value', name: '누적 손익 (원)', nameLocation: 'middle', nameGap: 27, scale: false },
+      yAxis: { ...baseAxis, type: 'value', name: '확률 (%)', min: 0, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
+      series: [{ type: 'scatter', name: '손익별 확률', data: rows.map((r) => [r.profit, r.p]), itemStyle: { color: SERIES[0] },
+        markLine: { symbol: 'none', data: [{ xAxis: 0 }], label: { show: false } } }],
+    },
+    table: {
+      head: ['누적 손익 (원)', '확률', '95% 구간', '표본 수'],
+      rows: rows.map((r) => [r.profit, realityPercent(r.p), r.ci, r.n]),
+    },
+  };
+}
+
+export function sideRiskChart(result: SideAnalysis): Built {
+  const rows = [
+    ['사이드', result.side] as const,
+    ...(result.comparison.available ? [['메인', result.comparison.main], ['메인 + 사이드', result.comparison.combined]] as const : []),
+  ];
+  return realityChart(rows.map(([name]) => name), '베팅 구성', '표준편차 (원)', [
+    { type: 'bar', name: '한 판 손익 표준편차', data: rows.map(([, risk]) => risk.sd) },
+  ], {
+    head: ['베팅 구성', '기대손익 (원)', '하우스 엣지', '표준편차 (원)', '손실 확률', '적중 빈도'],
+    rows: rows.map(([name, risk]) => [name, num(risk.ev, 4), pct(risk.houseEdge, 4), num(risk.sd, 4),
+      realityPercent(risk.pLoss), risk.oneHitIn === null ? '발생 확률 0%' : `약 ${num(risk.oneHitIn, 1)}판에 1번 (${realityPercent(risk.pHit)})`]),
+    numericCols: [1, 2, 3, 4],
+  }, (v) => num(v, 2));
+}
+
+export function shoePositionChart(result: ComputeResult<'shoe-position'>, index: number, label: string): Built {
+  const rows = result.rows.map((row) => ({ ...row.outcomes[index]!, position: row.position, reached: row.reached.k }));
+  return realityChart(roundLabels(rows.map((r) => r.position)), '슈 내 위치 (판)', '결과 확률 (%)', [
+    { type: 'line', name: '새 슈 정확값', data: rows.map((r) => r.freshProbability) },
+    { type: 'line', name: label, data: rows.map((r) => r.estimate?.p ?? null) },
+  ], {
+    head: ['판 위치', '새 슈 확률 (정확값)', '관찰 확률', '95% 구간', '도달 표본 수'],
+    rows: rows.map((r) => [r.position, realityPercent(r.freshProbability),
+      r.estimate ? realityPercent(r.estimate.p) : '—',
+      r.estimate ? `${realityPercent(r.estimate.lower)} ~ ${realityPercent(r.estimate.upper)}` : '—',
+      num(r.reached)]),
+  }, realityPercent, true);
+}
+
+/** Histograms share the engine's bin edges. The display preserves actual distances on the money axis. */
+export function moneyHistogram(unit: UnitLabel, series: { name: string; histogram: Histogram }[], opts: {
+  axis: string;
+  reference?: { name: string; value: number };
+  max?: number;
+}): Built {
+  const { edges } = series[0]!.histogram;
+  const indices = series[0]!.histogram.counts.map((_, i) => i).filter((i) => opts.max === undefined || edges[i]! <= opts.max);
+  const format = compactMoney(unit);
+  const boundary = indices.length ? edges[indices.at(-1)! + 1] : undefined;
+  return {
+    option: {
+      animation: false,
+      grid: grid({ top: 48, bottom: 36 }),
+      legend: { top: 0, type: 'scroll', textStyle: { color: INK2 } },
+      tooltip: { ...tooltipBase, trigger: 'axis' },
+      xAxis: { ...baseAxis, type: 'value', scale: opts.max !== undefined, max: opts.max === undefined ? undefined : boundary,
+        name: opts.axis, nameLocation: 'middle', nameGap: 29, axisLabel: { ...baseAxis.axisLabel, formatter: format } },
+      yAxis: { ...baseAxis, type: 'value', name: '세션 수', min: 0, minInterval: 1 },
+      series: [
+        ...series.map(({ name, histogram }, j) => ({
+          name, type: 'line' as const, step: 'end' as const, symbol: 'none', areaStyle: { opacity: 0.14 },
+          itemStyle: { color: SERIES[j] }, lineStyle: { width: 2, type: j === 0 ? 'solid' as const : 'dashed' as const },
+          data: [...indices.map((i) => [edges[i]!, histogram.counts[i]!]), ...(boundary === undefined ? [] : [[boundary, 0]])],
+          ...(j === 0 && (boundary === undefined || boundary >= 0) ? { markLine: { symbol: 'none', label: { show: false }, data: [{ xAxis: 0 }] } } : {}),
+        })),
+        ...(opts.reference ? [{
+          name: opts.reference.name, type: 'line' as const, data: [], itemStyle: { color: SERIES[2] },
+          markLine: { symbol: 'none', label: { show: false }, data: [{ xAxis: opts.reference.value }] },
+        }] : []),
+      ],
+    },
+    table: {
+      head: [opts.axis, ...series.map((s) => s.name)],
+      rows: indices.map((i) => [`${money(edges[i]!, unit)} ~ ${money(edges[i + 1]!, unit)}`, ...series.map((s) => s.histogram.counts[i]!)]),
+    },
+  };
+}
 function realityBand(built: ReturnType<typeof realityChart>, name: string, bounds: { lower: number; upper: number }[]) {
   const option = built.option;
   // Stacking across signs fills the interval between the two endpoints even for negative quantiles.
@@ -302,7 +397,7 @@ export function evComparison(entries: CompareEntry[], unit: UnitLabel): Built {
         axisPointer: { type: 'shadow' },
         formatter: (ps: { dataIndex: number }[]) => {
           const e = rows[ps[0]!.dataIndex]!;
-          return `<b>${e.label}</b><br/>기대손익 ${money(e.mean, unit, { signed: true })} (${CALC_CONFIDENCE_LABELS[e.confidence].ko})${e.exact ? '' : `<br/>95% CI ${money(e.lower, unit, { signed: true })} ~ ${money(e.upper, unit, { signed: true })}`}<br/>목표 도달 ${pct(e.pTarget)} · ${TERMINATION_RISK_METRICS.lossLimit.label} ${pct(e.pStop)} · ${TERMINATION_RISK_METRICS.fundsExhausted.label} ${pct(e.pRuin ?? NaN)}<br/>CVaR 5% ${money(e.cvar, unit, { signed: true })}`;
+          return `<b>${htmlText(e.label)}</b><br/>기대손익 ${money(e.mean, unit, { signed: true })} (${CALC_CONFIDENCE_LABELS[e.confidence].ko})${e.exact ? '' : `<br/>95% CI ${money(e.lower, unit, { signed: true })} ~ ${money(e.upper, unit, { signed: true })}`}<br/>목표 도달 ${pct(e.pTarget)} · ${TERMINATION_RISK_METRICS.lossLimit.label} ${pct(e.pStop)} · ${TERMINATION_RISK_METRICS.fundsExhausted.label} ${pct(e.pRuin ?? NaN)}<br/>CVaR 5% ${money(e.cvar, unit, { signed: true })}`;
         },
       },
       xAxis: { ...baseAxis, type: 'value', axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
@@ -365,74 +460,35 @@ export function samplePaths(s: SimulationSummary, unit: UnitLabel): Built {
   const fmt = compactMoney(unit);
   return {
     option: {
-      grid: grid({ top: 16 }),
+      grid: grid({ top: 44, bottom: 32 }),
+      legend: { top: 0, type: 'scroll', textStyle: { color: INK2 } },
       tooltip: { ...tooltipBase, trigger: 'item', formatter: (p: { seriesName: string; value: [number, number] }) => `${p.seriesName}<br/>${p.value[0]}회차 · ${money(p.value[1], unit)}` },
       xAxis: { ...baseAxis, type: 'value', name: '회차', nameLocation: 'middle', nameGap: 26, splitLine: { show: false } },
-      yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
+      yAxis: { ...baseAxis, type: 'value', name: '누적 손익', axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
       series: paths.map((p, i) => ({
         type: 'line',
         name: `세션 #${p.sessionIndex + 1}`,
-        data: p.rounds.map((r, j) => [r, p.bankrolls[j]]),
+        data: p.rounds.map((r, j) => [r, p.bankrolls[j]! - s.initialBankroll]),
         showSymbol: false,
         lineStyle: { width: 1.25, color: SERIES[0], opacity: 0.55 },
         emphasis: { focus: 'series', lineStyle: { width: 2.5, opacity: 1, color: SERIES[1] } },
         z: i,
-        ...(i === 0 ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: MUTED, width: 1, type: 'solid' }, label: { color: MUTED, formatter: '초기 자금', fontSize: 12, position: 'insideEndTop' }, data: [{ yAxis: s.initialBankroll }] } } : {}),
+        ...(i === 0 ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: MUTED, width: 1, type: 'solid' }, label: { show: false }, data: [{ yAxis: 0 }] } } : {}),
       })),
     },
     table: {
-      head: ['세션', '회차 수', '최종 자금', '최저 자금'],
-      rows: paths.map((p) => [`#${p.sessionIndex + 1}`, p.rounds[p.rounds.length - 1] ?? 0, money(p.bankrolls[p.bankrolls.length - 1] ?? 0, unit), money(Math.min(...p.bankrolls), unit)]),
+      head: ['세션', '회차 수', '최종 누적 손익', '최저 누적 손익'],
+      rows: paths.map((p) => [`#${p.sessionIndex + 1}`, p.rounds.at(-1) ?? 0, money(p.bankrolls.at(-1)! - s.initialBankroll, unit), money(Math.min(...p.bankrolls) - s.initialBankroll, unit)]),
       numericCols: [1, 2, 3],
     },
   };
 }
 
 // ---------------------------------------------------------------------------------------------
-// 5. Final bankroll histogram (F)
+// 5. Final profit histogram (F)
 // ---------------------------------------------------------------------------------------------
 export function finalHistogram(s: SimulationSummary, unit: UnitLabel): Built {
-  const h = s.profit.histogram;
-  const n = s.meta.sessions;
-  const mids = h.counts.map((_, i) => (h.edges[i]! + h.edges[i + 1]!) / 2 + s.initialBankroll);
-  const fmt = compactMoney(unit);
-  const lab = (i: number) => `${money(h.edges[i]! + s.initialBankroll, unit, { compact: true })} ~ ${money(h.edges[i + 1]! + s.initialBankroll, unit, { compact: true })}`;
-  return {
-    option: {
-      grid: grid({ top: 28 }),
-      tooltip: {
-        ...tooltipBase,
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: (ps: { dataIndex: number; value: number }[]) => `${lab(ps[0]!.dataIndex)}<br/>${pct(ps[0]!.value)} (${h.counts[ps[0]!.dataIndex]!.toLocaleString()}세션)`,
-      },
-      xAxis: { ...baseAxis, type: 'category', data: mids.map((m) => fmt(m)), splitLine: { show: false }, name: '최종 자금', nameLocation: 'middle', nameGap: 26 },
-      yAxis: { ...baseAxis, type: 'value', axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
-      series: [
-        {
-          type: 'bar',
-          name: '세션 비율',
-          data: h.counts.map((c) => c / n),
-          itemStyle: { color: SERIES[0], ...vBar },
-          barCategoryGap: '8%',
-          markLine: {
-            silent: true,
-            symbol: 'none',
-            lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' },
-            label: { color: INK2, fontSize: 12, formatter: '초기 자금' },
-            data: [{ xAxis: nearestIndex(mids, s.initialBankroll) }],
-          },
-        },
-      ],
-    },
-    table: { head: ['최종 자금 구간', '세션 수', '비율'], rows: h.counts.map((c, i) => [lab(i), c, pct(c / n, 2)]), numericCols: [1, 2] },
-  };
-}
-
-function nearestIndex(xs: number[], x: number): number {
-  let best = 0;
-  for (let i = 1; i < xs.length; i++) if (Math.abs(xs[i]! - x) < Math.abs(xs[best]! - x)) best = i;
-  return best;
+  return moneyHistogram(unit, [{ name: '세션 수', histogram: s.profit.histogram }], { axis: '최종 순손익' });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -442,8 +498,9 @@ export function fanChart(s: SimulationSummary, unit: UnitLabel): Built | null {
   const b = s.bands;
   if (!b) return null;
   const fmt = compactMoney(unit);
+  const profit = (value: number) => value - s.initialBankroll;
   const band = (lo: number[], hi: number[], name: string, opacity: number) => [
-    { type: 'line', name, data: b.rounds.map((r, i) => [r, lo[i]]), stack: name, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false } },
+    { type: 'line', name, data: b.rounds.map((r, i) => [r, profit(lo[i]!)]), stack: name, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false } },
     { type: 'line', name, data: b.rounds.map((r, i) => [r, hi[i]! - lo[i]!]), stack: name, stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, areaStyle: { color: SERIES[0], opacity }, silent: true, tooltip: { show: false } },
   ];
   return {
@@ -455,21 +512,22 @@ export function fanChart(s: SimulationSummary, unit: UnitLabel): Built | null {
         trigger: 'axis',
         formatter: (ps: { dataIndex: number }[]) => {
           const i = ps[0]!.dataIndex;
-          return `${b.rounds[i]}회차<br/>95%: ${money(b.p95[i]!, unit)}<br/>75%: ${money(b.p75[i]!, unit)}<br/>중앙값: ${money(b.p50[i]!, unit)}<br/>25%: ${money(b.p25[i]!, unit)}<br/>5%: ${money(b.p05[i]!, unit)}<br/>평균: ${money(b.mean[i]!, unit)}`;
+          return `${b.rounds[i]}회차<br/>95%: ${money(profit(b.p95[i]!), unit)}<br/>75%: ${money(profit(b.p75[i]!), unit)}<br/>중앙값: ${money(profit(b.p50[i]!), unit)}<br/>25%: ${money(profit(b.p25[i]!), unit)}<br/>5%: ${money(profit(b.p05[i]!), unit)}<br/>평균: ${money(profit(b.mean[i]!), unit)}`;
         },
       },
       xAxis: { ...baseAxis, type: 'value', name: '회차', nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, max: 'dataMax' },
-      yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
+      yAxis: { ...baseAxis, type: 'value', name: '누적 손익', axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
       series: [
         ...band(b.p05, b.p95, '5–95% 구간', 0.18),
         ...band(b.p25, b.p75, '25–75% 구간', 0.32),
-        { type: 'line', name: '중앙값', data: b.rounds.map((r, i) => [r, b.p50[i]]), showSymbol: false, lineStyle: { width: 2, color: SERIES[0] }, itemStyle: { color: SERIES[0] } },
-        { type: 'line', name: '평균', data: b.rounds.map((r, i) => [r, b.mean[i]]), showSymbol: false, lineStyle: { width: 2, color: SERIES[1] }, itemStyle: { color: SERIES[1] } },
+        { type: 'line', name: '중앙값', data: b.rounds.map((r, i) => [r, profit(b.p50[i]!)]), showSymbol: false, lineStyle: { width: 2, color: SERIES[0] }, itemStyle: { color: SERIES[0] },
+          markLine: { symbol: 'none', label: { show: false }, data: [{ yAxis: 0 }] } },
+        { type: 'line', name: '평균', data: b.rounds.map((r, i) => [r, profit(b.mean[i]!)]), showSymbol: false, lineStyle: { width: 2, color: SERIES[1] }, itemStyle: { color: SERIES[1] } },
       ],
     },
     table: {
       head: ['회차', '5%', '25%', '중앙값', '75%', '95%', '평균'],
-      rows: b.rounds.map((r, i) => [r, money(b.p05[i]!, unit), money(b.p25[i]!, unit), money(b.p50[i]!, unit), money(b.p75[i]!, unit), money(b.p95[i]!, unit), money(b.mean[i]!, unit)]),
+      rows: b.rounds.map((r, i) => [r, ...[b.p05, b.p25, b.p50, b.p75, b.p95, b.mean].map((values) => money(profit(values[i]!), unit))]),
       numericCols: [0, 1, 2, 3, 4, 5, 6],
     },
   };
@@ -561,59 +619,74 @@ export function streakBars(s: SimulationSummary): Built | null {
 export function survivalCurve(s: SimulationSummary): Built | null {
   const d = s.distributions.survival;
   if (!d) return null;
+  const interval = (value: NonNullable<typeof d.intervals>[number] | undefined) =>
+    value ? `${pct(value.lower, 2)} ~ ${pct(value.upper, 2)}` : '—';
   return {
     option: {
-      grid: grid({ top: 16 }),
-      tooltip: { ...tooltipBase, trigger: 'axis', formatter: (ps: { value: [number, number] }[]) => `${ps[0]!.value[0]}회차까지 진행<br/>${pct(ps[0]!.value[1])}` },
+      grid: grid({ top: 46, bottom: 35 }),
+      legend: { type: 'scroll', top: 0, textStyle: { color: INK2 } },
+      tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: unknown) => pct(Number(v), 2) },
       xAxis: { ...baseAxis, type: 'value', name: '회차', nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, max: 'dataMax' },
       yAxis: { ...baseAxis, type: 'value', max: 1, min: 0, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
-      series: [{ type: 'line', name: '진행 중인 세션 비율', step: 'end', data: d.rounds.map((r, i) => [r, d.p[i]]), showSymbol: false, lineStyle: { width: 2, color: SERIES[0] } }],
+      series: [
+        { type: 'line', name: '해당 회차에 도달', step: 'end', data: d.rounds.map((r, i) => [r, d.p[i]]), showSymbol: false, lineStyle: { width: 2, color: SERIES[0] } },
+        ...(d.depletion ? [{ type: 'line', name: '누적 자금 고갈', step: 'end', data: d.rounds.map((r, i) => [r, d.depletion![i]]),
+          showSymbol: false, lineStyle: { width: 2, color: SERIES[1], type: 'dashed' } }] : []),
+      ],
     },
-    table: { head: ['회차', '아직 진행 중'], rows: d.rounds.map((r, i) => [r, pct(d.p[i]!, 2)]), numericCols: [0, 1] },
+    table: {
+      head: ['회차', '해당 회차에 도달', '95% 구간', ...(d.depletion ? ['누적 자금 고갈', '95% 구간'] : [])],
+      rows: d.rounds.map((r, i) => [r, pct(d.p[i]!, 2), interval(d.intervals?.[i]),
+        ...(d.depletion ? [pct(d.depletion[i]!, 2), interval(d.depletionIntervals?.[i])] : [])]),
+    },
   };
 }
 
 // ---------------------------------------------------------------------------------------------
 // 11. Convergence of the mean (progressive results)
 // ---------------------------------------------------------------------------------------------
-export function convergence(points: { sessions: number; mean: number; lower: number; upper: number }[], unit: UnitLabel, exactMean: number | null): Built {
+export function convergence(estimates: { sessions: number; mean: number; lower: number; upper: number }[], unit: UnitLabel, exactMean: number | null): Built {
+  const points = estimates.map((p) => ({ sessions: p.sessions, mean: p.mean * p.sessions, lower: p.lower * p.sessions, upper: p.upper * p.sessions }));
+  const theory = '이론 (세션 수 × EV)';
   const fmt = compactMoney(unit);
   const series: unknown[] = [
     { type: 'line', name: 'CI 하한', data: points.map((p) => [p.sessions, p.lower]), stack: 'ci', stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, silent: true },
     { type: 'line', name: '95% 신뢰구간', data: points.map((p) => [p.sessions, p.upper - p.lower]), stack: 'ci', stackStrategy: 'all', lineStyle: { opacity: 0 }, showSymbol: false, areaStyle: { color: SERIES[0], opacity: 0.22 }, itemStyle: { color: SERIES[0] } },
     {
       type: 'line',
-      name: '누적 평균 손익',
+      name: '누적 손익',
       data: points.map((p) => [p.sessions, p.mean]),
       showSymbol: points.length < 30,
       symbolSize: 6,
       lineStyle: { width: 2, color: SERIES[0] },
       itemStyle: { color: SERIES[0] },
-      ...(exactMean !== null
-        ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' }, label: { color: INK2, fontSize: 12, formatter: 'DP' }, data: [{ yAxis: exactMean }] } }
-        : {}),
+      markLine: { silent: true, symbol: 'none', label: { show: false }, data: [{ yAxis: 0 }] },
     },
+    ...(exactMean === null ? [] : [{ type: 'line', name: theory, data: points.map((p) => [p.sessions, exactMean * p.sessions]),
+      showSymbol: true, lineStyle: { width: 2, color: SERIES[1], type: 'dashed' }, itemStyle: { color: SERIES[1] } }]),
   ];
   return {
     option: {
       grid: grid({ top: 36 }),
-      legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['누적 평균 손익', '95% 신뢰구간'] },
+      legend: { top: 0, left: 0, type: 'scroll', textStyle: { color: INK2, fontSize: 12 }, data: ['누적 손익', '95% 신뢰구간', ...(exactMean !== null ? [theory] : [])] },
       tooltip: {
         ...tooltipBase,
         trigger: 'axis',
         formatter: (ps: { dataIndex: number }[]) => {
           const p = points[ps[0]!.dataIndex]!;
-          return `${p.sessions.toLocaleString()}세션<br/>평균 ${money(p.mean, unit, { signed: true })}<br/>95% CI ${money(p.lower, unit, { signed: true })} ~ ${money(p.upper, unit, { signed: true })}`;
+          return `${p.sessions.toLocaleString()}세션<br/>누적 ${money(p.mean, unit, { signed: true })}<br/>95% CI ${money(p.lower, unit, { signed: true })} ~ ${money(p.upper, unit, { signed: true })}`;
         },
       },
       xAxis: { ...baseAxis, type: 'value', name: '완료 세션 수', nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => v.toLocaleString() } },
-      yAxis: { ...baseAxis, type: 'value', scale: true, axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
+      yAxis: { ...baseAxis, type: 'value', name: '누적 손익', axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
       series,
     },
     table: {
-      head: ['완료 세션', '평균 손익', 'CI 하한', 'CI 상한'],
-      rows: points.map((p) => [p.sessions.toLocaleString(), money(p.mean, unit, { signed: true }), money(p.lower, unit, { signed: true }), money(p.upper, unit, { signed: true })]),
-      numericCols: [0, 1, 2, 3],
+      head: ['완료 세션', '세션당 평균 손익', '누적 손익', '95% CI 하한', '95% CI 상한', theory],
+      rows: points.map((p, i) => [num(p.sessions), money(estimates[i]!.mean, unit, { signed: true }),
+        money(p.mean, unit, { signed: true }), money(p.lower, unit, { signed: true }), money(p.upper, unit, { signed: true }),
+        exactMean === null ? '—' : money(p.sessions * exactMean, unit, { signed: true })]),
+      numericCols: [0, 1, 2, 3, 4, 5],
     },
   };
 }
@@ -645,7 +718,7 @@ export function radarRaw(e: CompareEntry): number[] {
  * entry is ranked or recommended.
  */
 export function riskRadar(entries: CompareEntry[], unit: UnitLabel): Built {
-  const shown = entries.slice(0, 5);
+  const shown = entries;
   const raw = shown.map(radarRaw);
   const max = RADAR_AXES.map((_, j) => Math.max(0, ...raw.map((r) => r[j]!)));
   const norm = raw.map((r) => r.map((v, j) => (max[j]! > 0 ? v / max[j]! : 0)));
@@ -657,9 +730,9 @@ export function riskRadar(entries: CompareEntry[], unit: UnitLabel): Built {
         ...tooltipBase,
         trigger: 'item',
         formatter: (p: { dataIndex: number; seriesIndex: number; name: string }) => {
-          const i = shown.findIndex((e) => e.label === p.name);
-          if (i < 0) return '';
-          return `<b>${p.name}</b><br/>${RADAR_AXES.map((a, j) => `${a.name}: ${fmt(raw[i]![j]!, j)} (정규화 ${norm[i]![j]!.toFixed(2)})`).join('<br/>')}`;
+          const i = p.dataIndex;
+          if (!shown[i]) return '';
+          return `<b>${htmlText(p.name)}</b><br/>${RADAR_AXES.map((a, j) => `${a.name}: ${fmt(raw[i]![j]!, j)} (정규화 ${norm[i]![j]!.toFixed(2)})`).join('<br/>')}`;
         },
       },
       radar: {
