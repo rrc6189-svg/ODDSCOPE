@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds 배포 설정 (정적 자산 전용 Worker, 서버 코드 없음).
+// 앱은 HashRouter를 쓰므로 SPA 폴백이 필요 없다.
+{
+  "name": "oddscope",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    // 대시보드 빌드 명령이 비어 있어도 배포 전에 웹 앱을 빌드한다.
+    "command": "pnpm --filter @oddscope/web build"
+  },
+  "assets": {
+    "directory": "./packages/web/dist"
+  }
+}
