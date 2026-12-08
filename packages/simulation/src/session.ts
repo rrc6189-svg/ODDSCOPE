@@ -13,6 +13,9 @@ export function runSession(c: CompiledSession, rng: UniformSource, recorder?: Ro
   const cfg = c.config;
   const strategy = c.createStrategy();
   const dist = c.distribution;
+  const sample = cfg.model.sequenceModel === 'finite-shoe'
+    ? cfg.model.createOutcomeSampler!(rng)
+    : () => dist.sampleIndex(rng);
   const expectedCache = new Map<number, number>();
 
   const ctx: StrategyContext = {
@@ -62,7 +65,7 @@ export function runSession(c: CompiledSession, rng: UniformSource, recorder?: Ro
     const stake = res.stake;
 
     // ---- play the round ------------------------------------------------------------------------
-    const oi = dist.sampleIndex(rng);
+    const oi = sample();
     const mainProfit = settleMain(c, stake, oi);
     const profit = addMoney(mainProfit, c.sideProfit[oi]!);
     let em = expectedCache.get(stake);

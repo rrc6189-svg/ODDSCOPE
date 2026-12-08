@@ -8,3 +8,5 @@ export * from './cards';
 export * from './models';
 export * from './catalog';
 export * from './registry';
+export * from './shoe';
+export * from './sideBetAnalysis';

@@ -38,6 +38,7 @@ export const REPLAY_MAX_ROUNDS = 100_000;
 
 export function replaySession(cfg: SessionConfig | CompiledSession, seed: number, sessionIndex: number): SessionReplay {
   const c = 'createStrategy' in cfg ? cfg : compileSession(cfg);
+  if (c.config.model.sequenceModel === 'finite-shoe') throw new Error('유한 슈는 여러 무작위 슈의 집계로만 제공합니다.');
   if (!(Number.isInteger(sessionIndex) && sessionIndex >= 0)) throw new Error('sessionIndex must be a non-negative integer');
   const outcomes = c.config.model.outcomes;
   const init = c.config.initialBankroll;

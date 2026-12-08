@@ -1,4 +1,4 @@
-import type { Rational } from '@oddscope/core';
+import type { Rational, UniformSource } from '@oddscope/core';
 import type { DataConfidence, LocalizedText, RoundingMode, SourceRef } from '@oddscope/shared';
 
 /**
@@ -51,11 +51,10 @@ export interface RoundModel<O extends string = string> {
   name: LocalizedText;
   outcomes: readonly OutcomeDef<O>[];
   bets: readonly BetDef<O>[];
-  /**
-   * Statistical model of the sequence of rounds. PHASE 1 supports only independent, identically distributed
-   * rounds with fixed probabilities. State-dependent models (e.g. finite-shoe card removal) are a later extension.
-   */
-  sequenceModel: 'iid-fixed-probability';
+  /** The outcome table of a finite-shoe model describes the fresh, unburned shoe. */
+  sequenceModel: 'iid-fixed-probability' | 'finite-shoe';
+  /** Starts a private sequence for one simulated session. Returns outcome indices in this model. */
+  createOutcomeSampler?: (rng: UniformSource) => () => number;
   assumptions: readonly LocalizedText[];
   sources: readonly SourceRef[];
   confidence: DataConfidence;

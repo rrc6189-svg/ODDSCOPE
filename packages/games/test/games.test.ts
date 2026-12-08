@@ -29,6 +29,7 @@ const he = (m: RoundModel, bet: string) => analyzeBet(m, bet).houseEdge;
 const exactEv = (m: RoundModel, bet: string) => analyzeBet(m, bet).evExact!;
 
 describe('all model presets', () => {
+  const phase4 = new Set(['baccarat-player-banker-pair', 'baccarat-super-six', 'dragontiger-evolution']);
   for (const preset of MODEL_PRESETS) {
     it(`${preset.key}: valid, exact probabilities sum to 1, default bet exists, negative EV for every bet`, () => {
       const m = buildModel(preset.spec);
@@ -41,7 +42,7 @@ describe('all model presets', () => {
         expect(analyzeBet(m, b.id).ev, `${preset.key}/${b.id}`).toBeLessThan(0);
       }
       expect(m.sources.length).toBeGreaterThan(0);
-      expect(m.verifiedOn).toBe('2026-11-24');
+      expect(m.verifiedOn).toBe(phase4.has(preset.key) ? '2026-12-09' : '2026-11-24');
       expect(m.paytable).toBeDefined();
     });
   }

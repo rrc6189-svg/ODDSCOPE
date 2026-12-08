@@ -15,7 +15,7 @@ import {
   type ProportionEstimate,
   type TailRisk,
 } from '@oddscope/core';
-import { ENGINE_VERSION, REASON_INDEX, RISK_TERMINATION_REASONS, TERMINATION_REASONS, type DataConfidence, type TerminationReason } from '@oddscope/shared';
+import { ENGINE_VERSION, REASON_INDEX, RISK_TERMINATION_REASONS, TERMINATION_REASONS, calcConfidence, type CalcConfidenceResult, type DataConfidence, type TerminationReason } from '@oddscope/shared';
 import type { AccumulatorSnapshot } from './accumulator';
 import type { CompiledSession } from './compile';
 
@@ -32,6 +32,8 @@ export interface Quantiles {
 }
 
 export interface InvariantCheck {
+  /** Whether the fixed-probability residual identity applies. */
+  applicable?: boolean;
   /** Mean of (profit − Σ E[round profit | stake]); should be 0. */
   meanResidual: number;
   se: number;
@@ -57,6 +59,7 @@ export interface SimulationSummary {
     engineVersion: string;
     modelId: string;
     modelConfidence: DataConfidence;
+    calcConfidence?: CalcConfidenceResult;
     betId: string;
     strategyId: string;
     seed: number;
@@ -232,6 +235,8 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
   const lsP95 = s.perSession ? quantileSorted(sortedCopy(s.perSession.longestLosingStreak), 0.95) : NaN;
 
   const warnings = [...c.warnings];
+  const finiteShoe = c.config.model.sequenceModel === 'finite-shoe';
+  if (finiteShoe) warnings.push('유한 슈의 이론 손익 기준은 새 슈 확률을 실제 베팅액에 적용한 비교값입니다. 독립 시행의 잔차 검증은 적용되지 않습니다.');
   if (s.cancelled) warnings.push(`Cancelled after ${n} of ${s.requested} sessions; estimates use the completed sessions only.`);
   if (!s.perSession) warnings.push('Quantiles are approximate (reservoir sample) because the run exceeded the memory limit.');
   for (const r of TERMINATION_REASONS) {
@@ -251,6 +256,10 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
       engineVersion: ENGINE_VERSION,
       modelId: c.config.model.id,
       modelConfidence: c.config.model.confidence,
+      ...(finiteShoe ? { calcConfidence: calcConfidence({
+        method: 'monte-carlo', data: c.config.model.confidence,
+        registryStatus: c.config.model.paytable?.status === 'conflicting-sources' ? 'SOURCE_CONFLICT' : undefined,
+      }) } : {}),
       betId: c.config.betId,
       strategyId: c.config.strategy.id,
       seed: s.seed,
@@ -306,11 +315,12 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
     longestLosingStreak: { ...meanInterval(lossStreak, confidence), p95: lsP95, max: lossStreak.max },
     longestWinningStreak: { ...meanInterval(winStreak, confidence), max: winStreak.max },
     invariant: {
+      ...(finiteShoe ? { applicable: false } : {}),
       meanResidual: residual.mean,
       se: residual.se,
       z,
       tolerance: INVARIANT_Z_TOLERANCE,
-      pass: Math.abs(z) <= INVARIANT_Z_TOLERANCE,
+      pass: !finiteShoe && Math.abs(z) <= INVARIANT_Z_TOLERANCE,
     },
     noPlay: { profit: 0, finalBankroll: s.initialBankroll },
     bands: computeBands(s),

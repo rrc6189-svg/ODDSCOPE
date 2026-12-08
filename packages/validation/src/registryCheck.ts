@@ -23,14 +23,23 @@ const CLAIMS: { recordId: string; presetKey: string; betId: string; claimedPerce
   { recordId: 'roulette-european', presetKey: 'roulette-european', betId: 'straight-17', claimedPercent: 97.3, claim: '하우스 엣지 2.7%', source: 'onca-roulette' },
   { recordId: 'roulette-american', presetKey: 'roulette-american', betId: 'red', claimedPercent: 94.74, claim: '하우스 엣지 5.26%', source: 'onca-roulette' },
   { recordId: 'bac-bo', presetKey: 'bacbo-evolution', betId: 'player', claimedPercent: 98.87, claim: '최대 98.87%', source: 'onca-bacbo' },
-  { recordId: 'dragon-tiger', presetKey: 'dragontiger-pragmatic', betId: 'dragon', claimedPercent: 96.27, claim: '드래곤·타이거 96.27%', source: 'onca-dragon-tiger' },
-  { recordId: 'dragon-tiger', presetKey: 'dragontiger-pragmatic', betId: 'tie', claimedPercent: 89.64, claim: '타이 89.64%', source: 'onca-dragon-tiger' },
-  { recordId: 'dragon-tiger', presetKey: 'dragontiger-pragmatic', betId: 'suited-tie', claimedPercent: 86.02, claim: '수티드 타이 86.02%', source: 'onca-dragon-tiger' },
+  { recordId: 'dragon-tiger', presetKey: 'dragontiger-evolution', betId: 'dragon', claimedPercent: 96.27, claim: '드래곤·타이거 96.27%', source: 'onca-dragon-tiger' },
+  { recordId: 'dragon-tiger', presetKey: 'dragontiger-evolution', betId: 'tie', claimedPercent: 89.64, claim: '타이 89.64%', source: 'onca-dragon-tiger' },
+  { recordId: 'dragon-tiger', presetKey: 'dragontiger-evolution', betId: 'suited-tie', claimedPercent: 86.02, claim: '수티드 타이 86.02%', source: 'onca-dragon-tiger' },
+  { recordId: 'baccarat-standard', presetKey: 'baccarat-player-banker-pair', betId: 'player-pair', claimedPercent: 89.6386, claim: '8덱 페어 하우스 엣지 10.3614%', source: 'woo-baccarat-pair' },
+  { recordId: 'baccarat-standard', presetKey: 'baccarat-player-banker-pair', betId: 'banker-pair', claimedPercent: 89.6386, claim: '8덱 페어 하우스 엣지 10.3614%', source: 'woo-baccarat-pair' },
   { recordId: 'baccarat-no-commission', presetKey: 'baccarat-no-commission', betId: 'banker', claimedPercent: 98.94, claim: '98.94% (베팅 미기재)', source: 'onca-no-commission' },
   { recordId: 'baccarat-no-commission', presetKey: 'baccarat-no-commission', betId: 'player', claimedPercent: 98.94, claim: '98.94% (베팅 미기재)', source: 'onca-no-commission' },
   { recordId: 'baccarat-standard', presetKey: 'baccarat-standard', betId: 'banker', claimedPercent: 98.94, claim: '일반 바카라 98.94% (라이트닝 페이지의 비교값)', source: 'onca-lightning-baccarat' },
   { recordId: 'baccarat-standard', presetKey: 'baccarat-standard', betId: 'player', claimedPercent: 98.76, claim: '일반 바카라 98.76% (라이트닝 페이지의 비교값)', source: 'onca-lightning-baccarat' },
 ];
+
+export const PHASE4_SIDE_REFERENCES = [
+  { presetKey: 'baccarat-player-banker-pair', main: 'banker', side: 'player-pair', numerator: 6_448n, denominator: 86_320n, payout: 11 },
+  { presetKey: 'baccarat-player-banker-pair', main: 'banker', side: 'banker-pair', numerator: 6_448n, denominator: 86_320n, payout: 11 },
+  { presetKey: 'baccarat-super-six', main: 'banker', side: 'super-six', numerator: 269_232_304_455_680n, denominator: 4_998_398_275_503_360n, payout: 15 },
+  { presetKey: 'dragontiger-evolution', main: 'dragon', side: 'suited-tie', numerator: 7n, denominator: 415n, payout: 50 },
+] as const;
 
 export function registryRtpChecks(tolerancePoints = 0.006): RtpCheck[] {
   return CLAIMS.map((c) => {

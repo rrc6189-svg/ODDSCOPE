@@ -9,7 +9,7 @@
  * figures from here: implemented games are computed from their rules (see models.ts), and games whose outcome
  * distribution is not published get NO distribution — only the published RTP claims are listed.
  */
-import type { LocalizedText, RegistryStatus } from '@oddscope/shared';
+import type { CalcConfidence, LocalizedText, RegistryStatus } from '@oddscope/shared';
 
 /** Verification status of a record (overall). See REGISTRY_STATUS_RULES for the exact definitions. */
 export type { RegistryStatus } from '@oddscope/shared';
@@ -63,6 +63,8 @@ export const REGISTRY_SOURCES: readonly RegistrySource[] = [
   { id: 'evo-speed-baccarat', kind: 'official', title: 'Evolution — Speed Baccarat', url: `${EVO}/live-baccarat/speed-baccarat/`, accessed: A },
   { id: 'evo-super-speed-baccarat', kind: 'official', title: 'Evolution — Super Speed Baccarat', url: `${EVO}/live-baccarat/super-speed-baccarat/`, accessed: A },
   { id: 'evo-no-commission', kind: 'official', title: 'Evolution — No Commission Baccarat', url: `${EVO}/live-baccarat/no-commission-baccarat/`, accessed: A },
+  { id: 'ezugi-baccarat-factsheet', kind: 'official', title: 'Ezugi — Baccarat factsheet', url: 'https://clientarea.evolution.com/ezugi/wp-content/nfs-uploads/uploads/cdn/7e17b3807dfa456c123144f9bdca9a60/ez_baccarat_factsheet_eng_2024_08.pdf#page=8', accessed: '2026-12-09' },
+  { id: 'evo-dt-rules', kind: 'official', title: 'Evolution Services — Dragon Tiger game rules', url: 'https://lottostar.co.za/terms-and-conditions/evolution-services.pdf#page=23', accessed: '2026-12-09' },
   { id: 'evo-lightning-baccarat', kind: 'official', title: 'Evolution — Lightning Baccarat', url: `${EVO}/live-baccarat/lightning-baccarat/`, accessed: A },
   { id: 'evo-xxxtreme-baccarat', kind: 'official', title: 'Evolution — XXXtreme Lightning Baccarat', url: `${EVO}/live-baccarat/xxxtreme-lightning-baccarat/`, accessed: A },
   { id: 'evo-peek-baccarat', kind: 'official', title: 'Evolution — Peek Baccarat', url: `${EVO}/live-baccarat/peek-baccarat/`, accessed: A },
@@ -122,6 +124,7 @@ export const REGISTRY_SOURCES: readonly RegistrySource[] = [
   { id: 'onca-cash-or-crash', kind: 'secondary', title: '온카플러스 — 캐시 오어 크래시', url: `${ONCA}/%EA%B2%8C%EC%9E%84-%EC%87%BC/%EC%BA%90%EC%8B%9C-%EC%98%A4%EC%96%B4-%ED%81%AC%EB%9E%98%EC%8B%9C/`, accessed: A },
   // ---- math references ----
   { id: 'woo-baccarat', kind: 'math-reference', title: 'Wizard of Odds — Baccarat', url: `${WOO}/baccarat/`, accessed: A, note: '긴 페이지 일부는 요약으로 확인' },
+  { id: 'woo-baccarat-pair', kind: 'math-reference', title: 'Wizard of Odds — Baccarat, Pair Bets (8 decks)', url: `${WOO}/baccarat/basics/`, accessed: '2026-12-09' },
   { id: 'woo-roulette', kind: 'math-reference', title: 'Wizard of Odds — Roulette', url: `${WOO}/roulette/`, accessed: A, note: '긴 페이지 일부는 요약으로 확인' },
   { id: 'woo-bac-bo', kind: 'math-reference', title: 'Wizard of Odds — Bac Bo', url: `${WOO}/bac-bo/`, accessed: A },
   { id: 'woo-dragon-tiger', kind: 'math-reference', title: 'Wizard of Odds — Dragon Tiger', url: `${WOO}/dragon-tiger/`, accessed: A },
@@ -198,6 +201,7 @@ export interface GameRuleRecord {
   /** Commissions and extra fees. */
   fees: string | null;
   sideBets: string | null;
+  unavailableSideBets?: readonly { id: string; confidence: Extract<CalcConfidence, 'UNAVAILABLE'>; reason: string }[];
   randomMultipliers: string | null;
   rtp: RtpClaim[];
   assumptions: string[];
@@ -220,12 +224,18 @@ const BASE = {
 } as const;
 
 const NO_DIST = '무작위 배수(또는 보너스)의 확률분포가 공개되지 않아 분산·꼬리 위험·세션 분포를 계산하지 않습니다. 공개 RTP는 평균만 결정합니다.';
+const LIGHTNING_UNAVAILABLE = [{
+  id: 'lightning-multipliers',
+  confidence: 'UNAVAILABLE',
+  reason: '결과별 배수 확률과 전체 결합 배당표 부족.',
+}] as const;
 
 export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   // =============================================================== Baccarat family
   {
     ...BASE,
     id: 'baccarat-standard',
+    verifiedOn: '2026-12-09',
     family: 'baccarat',
     officialName: 'Live Baccarat',
     nameKo: '바카라 (표준)',
@@ -238,18 +248,27 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     payouts: '플레이어 1:1, 뱅커 1:1에서 승리액의 5% 커미션(0.95:1), 타이 8:1 (WoO). 공식 허브: 페어 11:1',
     fees: '뱅커 승리 시 5% 커미션 (노커미션 공식 페이지의 "no 5% commission" 문구로 간접 확인)',
     sideBets: '공식 허브: Player/Banker Pair 11:1, Player Bonus, Banker Bonus, Either Pair, Perfect Pairs(최대 200:1)',
+    unavailableSideBets: [
+      { id: 'perfect-pairs', confidence: 'UNAVAILABLE', reason: 'Evolution 허브의 최대 200:1만 확인됨. 결과별 전체 배당 및 적용 규칙 부족.' },
+      { id: 'dragon-bonus', confidence: 'UNAVAILABLE', reason: '해당 모델에 적용되는 전체 공식 배당표 부족.' },
+      { id: 'player-bonus', confidence: 'UNAVAILABLE', reason: 'Evolution 허브에서 명칭만 확인됨. 해당 모델의 전체 배당표 부족.' },
+      { id: 'banker-bonus', confidence: 'UNAVAILABLE', reason: 'Evolution 허브에서 명칭만 확인됨. 해당 모델의 전체 배당표 부족.' },
+    ],
     randomMultipliers: null,
-    rtp: [{ text: '바카라 98.7% (변형 미기재, "게임 수수료 반영 후")', percent: 98.7, source: 'onca-index' }],
+    rtp: [
+      { text: '바카라 98.7% (변형 미기재, "게임 수수료 반영 후")', percent: 98.7, source: 'onca-index' },
+      { text: '8덱 페어 하우스 엣지 10.3614%', percent: 89.6386, source: 'woo-baccarat-pair', appliesTo: 'Player Pair / Banker Pair' },
+    ],
     assumptions: ['8덱, 무한 슈가 아닌 각 라운드 독립(신선한 슈) 가정', '커미션은 내림 정산(ODDSCOPE 기본)'],
     officialSources: ['evo-baccarat-hub', 'evo-no-commission'],
-    secondarySources: ['onca-baccarat', 'onca-peek', 'woo-baccarat'],
+    secondarySources: ['onca-baccarat', 'onca-peek', 'woo-baccarat', 'woo-baccarat-pair'],
     conflicts: [
       { topic: '하우스 엣지 표기', detail: '온카플러스 바카라 룰 페이지는 플레이어 1.06%·뱅커 1.24%로, 훔쳐보기 페이지·WoO는 플레이어 1.24%·뱅커 1.06%로 표기(앞의 것이 뒤바뀐 표기로 보임). 엔진 계산은 뱅커 1.06%·플레이어 1.24%', sources: ['onca-peek', 'woo-baccarat'], affectsModel: false },
     ],
     implementation: 'implemented',
-    presets: ['baccarat-standard'],
+    presets: ['baccarat-standard', 'baccarat-player-banker-pair'],
     status: 'PARTIALLY_VERIFIED',
-    mathNote: '카드 조합 정확 열거. 뱅커 1.0579%, 플레이어 1.2351%, 타이 14.36%가 WoO 8덱 값과 일치. Evolution 공식 페이지에는 덱 수·배당 표가 없음.',
+    mathNote: '카드 조합 정확 열거. 메인과 각 11:1 페어의 8덱 결과가 WoO 기준과 일치. Evolution 허브에서 페어 배당을 확인했으며 덱 수는 모델 가정.',
   },
   {
     ...BASE,
@@ -280,6 +299,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'baccarat-no-commission',
+    verifiedOn: '2026-12-09',
     family: 'baccarat',
     officialName: 'No Commission Baccarat',
     nameKo: '노 커미션 바카라',
@@ -291,24 +311,26 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     probabilityModel: 'card-combinatorial',
     payouts: '뱅커 1:1, 단 뱅커가 6으로 이기면 0.5:1 (공식). 플레이어 1:1, 타이 8:1',
     fees: '없음 (공식: "no 5% commission")',
-    sideBets: 'Super 6: 뱅커가 6으로 이기면 15:1 (공식) — 미구현',
+    sideBets: 'Evolution Super 6: 뱅커가 최종 6으로 이기면 15:1 (공식, 단일 배당)',
     randomMultipliers: null,
     rtp: [{ text: '98.94%', percent: 98.94, source: 'onca-no-commission' }],
     assumptions: ['8덱 (공식 페이지에 덱 수 미기재)'],
-    officialSources: ['evo-no-commission'],
+    officialSources: ['evo-no-commission', 'ezugi-baccarat-factsheet'],
     secondarySources: ['onca-no-commission'],
     conflicts: [
       { topic: 'RTP 98.94%', detail: '노 커미션 페이지의 RTP 98.94%는 엔진의 노 커미션 뱅커(98.54%)·플레이어(98.76%) 어느 것과도 다르고 표준 뱅커 RTP와 같음', sources: ['onca-no-commission'], affectsModel: false },
       { topic: '뱅커 6 배당 표기', detail: '온카플러스 본문은 "1 : 05", "50,000원", "50% 반환" 등 서로 다른 표현. 공식 페이지는 0.5:1로 명확 → 공식 값 사용', sources: ['onca-no-commission', 'evo-no-commission'], affectsModel: false },
+      { topic: 'Super 6 제공사별 배당', detail: 'Evolution No Commission 15:1과 별도 상품인 Ezugi Super 6 17:1은 적용 범위가 다릅니다. 프리셋은 Evolution No Commission으로 한정됩니다.', sources: ['evo-no-commission', 'ezugi-baccarat-factsheet'], affectsModel: false },
     ],
     implementation: 'implemented',
-    presets: ['baccarat-no-commission'],
+    presets: ['baccarat-no-commission', 'baccarat-super-six'],
     status: 'PARTIALLY_VERIFIED',
     mathNote: '정확 열거로 뱅커 하우스 엣지 1.46% (공개값 일치). 배당 규칙은 공식 페이지로 확인, 덱 수는 미확인. 엔진 RTP: 뱅커 98.54%, 플레이어 98.76% — 보조 출처의 98.94%는 표준 바카라 뱅커 RTP(1−1.06%)와 같은 값이며 노 커미션의 어떤 베팅과도 일치하지 않습니다.',
   },
   {
     ...BASE,
     id: 'baccarat-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'baccarat',
     officialName: 'Lightning Baccarat',
     nameKo: '라이트닝 바카라',
@@ -336,6 +358,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'baccarat-xxxtreme-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'baccarat',
     officialName: 'XXXtreme Lightning Baccarat',
     nameKo: 'XXXtreme 라이트닝 바카라',
@@ -555,6 +578,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'roulette-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'roulette',
     officialName: 'Lightning Roulette',
     nameKo: '라이트닝 룰렛',
@@ -587,6 +611,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'roulette-xxxtreme-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'roulette',
     officialName: 'XXXtreme Lightning Roulette',
     nameKo: '익스트림(XXXtreme) 라이트닝 룰렛',
@@ -761,6 +786,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'blackjack-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'blackjack',
     officialName: 'Lightning Blackjack',
     nameKo: '라이트닝 블랙잭',
@@ -854,6 +880,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'bac-bo-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'dice-table',
     officialName: 'Lightning Bac Bo',
     nameKo: '라이트닝 박보',
@@ -912,6 +939,7 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
   {
     ...BASE,
     id: 'dragon-tiger',
+    verifiedOn: '2026-12-09',
     family: 'card-table',
     officialName: 'Dragon Tiger',
     nameKo: '드래곤 타이거',
@@ -921,23 +949,24 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     procedure: '드래곤·타이거에 카드 한 장씩, 높은 쪽 승리.',
     resultMechanism: '카드 1장씩 비교(A 낮음, K 높음).',
     probabilityModel: 'card-combinatorial',
-    payouts: '타이 11:1, 수티드 타이 50:1 (공식). 드래곤·타이거 1:1, 타이 시 절반 반환 (온카플러스)',
+    payouts: '타이 11:1, 수티드 타이 50:1, 드래곤·타이거 1:1 및 타이 시 절반 반환 (Evolution 공식 페이지 및 규칙서)',
     fees: null,
     sideBets: '수티드 타이',
     randomMultipliers: null,
     rtp: [{ text: '드래곤·타이거 96.27%, 타이 89.64%, 수티드 타이 86.02%', percent: null, source: 'onca-dragon-tiger' }],
     assumptions: ['8덱 (공식 미기재, WoO Pragmatic 규칙과 같은 배당 구조)'],
-    officialSources: ['evo-dragon-tiger', 'evo-super-speed-dt'],
+    officialSources: ['evo-dragon-tiger', 'evo-super-speed-dt', 'evo-dt-rules'],
     secondarySources: ['onca-dragon-tiger', 'woo-dragon-tiger'],
     conflicts: [],
-    implementation: 'model-shared',
-    presets: ['dragontiger-pragmatic'],
+    implementation: 'implemented',
+    presets: ['dragontiger-evolution', 'dragontiger-pragmatic'],
     status: 'PARTIALLY_VERIFIED',
     mathNote: 'Evolution 배당(타이 11:1, 수티드 타이 50:1)은 기존 Pragmatic 프리셋과 같습니다. 8덱 가정에서 드래곤·타이거 3.73%(=96.27%), 타이 10.36%(=89.64%), 수티드 타이 13.98%(=86.02%)로 보조 출처 RTP와 모두 일치. 덱 수는 공식 미기재.',
   },
   {
     ...BASE,
     id: 'dragon-tiger-lightning',
+    unavailableSideBets: LIGHTNING_UNAVAILABLE,
     family: 'card-table',
     officialName: 'Lightning Dragon Tiger',
     nameKo: '라이트닝 드래곤 타이거',

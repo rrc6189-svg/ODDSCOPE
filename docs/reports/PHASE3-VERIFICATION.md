@@ -1,6 +1,6 @@
 # ODDSCOPE PHASE 3 — 수학·엔진 검증 보고서 (자동 생성)
 
-- 생성 시각: 2026-12-08T18:16:02.819Z
+- 생성 시각: 2026-12-08T19:09:55.425Z
 - 엔진 버전: 0.1.0 · Node v26.13.1 · win32
 - 생성 방법: `pnpm verify` (PHASE 1·2 보고서와 함께 재생성). 아래 수치는 모두 이 명령 실행 시 계산한 값입니다.
 
@@ -20,6 +20,8 @@
 | dragon-tiger | dragon | 드래곤·타이거 96.27% | 96.27% | 96.2651% | 일치 | onca-dragon-tiger |
 | dragon-tiger | tie | 타이 89.64% | 89.64% | 89.6386% | 일치 | onca-dragon-tiger |
 | dragon-tiger | suited-tie | 수티드 타이 86.02% | 86.02% | 86.0241% | 일치 | onca-dragon-tiger |
+| baccarat-standard | player-pair | 8덱 페어 하우스 엣지 10.3614% | 89.64% | 89.6386% | 일치 | woo-baccarat-pair |
+| baccarat-standard | banker-pair | 8덱 페어 하우스 엣지 10.3614% | 89.64% | 89.6386% | 일치 | woo-baccarat-pair |
 | baccarat-no-commission | banker | 98.94% (베팅 미기재) | 98.94% | 98.5419% | 불일치(레지스트리에 기록) | onca-no-commission |
 | baccarat-no-commission | player | 98.94% (베팅 미기재) | 98.94% | 98.7649% | 불일치(레지스트리에 기록) | onca-no-commission |
 | baccarat-standard | banker | 일반 바카라 98.94% (라이트닝 페이지의 비교값) | 98.94% | 98.9421% | 일치 | onca-lightning-baccarat |
@@ -98,5 +100,5 @@
 
 ## 요약
 
-- 검사 53건 중 실패 0건 · 소요 8.1초
+- 검사 55건 중 실패 0건 · 소요 6.7초
 

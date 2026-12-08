@@ -20,17 +20,21 @@
 import { Rational } from '@oddscope/core';
 import type { LocalizedText } from '@oddscope/shared';
 import { LOSS, PUSH, pays } from './payout';
+import { baccaratValue, cardRank, compositionSize } from './shoe';
 import type { BetDef, OutcomeDef, RoundModel } from './types';
 
-export interface BaccaratCounts {
-  decks: number;
-  /** N(N−1)…(N−5) with N = 52·decks. */
+export interface BaccaratCompositionCounts {
+  /** N(N−1)…(N−5), with N the input card count. */
   total: bigint;
   bankerWins: bigint;
   /** Banker wins with a final total of 6 (subset of bankerWins). */
   bankerWinsWithSix: bigint;
   playerWins: bigint;
   ties: bigint;
+}
+
+export interface BaccaratCounts extends BaccaratCompositionCounts {
+  decks: number;
 }
 
 export function bankerDrawsAfterPlayerThird(bankerTotal: number, playerThird: number): boolean {
@@ -63,23 +67,30 @@ export function baccaratCounts(decks = 8): BaccaratCounts {
 
   const c = new Array<number>(10).fill(4 * decks);
   c[0] = 16 * decks;
-  const N = 52 * decks;
+  const result = { decks, ...baccaratCountsFromValues(c) };
+  cache.set(decks, result);
+  return result;
+}
+
+/** Internal exact enumeration over baccarat values 0..9, independent of shoe order. */
+export function baccaratCountsFromValues(counts: readonly number[]): BaccaratCompositionCounts {
+  const N = compositionSize(counts, 10, 6);
+  const c = [...counts];
   const fill4 = (N - 4) * (N - 5); // unused positions for a 4-card hand
   const fill5 = N - 5; // unused position for a 5-card hand
 
-  let banker = 0n;
-  let banker6 = 0n;
-  let player = 0n;
-  let tie = 0n;
+  // Even the full ordered total for 416 cards is below Number.MAX_SAFE_INTEGER.
+  let banker = 0;
+  let banker6 = 0;
+  let player = 0;
+  let tie = 0;
 
   const record = (p: number, b: number, w: number): void => {
-    if (!Number.isSafeInteger(w)) throw new Error('baccaratCounts: leaf weight exceeded safe integer range');
-    const bw = BigInt(w);
     if (b > p) {
-      banker += bw;
-      if (b === 6) banker6 += bw;
-    } else if (p > b) player += bw;
-    else tie += bw;
+      banker += w;
+      if (b === 6) banker6 += w;
+    } else if (p > b) player += w;
+    else tie += w;
   };
 
   for (let p1 = 0; p1 < 10; p1++) {
@@ -141,23 +152,45 @@ export function baccaratCounts(decks = 8): BaccaratCounts {
 
   let total = 1n;
   for (let i = 0; i < 6; i++) total *= BigInt(N - i);
-  const result: BaccaratCounts = {
-    decks,
+  const result: BaccaratCompositionCounts = {
     total,
-    bankerWins: banker,
-    bankerWinsWithSix: banker6,
-    playerWins: player,
-    ties: tie,
+    bankerWins: BigInt(banker),
+    bankerWinsWithSix: BigInt(banker6),
+    playerWins: BigInt(player),
+    ties: BigInt(tie),
   };
-  if (banker + player + tie !== total) {
+  if (BigInt(banker + player + tie) !== total) {
     throw new Error('baccaratCounts: outcome counts do not sum to the total number of orderings');
   }
-  cache.set(decks, result);
   return result;
 }
 
 /** Round outcomes. Banker wins are split by whether the Banker's final total is 6 (needed for no-commission). */
 export type BaccaratOutcome = 'BANKER' | 'BANKER_SIX' | 'PLAYER' | 'TIE';
+export const BACCARAT_OUTCOMES = ['BANKER', 'BANKER_SIX', 'PLAYER', 'TIE'] as const;
+
+export function baccaratOutcome(player: number, banker: number): BaccaratOutcome {
+  return banker > player ? (banker === 6 ? 'BANKER_SIX' : 'BANKER') : player > banker ? 'PLAYER' : 'TIE';
+}
+
+export function dealBaccarat(draw: () => number): { outcome: BaccaratOutcome; playerPair: boolean; bankerPair: boolean } {
+  const p1 = cardRank(draw());
+  const b1 = cardRank(draw());
+  const p2 = cardRank(draw());
+  const b2 = cardRank(draw());
+  let player = (baccaratValue(p1) + baccaratValue(p2)) % 10;
+  let banker = (baccaratValue(b1) + baccaratValue(b2)) % 10;
+  if (player < 8 && banker < 8) {
+    if (player <= 5) {
+      const third = baccaratValue(cardRank(draw()));
+      player = (player + third) % 10;
+      if (bankerDrawsAfterPlayerThird(banker, third)) banker = (banker + baccaratValue(cardRank(draw()))) % 10;
+    } else if (banker <= 5) {
+      banker = (banker + baccaratValue(cardRank(draw()))) % 10;
+    }
+  }
+  return { outcome: baccaratOutcome(player, banker), playerPair: p1 === p2, bankerPair: b1 === b2 };
+}
 
 export type BaccaratVariant = 'standard' | 'no-commission';
 
@@ -166,6 +199,8 @@ export interface BaccaratOptions {
   /** Tie payout "x to 1" (8 is by far the most common; 9 exists). */
   tiePays?: number;
   variant?: BaccaratVariant;
+  /** Expose the verified Evolution No Commission side bet in the outcome model. */
+  superSix?: boolean;
 }
 
 const SOURCES = [
@@ -185,8 +220,8 @@ const SOURCES = [
 
 const ASSUMPTIONS: LocalizedText[] = [
   {
-    ko: '각 라운드는 새로 섞은 슈에서 딜링한 것과 같은 고정 확률을 가진 독립 시행으로 모델링합니다. 실제 슈에서 카드가 빠져나가며 생기는 미세한 확률 변화(카드 제거 효과)는 반영하지 않으며, 향후 확장 대상입니다.',
-    en: 'Each round is modelled as an independent trial with the fixed probabilities of a freshly shuffled shoe. The small probability shifts caused by card removal within a real shoe are not modelled (future extension).',
+    ko: '각 라운드는 새로 섞은 슈에서 딜링한 것과 같은 고정 확률을 가진 독립 시행으로 모델링합니다.',
+    en: 'Each round is modelled as an independent trial with the fixed probabilities of a freshly shuffled shoe.',
   },
   {
     ko: '타이가 나오면 뱅커·플레이어 베팅은 push(원금 반환)입니다.',
@@ -198,7 +233,7 @@ const ASSUMPTIONS: LocalizedText[] = [
   },
 ];
 
-function exactProbabilities(counts: BaccaratCounts): Record<BaccaratOutcome, Rational> {
+export function baccaratProbabilities(counts: BaccaratCompositionCounts): Record<BaccaratOutcome, Rational> {
   return {
     BANKER: new Rational(counts.bankerWins - counts.bankerWinsWithSix, counts.total),
     BANKER_SIX: new Rational(counts.bankerWinsWithSix, counts.total),
@@ -213,7 +248,8 @@ export function createBaccaratModel(options: BaccaratOptions = {}): RoundModel<B
   const variant = options.variant ?? 'standard';
   if (!Number.isInteger(tiePays) || tiePays < 1) throw new RangeError('tiePays must be a positive integer');
   const counts = baccaratCounts(decks);
-  const exact = exactProbabilities(counts);
+  const exact = baccaratProbabilities(counts);
+  if (options.superSix && variant !== 'no-commission') throw new RangeError('Super 6 requires no-commission Baccarat');
 
   const outcomes: OutcomeDef<BaccaratOutcome>[] = [
     { id: 'BANKER', label: { ko: '뱅커 승 (6 제외)', en: 'Banker wins (not on 6)' }, probability: exact.BANKER.toNumber(), exact: exact.BANKER },
@@ -221,7 +257,6 @@ export function createBaccaratModel(options: BaccaratOptions = {}): RoundModel<B
     { id: 'PLAYER', label: { ko: '플레이어 승', en: 'Player wins' }, probability: exact.PLAYER.toNumber(), exact: exact.PLAYER },
     { id: 'TIE', label: { ko: '타이', en: 'Tie' }, probability: exact.TIE.toNumber(), exact: exact.TIE },
   ];
-
   const bankerBet: BetDef<BaccaratOutcome> =
     variant === 'standard'
       ? {
@@ -262,8 +297,18 @@ export function createBaccaratModel(options: BaccaratOptions = {}): RoundModel<B
     },
   ];
 
+  if (options.superSix) {
+    bets.push({
+      id: 'super-six',
+      name: { ko: '슈퍼 6 (15:1)', en: 'Super 6 (15 to 1)' },
+      group: 'side',
+      payouts: { BANKER: LOSS, BANKER_SIX: pays(15), PLAYER: LOSS, TIE: LOSS },
+      rounding: 'floor',
+    });
+  }
+
   return {
-    id: `baccarat-${decks}d-${variant}-tie${tiePays}`,
+    id: `baccarat-${decks}d-${variant}-tie${tiePays}${options.superSix ? '-super-six' : ''}`,
     gameId: 'baccarat',
     variant,
     name: {
@@ -274,7 +319,11 @@ export function createBaccaratModel(options: BaccaratOptions = {}): RoundModel<B
     bets,
     sequenceModel: 'iid-fixed-probability',
     assumptions: ASSUMPTIONS,
-    sources: SOURCES,
+    sources: options.superSix ? [...SOURCES, {
+      title: 'Evolution — No Commission Baccarat',
+      url: 'https://games.evolution.com/live-casino/live-baccarat/no-commission-baccarat/',
+      accessed: '2026-12-09',
+    }] : SOURCES,
     confidence: 'exact-computed',
     rules: [
       { ko: '플레이어와 뱅커에 두 장씩 나누고, 정해진 규칙(타블로)에 따라 세 번째 카드를 받습니다. 합의 일의 자리가 9에 가까운 쪽이 이깁니다.', en: 'Player and Banker get two cards each and draw a third by a fixed tableau; the total closest to 9 (mod 10) wins.' },
@@ -284,9 +333,9 @@ export function createBaccaratModel(options: BaccaratOptions = {}): RoundModel<B
         : []),
     ],
     limitations: [
-      { ko: '카드 제거 효과(슈 진행에 따른 확률 변화)와 사이드 베팅은 이 모델에 포함하지 않습니다(이더 페어는 별도 모델).', en: 'Card removal within a shoe and side bets are not part of this model (Either Pair is a separate model).' },
+      { ko: '확률표는 새 슈 기준입니다. 페어 베팅은 별도 모델에서 제공합니다.', en: 'The probability table describes a fresh shoe. Pair bets are available in separate models.' },
     ],
-    verifiedOn: '2026-11-24',
+    verifiedOn: options.superSix ? '2026-12-09' : '2026-11-24',
     paytable: { status: 'single-source', note: { ko: '조합 수가 출처의 정수 값과 정확히 일치합니다.', en: 'Combination counts match the source integers exactly.' } },
   };
 }

@@ -6,10 +6,11 @@
  * snapshots with `mergeSnapshots`. Because every session's random stream depends only on (seed, index),
  * the merged result equals a single-threaded run.
  */
+import { analyzeSideBet, buildModel, type ModelSpec, type SideBetAnalysisOptions } from '@oddscope/games';
 import type { AccumulatorSnapshot, CollectOptions } from './accumulator';
 import { compileSession } from './compile';
 import { materializeConfig, type SerializableSessionConfig } from './models';
-import { runBatchAsync } from './runner';
+import { runBatchAsync, type RunControl } from './runner';
 import { tryExactSession, type ExactAttempt } from './exact/dp';
 import { exactDistributionMetrics, type ExactDistributionMetrics } from './exact/distribution';
 import { PrefixAggregator } from './aggregator';
@@ -18,6 +19,7 @@ import type { CompiledSession } from './compile';
 import { replaySession } from './replay';
 import { sensitivityPoint } from './sensitivity';
 import { dilutionExperiment, lawOfLargeNumbers, longestRunExperiment, probLongestRunAtLeast, replacementExperiment, streakExperiment } from './learning';
+import { shoePositionExperiment, shoeVsIid } from './shoeAnalysis';
 
 /**
  * Pure computations that may take long enough to stall a UI thread (PHASE 3): replay, sensitivity point and the
@@ -35,10 +37,13 @@ export const COMPUTE_FUNCTIONS = {
   dilution: (a: Parameters<typeof dilutionExperiment>[0]) => dilutionExperiment(a),
   replacement: (a: Parameters<typeof replacementExperiment>[0]) => replacementExperiment(a),
   lln: (a: Parameters<typeof lawOfLargeNumbers>[0]) => lawOfLargeNumbers(a),
+  'shoe-position': shoePositionExperiment,
+  'shoe-vs-iid': shoeVsIid,
+  'side-bet': (a: { model: ModelSpec; options: SideBetAnalysisOptions }) => analyzeSideBet(buildModel(a.model), a.options),
 } as const;
 export type ComputeName = keyof typeof COMPUTE_FUNCTIONS;
 export type ComputeArgs<K extends ComputeName> = Parameters<(typeof COMPUTE_FUNCTIONS)[K]>[0];
-export type ComputeResult<K extends ComputeName> = ReturnType<(typeof COMPUTE_FUNCTIONS)[K]>;
+export type ComputeResult<K extends ComputeName> = Awaited<ReturnType<(typeof COMPUTE_FUNCTIONS)[K]>>;
 
 export type WorkerExactAttempt =
   | (Extract<ExactAttempt, { method: 'exact' }> & { metrics: ExactDistributionMetrics })
@@ -62,7 +67,7 @@ export type WorkerRequest =
   | { type: 'agg-chunk'; taskId: string; snapshot: AccumulatorSnapshot }
   | { type: 'agg-summarize'; taskId: string; final: boolean; /** The pool stopped early (marks a boundary-aligned partial run). */ cancelled?: boolean }
   | { type: 'agg-dispose'; taskId: string }
-  | { type: 'compute'; taskId: string; fn: ComputeName; args: unknown };
+  | { type: 'compute'; taskId: string; fn: ComputeName; args: unknown; progress?: boolean };
 
 export type WorkerResponse =
   | { type: 'progress'; taskId: string; done: number; total: number }
@@ -92,15 +97,22 @@ export function createWorkerHandler(post: (msg: WorkerResponse) => void): (msg: 
       return;
     }
     const { taskId } = msg;
+    const signal = { get aborted() { return cancelled.has(taskId); } };
     if (msg.type === 'compute') {
       try {
         const t0 = performance.now();
-        const f = COMPUTE_FUNCTIONS[msg.fn] as (a: unknown) => unknown;
+        const f = COMPUTE_FUNCTIONS[msg.fn] as (a: unknown, control: RunControl) => unknown;
         if (!f) throw new Error(`unknown compute function ${msg.fn}`);
-        const value = f(msg.args);
+        const value = await f(msg.args, {
+          signal,
+          onProgress: msg.progress ? (done, total) => post({ type: 'progress', taskId, done, total }) : undefined,
+        });
+        if (signal.aborted) throw new Error('cancelled');
         post({ type: 'compute-result', taskId, value, elapsedMs: performance.now() - t0 });
       } catch (e) {
         post({ type: 'error', taskId, message: (e as Error).message });
+      } finally {
+        cancelled.delete(taskId);
       }
       return;
     }
@@ -163,11 +175,6 @@ export function createWorkerHandler(post: (msg: WorkerResponse) => void): (msg: 
     }
     try {
       const compiled = compileSession(materializeConfig(msg.config));
-      const signal = {
-        get aborted() {
-          return cancelled.has(taskId);
-        },
-      };
       const snapshot = await runBatchAsync(
         compiled,
         {

@@ -167,7 +167,7 @@ export class SimulationAccumulator {
     private readonly requested: number,
     opts: Partial<CollectOptions> = {},
   ) {
-    this.opts = { ...DEFAULT_COLLECT, ...opts };
+    this.opts = { ...DEFAULT_COLLECT, ...opts, ...(c.config.model.sequenceModel === 'finite-shoe' ? { samplePaths: 0 } : {}) };
     const maxRounds = c.config.stop.maxRounds;
     this.cps = checkpointRounds(maxRounds, this.opts.checkpoints);
     this.bandRows = Math.max(0, Math.min(startIndex + requested, this.opts.bandSessions) - startIndex);

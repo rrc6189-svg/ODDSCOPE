@@ -53,6 +53,7 @@ export interface CompiledSession {
 
 export function validateSessionConfig(cfg: SessionConfig): string[] {
   const p: string[] = [];
+  if (cfg.model.sequenceModel === 'finite-shoe' && !cfg.model.createOutcomeSampler) p.push('finite-shoe requires an outcome sampler');
   if (cfg.model.confidence === 'rtp-only') p.push('공개 RTP만으로 세션을 시뮬레이션할 수 없습니다. 결과 확률과 배당 분포가 필요합니다.');
   const m = validateRoundModel(cfg.model);
   if (!m.ok) p.push(...m.problems.map((x) => `model: ${x}`));

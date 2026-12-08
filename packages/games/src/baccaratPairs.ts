@@ -12,12 +12,19 @@
  */
 import { Rational } from '@oddscope/core';
 import type { LocalizedText } from '@oddscope/shared';
-import { bankerDrawsAfterPlayerThird, baccaratCounts, type BaccaratVariant } from './baccarat';
+import { BACCARAT_OUTCOMES, bankerDrawsAfterPlayerThird, baccaratCounts, type BaccaratOutcome, type BaccaratVariant } from './baccarat';
 import { LOSS, PUSH, pays } from './payout';
+import { baccaratValue } from './shoe';
 import type { BetDef, OutcomeDef, Payout, RoundModel } from './types';
 
-type Main = 'BANKER' | 'BANKER_SIX' | 'PLAYER' | 'TIE';
-const MAINS: Main[] = ['BANKER', 'BANKER_SIX', 'PLAYER', 'TIE'];
+type Main = BaccaratOutcome;
+const MAINS = BACCARAT_OUTCOMES;
+const MAIN_LABEL: Record<Main, LocalizedText> = {
+  BANKER: { ko: '뱅커 승 (6 제외)', en: 'Banker (not on 6)' },
+  BANKER_SIX: { ko: '뱅커 6으로 승', en: 'Banker with 6' },
+  PLAYER: { ko: '플레이어 승', en: 'Player' },
+  TIE: { ko: '타이', en: 'Tie' },
+};
 
 export interface BaccaratPairCounts {
   decks: number;
@@ -27,12 +34,18 @@ export interface BaccaratPairCounts {
 }
 
 const cache = new Map<number, BaccaratPairCounts>();
+const flagsCache = new Map<number, Record<Main, bigint[]>>();
 
-const valueOfRank = (r: number) => (r < 9 ? r + 1 : 0) % 10;
+export const pairFlags = (player: boolean, banker: boolean): number => Number(player) + 2 * Number(banker);
 
 export function baccaratPairCounts(decks = 8): BaccaratPairCounts {
+  baccaratPairFlags(decks);
+  return cache.get(decks)!;
+}
+
+function baccaratPairFlags(decks: number): Record<Main, bigint[]> {
   if (!Number.isInteger(decks) || decks < 1 || decks > 8) throw new RangeError('decks must be an integer 1..8');
-  const hit = cache.get(decks);
+  const hit = flagsCache.get(decks);
   if (hit) return hit;
 
   const rank = new Array<number>(13).fill(4 * decks);
@@ -42,29 +55,19 @@ export function baccaratPairCounts(decks = 8): BaccaratPairCounts {
   const fill4 = (N - 4) * (N - 5);
   const fill5 = N - 5;
   const joint: Record<Main, [bigint, bigint]> = { BANKER: [0n, 0n], BANKER_SIX: [0n, 0n], PLAYER: [0n, 0n], TIE: [0n, 0n] };
-  // Accumulate per-leaf in numbers per (main, pair) bucket, flushing to bigint to stay exact.
-  const acc = new Float64Array(8);
-  const flush = () => {
-    MAINS.forEach((m, i) => {
-      joint[m][0] += BigInt(acc[2 * i]!);
-      joint[m][1] += BigInt(acc[2 * i + 1]!);
-    });
-    acc.fill(0);
-  };
+  // N falling 6 is below 2^53, so every bucket is an exactly represented integer.
+  const acc = new Float64Array(16);
   const record = (p: number, b: number, pair: number, w: number) => {
     const m = b > p ? (b === 6 ? 1 : 0) : p > b ? 2 : 3;
-    const k = 2 * m + pair;
-    // Keep each bucket below 2^53 before flushing.
-    if (acc[k]! + w > Number.MAX_SAFE_INTEGER) flush();
-    acc[k]! += w;
+    acc[4 * m + pair]! += w;
   };
   const take = (r: number) => {
     rank[r]!--;
-    val[valueOfRank(r)]!--;
+    val[baccaratValue(r)]!--;
   };
   const put = (r: number) => {
     rank[r]!++;
-    val[valueOfRank(r)]!++;
+    val[baccaratValue(r)]!++;
   };
 
   for (let p1 = 0; p1 < 13; p1++) {
@@ -82,9 +85,9 @@ export function baccaratPairCounts(decks = 8): BaccaratPairCounts {
           const w4 = w3 * rank[b2]!;
           if (w4 === 0) continue;
           take(b2);
-          const pair = p1 === p2 || b1 === b2 ? 1 : 0;
-          const P = (valueOfRank(p1) + valueOfRank(p2)) % 10;
-          const B = (valueOfRank(b1) + valueOfRank(b2)) % 10;
+          const pair = pairFlags(p1 === p2, b1 === b2);
+          const P = (baccaratValue(p1) + baccaratValue(p2)) % 10;
+          const B = (baccaratValue(b1) + baccaratValue(b2)) % 10;
           if (P >= 8 || B >= 8) record(P, B, pair, w4 * fill4);
           else if (P <= 5) {
             for (let v3 = 0; v3 < 10; v3++) {
@@ -114,7 +117,12 @@ export function baccaratPairCounts(decks = 8): BaccaratPairCounts {
     }
     put(p1);
   }
-  flush();
+  const flags = {} as Record<Main, bigint[]>;
+  for (const [i, m] of MAINS.entries()) {
+    const buckets = Array.from(acc.slice(4 * i, 4 * i + 4), BigInt);
+    flags[m] = buckets;
+    joint[m] = [buckets[0]!, buckets[1]! + buckets[2]! + buckets[3]!];
+  }
 
   let total = 1n;
   for (let i = 0; i < 6; i++) total *= BigInt(N - i);
@@ -129,7 +137,8 @@ export function baccaratPairCounts(decks = 8): BaccaratPairCounts {
   }
   const result: BaccaratPairCounts = { decks, total, joint };
   cache.set(decks, result);
-  return result;
+  flagsCache.set(decks, flags);
+  return flags;
 }
 
 export interface BaccaratPairOptions {
@@ -139,24 +148,72 @@ export interface BaccaratPairOptions {
   eitherPairPays?: number;
 }
 
+/** Evolution Player/Banker Pair share the same rank enumerator as Either Pair. */
+export function createBaccaratPlayerBankerPairModel(decks = 8): RoundModel {
+  const base = createBaccaratEitherPairModel({ decks });
+  const flags = baccaratPairFlags(decks);
+  const { total } = baccaratPairCounts(decks);
+  const outcomes = MAINS.flatMap((main) => flags[main].map((count, mask): OutcomeDef => {
+    const label = MAIN_LABEL[main];
+    const exact = new Rational(count, total);
+    return {
+      id: `${main}|${mask}`,
+      label: {
+        ko: `${label.ko} · 플레이어 페어 ${mask & 1 ? '있음' : '없음'} · 뱅커 페어 ${mask & 2 ? '있음' : '없음'}`,
+        en: `${label.en} · Player pair ${mask & 1 ? 'yes' : 'no'} · Banker pair ${mask & 2 ? 'yes' : 'no'}`,
+      },
+      probability: exact.toNumber(),
+      exact,
+    };
+  }));
+  const bets = base.bets.filter((bet) => bet.group === 'main').map((bet) => ({
+    ...bet,
+    payouts: Object.fromEntries(outcomes.map((o) => [o.id, bet.payouts[`${o.id.split('|')[0]}|NOPAIR`]!])),
+  }));
+  for (const [id, ko, en, bit] of [
+    ['player-pair', '플레이어 페어', 'Player Pair', 1],
+    ['banker-pair', '뱅커 페어', 'Banker Pair', 2],
+  ] as const) {
+    bets.push({
+      id,
+      name: { ko: `${ko} (11:1)`, en: `${en} (11 to 1)` },
+      group: 'side',
+      payouts: Object.fromEntries(outcomes.map((o) => [o.id, Number(o.id.split('|')[1]) & bit ? pays(11) : LOSS])),
+      rounding: 'floor',
+    });
+  }
+  return {
+    ...base,
+    id: `baccarat-${decks}d-player-banker-pair`,
+    variant: 'standard+player-banker-pair',
+    name: { ko: `바카라 ${decks}덱 · 플레이어/뱅커 페어`, en: `Baccarat ${decks}-deck · Player/Banker Pair` },
+    outcomes,
+    bets,
+    assumptions: [
+      base.assumptions[0]!,
+      { ko: '각 페어는 해당 핸드의 첫 두 장이 같은 랭크일 때 성립합니다. 덱 수는 모델 가정입니다.', en: 'Each pair requires matching ranks on that hand’s first two cards. Deck count is a model assumption.' },
+    ],
+    sources: [
+      { title: 'Evolution — Live Baccarat', url: 'https://games.evolution.com/live-casino/live-baccarat/', accessed: '2026-12-09' },
+      { title: 'Wizard of Odds — Baccarat, Pair Bets (8 Decks)', url: 'https://wizardofodds.com/games/baccarat/basics/', accessed: '2026-12-09' },
+    ],
+    verifiedOn: '2026-12-09',
+    provider: 'Evolution',
+  };
+}
+
 export function createBaccaratEitherPairModel(options: BaccaratPairOptions = {}): RoundModel {
   const decks = options.decks ?? 8;
   const variant = options.variant ?? 'standard';
   const epPays = options.eitherPairPays ?? 5;
   const counts = baccaratPairCounts(decks);
-  const mainLabel: Record<Main, LocalizedText> = {
-    BANKER: { ko: '뱅커 승 (6 제외)', en: 'Banker (not on 6)' },
-    BANKER_SIX: { ko: '뱅커 6으로 승', en: 'Banker with 6' },
-    PLAYER: { ko: '플레이어 승', en: 'Player' },
-    TIE: { ko: '타이', en: 'Tie' },
-  };
   const outcomes: OutcomeDef[] = [];
   for (const m of MAINS)
     for (const pair of [0, 1] as const) {
       const exact = new Rational(counts.joint[m][pair], counts.total);
       outcomes.push({
         id: `${m}|${pair ? 'PAIR' : 'NOPAIR'}`,
-        label: { ko: `${mainLabel[m].ko} · ${pair ? '페어 있음' : '페어 없음'}`, en: `${mainLabel[m].en} · ${pair ? 'pair' : 'no pair'}` },
+        label: { ko: `${MAIN_LABEL[m].ko} · ${pair ? '페어 있음' : '페어 없음'}`, en: `${MAIN_LABEL[m].en} · ${pair ? 'pair' : 'no pair'}` },
         probability: exact.toNumber(),
         exact,
       });

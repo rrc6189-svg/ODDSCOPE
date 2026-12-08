@@ -88,7 +88,10 @@ export interface ExactOptions {
   compress?: boolean;
 }
 
+const FINITE_SHOE_DP = '유한 슈: 상태 공간이 남은 카드 구성 전체라 정확 DP 불가';
+
 export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOptions = {}): ExactSessionResult {
+  if (('createStrategy' in cfg ? cfg.config : cfg).model.sequenceModel === 'finite-shoe') throw new Error(FINITE_SHOE_DP);
   const c = 'createStrategy' in cfg ? cfg : compileSession(cfg, opts.customStopRules);
   const conf = c.config;
   const maxStates = opts.maxStates ?? 250_000;
@@ -265,13 +268,16 @@ export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOp
 
 export type ExactAttempt =
   | { method: 'exact'; result: ExactSessionResult }
-  | { method: 'monte-carlo'; reason: 'state-limit' | 'time-limit'; message: string };
+  | { method: 'monte-carlo'; reason: 'state-limit' | 'time-limit' | 'finite-shoe'; message: string };
 
 /**
  * Try the exact DP within a state and time budget. When the state space is too large, report why so the
  * caller can fall back to Monte Carlo and label the results as estimates.
  */
 export function tryExactSession(cfg: SessionConfig | CompiledSession, opts: ExactOptions = {}): ExactAttempt {
+  if (('createStrategy' in cfg ? cfg.config : cfg).model.sequenceModel === 'finite-shoe') {
+    return { method: 'monte-carlo', reason: 'finite-shoe', message: FINITE_SHOE_DP };
+  }
   try {
     return { method: 'exact', result: exactSession(cfg, { maxStates: 100_000, maxMillis: 1_500, ...opts }) };
   } catch (e) {

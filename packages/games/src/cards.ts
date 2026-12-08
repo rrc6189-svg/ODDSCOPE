@@ -5,6 +5,7 @@
 import { Rational } from '@oddscope/core';
 import type { LocalizedText } from '@oddscope/shared';
 import { LOSS, pays } from './payout';
+import { cardRank, compositionSize, deckCopies } from './shoe';
 import type { BetDef, OutcomeDef, Payout, RoundModel } from './types';
 
 const RANK_LABEL = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -13,7 +14,7 @@ const RANK_LABEL = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q',
 // Dragon Tiger
 // =================================================================================================
 
-export type DragonTigerVariant = 'sa-gaming' | 'deltin' | 'pragmatic';
+export type DragonTigerVariant = 'sa-gaming' | 'deltin' | 'pragmatic' | 'evolution';
 
 interface DragonTigerRules {
   tiePays: number;
@@ -26,7 +27,40 @@ export const DRAGON_TIGER_RULES: Record<DragonTigerVariant, DragonTigerRules> = 
   'sa-gaming': { tiePays: 8, provider: 'SA Gaming', decks: 8 },
   deltin: { tiePays: 10, provider: 'Deltin (India)', decks: 8 },
   pragmatic: { tiePays: 11, suitedTiePays: 50, provider: 'Pragmatic Play', decks: 8 },
+  evolution: { tiePays: 11, suitedTiePays: 50, provider: 'Evolution', decks: 8 },
 };
+
+export function dragonTigerOutcome(dragon: number, tiger: number): string {
+  const d = cardRank(dragon) + 1;
+  const t = cardRank(tiger) + 1;
+  return d !== t ? `D${d}T${t}` : `TIE${d}${dragon === tiger ? 'S' : 'U'}`;
+}
+
+/** Internal exact ordered-pair counts. Four suit counts per rank preserve suited ties. */
+export function dragonTigerCountsFromCards(cards: readonly number[]) {
+  const n = compositionSize(cards, 52, 2);
+  const byRank = Array.from({ length: 13 }, (_, r) => {
+    const suits = cards.slice(r * 4, r * 4 + 4);
+    return {
+      count: suits.reduce((sum, k) => sum + k, 0),
+      suited: suits.reduce((sum, k) => sum + k * (k - 1), 0),
+    };
+  });
+  return { total: BigInt(n * (n - 1)), byRank };
+}
+
+export function dragonTigerProbabilities(cards: readonly number[]): ReadonlyMap<string, Rational> {
+  const { total, byRank } = dragonTigerCountsFromCards(cards);
+  const outcomes = new Map<string, Rational>();
+  for (const [d, dragon] of byRank.entries()) {
+    for (const [t, tiger] of byRank.entries()) {
+      if (d !== t) outcomes.set(`D${d + 1}T${t + 1}`, new Rational(dragon.count * tiger.count, total));
+    }
+    outcomes.set(`TIE${d + 1}S`, new Rational(dragon.suited, total));
+    outcomes.set(`TIE${d + 1}U`, new Rational(dragon.count * (dragon.count - 1) - dragon.suited, total));
+  }
+  return outcomes;
+}
 
 /**
  * Outcomes: `D{d}T{t}` for different ranks (1 = Ace … 13 = King), and `TIE{r}S` / `TIE{r}U` for a tie on rank r
@@ -34,19 +68,16 @@ export const DRAGON_TIGER_RULES: Record<DragonTigerVariant, DragonTigerRules> = 
  */
 export function createDragonTigerModel(variant: DragonTigerVariant = 'pragmatic'): RoundModel {
   const rules = DRAGON_TIGER_RULES[variant];
-  const perRank = 4 * rules.decks;
-  const perCard = rules.decks;
-  const N = 52 * rules.decks;
-  const den = N * (N - 1);
+  const probabilities = dragonTigerProbabilities(deckCopies(rules.decks));
   const outcomes: (OutcomeDef & { d: number; t: number; suited: boolean })[] = [];
   for (let d = 1; d <= 13; d++)
     for (let t = 1; t <= 13; t++) {
       if (d !== t) {
-        const exact = new Rational(perRank * perRank, den);
+        const exact = probabilities.get(`D${d}T${t}`)!;
         outcomes.push({ id: `D${d}T${t}`, label: { ko: `드래곤 ${RANK_LABEL[d - 1]} · 타이거 ${RANK_LABEL[t - 1]}`, en: `Dragon ${RANK_LABEL[d - 1]} · Tiger ${RANK_LABEL[t - 1]}` }, probability: exact.toNumber(), exact, d, t, suited: false });
       } else {
-        const suited = new Rational(4 * perCard * (perCard - 1), den);
-        const unsuited = new Rational(perRank * (perRank - 1) - 4 * perCard * (perCard - 1), den);
+        const suited = probabilities.get(`TIE${d}S`)!;
+        const unsuited = probabilities.get(`TIE${d}U`)!;
         const r = RANK_LABEL[d - 1];
         outcomes.push({ id: `TIE${d}S`, label: { ko: `타이 ${r} (같은 무늬)`, en: `Tie ${r} (suited)` }, probability: suited.toNumber(), exact: suited, d, t, suited: true });
         outcomes.push({ id: `TIE${d}U`, label: { ko: `타이 ${r} (다른 무늬)`, en: `Tie ${r} (unsuited)` }, probability: unsuited.toNumber(), exact: unsuited, d, t, suited: false });
@@ -70,6 +101,7 @@ export function createDragonTigerModel(variant: DragonTigerVariant = 'pragmatic'
     bet('dragon-small', { ko: '드래곤 스몰 (A–6)', en: 'Dragon Small (A–6)' }, 'side', (o) => (o.d <= 6 ? pays(1) : LOSS),
       { ko: '드래곤 카드가 A–6이면 1:1. 7은 패배.', en: 'Pays 1 to 1 if Dragon is A–6; a 7 loses.' }),
   ];
+  if (variant === 'evolution') bets.splice(3);
   if (rules.suitedTiePays) {
     const st = rules.suitedTiePays;
     bets.push(bet('suited-tie', { ko: `수티드 타이 (${st}:1)`, en: `Suited Tie (${st} to 1)` }, 'side', (o) => (o.suited ? pays(st) : LOSS),
@@ -87,8 +119,19 @@ export function createDragonTigerModel(variant: DragonTigerVariant = 'pragmatic'
     assumptions: [
       { ko: `${rules.decks}덱 슈에서 두 장을 뽑는 고정 확률(새 슈 기준)의 독립 시행으로 모델링합니다.`, en: `Two cards from a fresh ${rules.decks}-deck shoe; rounds independent.` },
       { ko: 'A가 가장 낮고 K가 가장 높습니다.', en: 'Ace is low, King is high.' },
+      ...(variant === 'evolution' ? [{ ko: 'Evolution 배당을 사용하며 8덱은 모델 가정입니다.', en: 'Evolution payouts are used with an assumed eight decks.' }] : []),
     ],
-    sources: [{
+    sources: [...(variant === 'evolution' ? [{
+      title: 'Evolution — Dragon Tiger',
+      url: 'https://games.evolution.com/live-casino/dragon-tiger/',
+      accessed: '2026-12-09',
+      note: 'Tie 11:1 and Suited Tie 50:1.',
+    }, {
+      title: 'Evolution Services — Game Rules',
+      url: 'https://lottostar.co.za/terms-and-conditions/evolution-services.pdf#page=23',
+      accessed: '2026-12-09',
+      note: 'Dragon/Tiger 1:1; half the stake is returned on ties.',
+    }] : []), {
       title: 'Wizard of Odds — Dragon Tiger',
       url: 'https://wizardofodds.com/games/dragon-tiger/',
       accessed: '2026-11-24',
@@ -101,7 +144,7 @@ export function createDragonTigerModel(variant: DragonTigerVariant = 'pragmatic'
     limitations: [
       { ko: '홀·짝 등 제공사마다 규칙이 다른 베팅은 포함하지 않습니다. 일부 제공사는 슈 후반부에 사이드 베팅을 제한합니다(예: 슈당 일정 회차 이후 금지). 카드 제거 효과는 반영하지 않습니다.', en: 'Provider-specific bets (odd/even) are excluded. Some providers restrict side bets late in the shoe. Card removal is not modelled.' },
     ],
-    verifiedOn: '2026-11-24',
+    verifiedOn: variant === 'evolution' ? '2026-12-09' : '2026-11-24',
     paytable: { status: 'single-source', note: { ko: `${rules.provider} 배당은 출처의 제공사별 표에 근거합니다.`, en: `${rules.provider} pay table as attributed by the source.` } },
     provider: rules.provider,
   };

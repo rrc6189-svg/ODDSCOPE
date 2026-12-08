@@ -95,7 +95,8 @@ export interface SessionResult {
   pushes: number;
   /**
    * Σ over rounds of E[profit of that round's wagers | stakes], including rounding effects.
-   * E[profit − expectedProfitSum] = 0 for every strategy (optional stopping), used as a verification invariant.
+   * For IID rounds, E[profit − expectedProfitSum] = 0 (optional stopping).
+   * For finite shoes this is a fresh-shoe reference at the actual stakes, without the IID identity.
    */
   expectedProfitSum: number;
 }
