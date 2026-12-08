@@ -11,7 +11,7 @@ import {
   type BetAnalysis,
   type Payout,
 } from '@oddscope/games';
-import { assertMoney, roundToChip, roundsForTime, type RoundingMode, type TerminationReason } from '@oddscope/shared';
+import { MAX_CONFIG_MONEY, MAX_SESSION_ROUNDS, addMoney, assertMoney, mulDiv, roundToChip, roundsForTime, type RoundingMode, type TerminationReason } from '@oddscope/shared';
 import { getStrategyDefinition, type BetFacts, type Strategy, type StrategyEnv } from '@oddscope/strategies';
 import { buildStopRules, type StopRule } from './stopRules';
 import type { SessionConfig } from './types';
@@ -47,11 +47,13 @@ export interface CompiledSession {
   rules: StopRule[];
   bet: BetAnalysis;
   env: StrategyEnv;
+  warnings: readonly string[];
   createStrategy(): Strategy;
 }
 
 export function validateSessionConfig(cfg: SessionConfig): string[] {
   const p: string[] = [];
+  if (cfg.model.confidence === 'rtp-only') p.push('공개 RTP만으로 세션을 시뮬레이션할 수 없습니다. 결과 확률과 배당 분포가 필요합니다.');
   const m = validateRoundModel(cfg.model);
   if (!m.ok) p.push(...m.problems.map((x) => `model: ${x}`));
   if (!cfg.model.bets.some((b) => b.id === cfg.betId)) p.push(`unknown bet "${cfg.betId}"`);
@@ -98,8 +100,12 @@ export function validateSessionConfig(cfg: SessionConfig): string[] {
       p.push(`time: ${(e as Error).message}`);
     }
   }
-  if (cfg.stop.maxLosingStreak !== null && !(cfg.stop.maxLosingStreak >= 1)) p.push('maxLosingStreak must be ≥ 1');
-  if (cfg.stop.maxWinningStreak !== null && !(cfg.stop.maxWinningStreak >= 1)) p.push('maxWinningStreak must be ≥ 1');
+  if (cfg.stop.maxLosingStreak !== null && !(Number.isSafeInteger(cfg.stop.maxLosingStreak) && cfg.stop.maxLosingStreak >= 1)) {
+    p.push('연패 제한은 양의 정수여야 합니다.');
+  }
+  if (cfg.stop.maxWinningStreak !== null && !(Number.isSafeInteger(cfg.stop.maxWinningStreak) && cfg.stop.maxWinningStreak >= 1)) {
+    p.push('연승 제한은 양의 정수여야 합니다.');
+  }
   for (const w of cfg.sideWagers) {
     if (!cfg.model.bets.some((b) => b.id === w.betId)) p.push(`unknown side bet "${w.betId}"`);
     if (!(Number.isSafeInteger(w.stake) && w.stake > 0)) p.push(`side bet "${w.betId}" stake must be a positive integer`);
@@ -118,13 +124,11 @@ export function validateSessionConfig(cfg: SessionConfig): string[] {
 }
 
 /**
- * Safe input ranges. Money is in integer minor units; values are bounded so that every sum and product in the
- * engine stays an exact safe integer, and sessions are bounded so that a run finishes in reasonable time.
+ * Input bounds. Settlement and running totals additionally check the safe-integer range at runtime.
  */
 export const SAFE_LIMITS = {
-  /** 10^12 minor units: Σ stakes over MAX_ROUNDS stays far below 2^53. */
-  maxMoney: 1e12,
-  maxRounds: 100_000,
+  maxMoney: MAX_CONFIG_MONEY,
+  maxRounds: MAX_SESSION_ROUNDS,
   /** Largest bankroll / base unit ratio. */
   maxBankrollUnits: 10_000_000,
 } as const;
@@ -167,9 +171,9 @@ export function compileSession(cfg: SessionConfig, customStopRules: readonly Sto
   let sideTotal = 0;
   for (const w of cfg.sideWagers) {
     const bet = findBet(model, w.betId);
-    sideTotal += w.stake;
+    sideTotal = addMoney(sideTotal, w.stake);
     model.outcomes.forEach((o, i) => {
-      sideProfit[i]! += settle(w.stake, bet.payouts[o.id]!, bet.rounding);
+      sideProfit[i] = addMoney(sideProfit[i]!, settle(w.stake, bet.payouts[o.id]!, bet.rounding));
     });
   }
   const probabilities = Float64Array.from(model.outcomes.map((o) => o.probability));
@@ -179,11 +183,17 @@ export function compileSession(cfg: SessionConfig, customStopRules: readonly Sto
   const floor = stopLossLevel !== null && cfg.stop.stopLossMode !== 'after-round' ? stopLossLevel : 0;
   const targetBankroll = cfg.stop.targetProfit !== null ? cfg.initialBankroll + cfg.stop.targetProfit : null;
   const bet = analyzeBet(model, cfg.betId);
-  const env: StrategyEnv = { baseUnit: cfg.baseUnit, bet: betFacts(bet) };
+  const timeRounds = cfg.stop.time ? roundsForTime(cfg.stop.time) : Infinity;
+  const env: StrategyEnv = {
+    baseUnit: cfg.baseUnit,
+    bet: betFacts(bet),
+    maxRounds: Math.min(cfg.stop.maxRounds, timeRounds),
+    minProfit: floor - cfg.initialBankroll,
+  };
   const def = getStrategyDefinition(cfg.strategy.id);
   const params = cfg.strategy.params;
   // Fail fast on invalid strategy parameters.
-  def.create(params, env);
+  const strategy = def.create(params, env);
   return {
     config: cfg,
     distribution,
@@ -200,6 +210,7 @@ export function compileSession(cfg: SessionConfig, customStopRules: readonly Sto
     rules: buildStopRules(cfg.stop, customStopRules),
     bet,
     env,
+    warnings: strategy.warnings ?? [],
     createStrategy: () => def.create(params, env),
   };
 }
@@ -224,9 +235,11 @@ export function resolveStake(c: CompiledSession, desired: number, available: num
     if (policies.tableMax === 'stop') return { reason: 'TABLE_LIMIT' };
     stake = table.maxBet;
   }
-  if (stake + c.sideTotal > available) {
+  const availableForMain = available - c.sideTotal;
+  if (stake > availableForMain) {
     if (policies.insufficientFunds === 'stop') return { reason: 'INSUFFICIENT_FUNDS' };
-    stake = roundToChip(available - c.sideTotal, table.chip, 'floor');
+    if (availableForMain < table.minBet) return { reason: 'INSUFFICIENT_FUNDS' };
+    stake = mulDiv(availableForMain, 1, table.chip) * table.chip;
     if (stake < table.minBet) return { reason: 'INSUFFICIENT_FUNDS' };
   }
   assertMoney(stake, 'stake');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   GameBetFields,
@@ -25,6 +25,7 @@ import {
   Button,
   Card,
   Disclosure,
+  InputDraftContext,
   Notice,
   PageHeader,
   ProgressBar,
@@ -32,8 +33,9 @@ import {
   Tabs,
 } from '../components/ui';
 import { ms } from '../lib/format';
+import { configCalculationSource, resultConfidence } from '../lib/confidence';
 import { detectDevice } from '../sim/device';
-import { useLab, validateInputs } from '../state/lab';
+import { inspectInputs, useLab } from '../state/lab';
 import { useRun } from '../state/run';
 import { useSettings } from '../state/settings';
 
@@ -115,16 +117,18 @@ function ExpertForm() {
   );
 }
 
-export function RunControls() {
+export function RunControls({ draftErrors = [] }: { draftErrors?: string[] }) {
   const inputs = useLab((s) => s.inputs);
   const update = useLab((s) => s.update);
   const settings = useSettings();
   const run = useRun();
-  const problems = useMemo(() => validateInputs(inputs), [inputs]);
+  const validation = useMemo(() => inspectInputs(inputs), [inputs]);
+  const problems = [...new Set([...draftErrors, ...validation.problems])];
   const device = useMemo(detectDevice, []);
   const workers = settings.workers > 0 ? settings.workers : device.workers;
   const tooMany = inputs.sessions > device.maxSessions;
   const start = () => {
+    if (problems.length || tooMany) return;
     const seed = settings.seedPolicy === 'random' ? Math.floor(Math.random() * 0xffffffff) : inputs.seed;
     if (seed !== inputs.seed) update({ seed });
     run.start(inputs, { workers, seed });
@@ -139,6 +143,13 @@ export function RunControls() {
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}
+          </ul>
+        </Notice>
+      )}
+      {validation.warnings.length > 0 && (
+        <Notice tone="caution" title="전략 설정 경고">
+          <ul className="list-disc pl-4">
+            {validation.warnings.map((warning) => <li key={warning}>{warning}</li>)}
           </ul>
         </Notice>
       )}
@@ -189,22 +200,23 @@ export function RunControls() {
 export function ExactStatus() {
   const run = useRun();
   if (run.exactStatus === 'idle' && !run.exact) return null;
+  const source = run.config ? configCalculationSource(run.config.model, run.presetKey) : { data: 'exact-computed' as const };
   return (
     <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted" data-testid="exact-status">
       {run.exact ? (
         <>
-          <Basis exact /> 정확 계산(동적 계획법) 완료 — 상태 {run.exact.maxLiveStates.toLocaleString()}개,{' '}
-          {ms(run.exact.elapsedMs)}. 기대손익·종료 확률은 정확값을 표시합니다.
+          <Basis confidence={resultConfidence(source, 'exact')} /> 정확 계산(동적 계획법) 완료 — 상태 {run.exact.maxLiveStates.toLocaleString()}개,{' '}
+          {ms(run.exact.elapsedMs)}.
         </>
       ) : run.exactStatus === 'running' ? (
         '정확 계산 시도 중…'
       ) : run.exactFallback ? (
         <>
-          <Basis exact={false} /> 상태 공간이 커서 정확 계산 대신 몬테카를로 추정값을 표시합니다(
+          <Basis confidence={resultConfidence(source, 'monte-carlo')} /> 상태 공간이 커서 정확 계산 대신 몬테카를로 추정값을 표시합니다(
           {run.exactFallback === 'state-limit' ? '상태 수 한도 초과' : '시간 한도 초과'}).
         </>
       ) : (
-        '정확 계산을 사용할 수 없습니다.'
+        <><Basis confidence={resultConfidence(source, 'unavailable')} /> 정확 계산을 사용할 수 없습니다.</>
       )}
     </p>
   );
@@ -293,6 +305,16 @@ export function SimulationLab() {
   const summary = useRun((s) => s.summary);
   const status = useRun((s) => s.status);
   const [pane, setPane] = useState<Pane>('inputs');
+  const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
+  const reportDraft = useCallback((id: string, error: string | null) => {
+    setDraftErrors((previous) => {
+      if (error) return previous[id] === error ? previous : { ...previous, [id]: error };
+      if (!(id in previous)) return previous;
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }, []);
   // On small screens, jump to the results pane as soon as a run starts.
   useEffect(() => {
     if (status === 'running') setPane('results');
@@ -317,12 +339,14 @@ export function SimulationLab() {
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
         <div className={`space-y-4 ${pane === 'inputs' ? '' : 'max-lg:hidden'}`}>
+          <InputDraftContext.Provider value={reportDraft}>
           <Card title="입력" id="inputs">
             {mode === 'beginner' ? <BeginnerSteps /> : <ExpertForm />}
           </Card>
           <Card title="실행" id="run">
-            <RunControls />
+            <RunControls draftErrors={Object.values(draftErrors)} />
           </Card>
+          </InputDraftContext.Provider>
         </div>
         <div className={`min-w-0 ${pane === 'results' ? '' : 'max-lg:hidden'}`}>
           <div className="lg:hidden">

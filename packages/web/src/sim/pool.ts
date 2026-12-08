@@ -16,7 +16,7 @@ import {
   type ComputeName,
   type ComputeResult,
   type CollectOptions,
-  type ExactAttempt,
+  type WorkerExactAttempt,
   type SerializableSessionConfig,
   type SimulationSummary,
   type WorkerRequest,
@@ -323,11 +323,11 @@ export function runPoolSummarized(
 }
 
 /** Run the exact DP in a worker (never on the main thread). */
-export function runExact(config: SerializableSessionConfig, maxStates = 150_000, maxMillis = 6_000): { promise: Promise<ExactAttempt>; cancel(): void } {
+export function runExact(config: SerializableSessionConfig, maxStates = 150_000, maxMillis = 6_000): { promise: Promise<WorkerExactAttempt>; cancel(): void } {
   const w = spawn();
   const taskId = newTask();
   let done = false;
-  const promise = new Promise<ExactAttempt>((resolve, reject) => {
+  const promise = new Promise<WorkerExactAttempt>((resolve, reject) => {
     w.onmessage = (e: MessageEvent<WorkerResponse>) => {
       const msg = e.data;
       if (msg.taskId !== taskId) return;

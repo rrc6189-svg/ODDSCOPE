@@ -1,4 +1,4 @@
-import { ORIGINAL_30, RULE_GUIDE, STRATEGY_GUIDE, type StrategyGuide } from '@oddscope/content';
+import { ORIGINAL_30, RULE_GUIDE, STRATEGY_GUIDE, TERMINATION_RISK_METRICS, terminationProbability, type StrategyGuide } from '@oddscope/content';
 import { analyzeBet, buildModel } from '@oddscope/games';
 import { compileSession, materializeConfig } from '@oddscope/simulation';
 import { STRATEGY_DEFINITIONS, getStrategyDefinition, strategyGraph } from '@oddscope/strategies';
@@ -24,6 +24,7 @@ import {
   Tabs,
 } from '../components/ui';
 import { money } from '../lib/format';
+import { configCalculationSource, resultConfidence } from '../lib/confidence';
 import { detectDevice } from '../sim/device';
 import { runExact, runPoolSummarized } from '../sim/pool';
 import { toConfig, translateProblem, useLab } from '../state/lab';
@@ -117,6 +118,7 @@ interface CompareState {
   total: number;
   entries: CompareEntry[];
   skipped: string[];
+  source?: ReturnType<typeof configCalculationSource>;
 }
 
 const DEFAULT_COMPARE = ['flat', 'martingale', 'dalembert', 'fibonacci', 'paroli', 'no-play'];
@@ -155,7 +157,8 @@ function Comparison() {
     const workers = settings.workers > 0 ? settings.workers : device.workers;
     const entries: CompareEntry[] = [];
     const skipped: string[] = [];
-    setSt({ running: true, index: 0, done: 0, total: selected.length, entries, skipped });
+    const source = configCalculationSource(toConfig(inputs).model, inputs.presetKey);
+    setSt({ running: true, index: 0, done: 0, total: selected.length, entries, skipped, source });
     for (let k = 0; k < selected.length && !cancelled.current; k++) {
       const id = selected[k]!;
       const label = getStrategyDefinition(id).name.ko;
@@ -199,6 +202,7 @@ function Comparison() {
         const s = res.summary;
         const attempt = await ex.promise.catch(() => null);
         const exact = attempt && attempt.method === 'exact' ? attempt.result : null;
+        const reasons = exact ? { ...exact, reasonProbabilities: exact.reasonProbabilities as Record<string, number> } : null;
         entries.push({
           label,
           mean: exact ? exact.expectedProfit : s.profit.mean,
@@ -206,9 +210,9 @@ function Comparison() {
           upper: exact ? exact.expectedProfit : s.profit.upper,
           exact: !!exact,
           pTarget: exact ? (exact.reasonProbabilities.TARGET_REACHED ?? 0) : s.probabilities.targetReached.p,
-          pStop: exact
-            ? (exact.reasonProbabilities.STOP_LOSS ?? 0) + (exact.reasonProbabilities.BANKRUPT ?? 0)
-            : s.probabilities.stopLossOrBankrupt.p,
+          pStop: terminationProbability(s, reasons, TERMINATION_RISK_METRICS.lossLimit.reasons).p,
+          pRuin: terminationProbability(s, reasons, TERMINATION_RISK_METRICS.fundsExhausted.reasons).p,
+          confidence: resultConfidence(source, exact ? 'exact' : 'monte-carlo').level,
           cvar: s.profit.tail.cvar,
           wagered: exact ? exact.expectedWagered : s.wagered.mean,
           sd: s.profit.sd,
@@ -324,7 +328,7 @@ function Comparison() {
             title="위험 프로필 레이더 (상대 비교)"
             option={radar.option}
             table={radar.table}
-            exact={false}
+            confidence={st.source && resultConfidence(st.source, 'monte-carlo')}
             height={340}
             note={
               <>
@@ -337,10 +341,10 @@ function Comparison() {
             }
           />
         )}
-        {st.entries.length > 0 && (
+        {st.entries.length > 0 && st.source && (
           <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-            <Basis exact /> 정확 계산 {st.entries.filter((e) => e.exact).length}개 · <Basis exact={false} />{' '}
-            추정 {st.entries.filter((e) => !e.exact).length}개 (CVaR는 항상 시뮬레이션 추정)
+            <Basis confidence={resultConfidence(st.source, 'exact')} /> DP {st.entries.filter((e) => e.exact).length}개 ·{' '}
+            <Basis confidence={resultConfidence(st.source, 'monte-carlo')} /> 몬테카를로 {st.entries.filter((e) => !e.exact).length}개
           </p>
         )}
         {st.skipped.length > 0 && (

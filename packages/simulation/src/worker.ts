@@ -11,6 +11,7 @@ import { compileSession } from './compile';
 import { materializeConfig, type SerializableSessionConfig } from './models';
 import { runBatchAsync } from './runner';
 import { tryExactSession, type ExactAttempt } from './exact/dp';
+import { exactDistributionMetrics, type ExactDistributionMetrics } from './exact/distribution';
 import { PrefixAggregator } from './aggregator';
 import { summarize, type SimulationSummary } from './summary';
 import type { CompiledSession } from './compile';
@@ -39,6 +40,10 @@ export type ComputeName = keyof typeof COMPUTE_FUNCTIONS;
 export type ComputeArgs<K extends ComputeName> = Parameters<(typeof COMPUTE_FUNCTIONS)[K]>[0];
 export type ComputeResult<K extends ComputeName> = ReturnType<(typeof COMPUTE_FUNCTIONS)[K]>;
 
+export type WorkerExactAttempt =
+  | (Extract<ExactAttempt, { method: 'exact' }> & { metrics: ExactDistributionMetrics })
+  | Extract<ExactAttempt, { method: 'monte-carlo' }>;
+
 export type WorkerRequest =
   | {
       type: 'run';
@@ -62,7 +67,7 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { type: 'progress'; taskId: string; done: number; total: number }
   | { type: 'result'; taskId: string; snapshot: AccumulatorSnapshot }
-  | { type: 'exact-result'; taskId: string; attempt: ExactAttempt }
+  | { type: 'exact-result'; taskId: string; attempt: WorkerExactAttempt }
   | {
       type: 'agg-summary';
       taskId: string;
@@ -145,7 +150,12 @@ export function createWorkerHandler(post: (msg: WorkerResponse) => void): (msg: 
           ...(msg.maxStates !== undefined ? { maxStates: msg.maxStates } : {}),
           ...(msg.maxMillis !== undefined ? { maxMillis: msg.maxMillis } : {}),
         });
-        post({ type: 'exact-result', taskId, attempt });
+        post({
+          type: 'exact-result', taskId,
+          attempt: attempt.method === 'exact'
+            ? { ...attempt, metrics: exactDistributionMetrics(attempt.result.finalDistribution, msg.config.initialBankroll) }
+            : attempt,
+        });
       } catch (e) {
         post({ type: 'error', taskId, message: (e as Error).message });
       }

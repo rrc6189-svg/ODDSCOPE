@@ -8,6 +8,7 @@
 export type Money = number;
 
 export const MAX_SAFE_MONEY = Number.MAX_SAFE_INTEGER;
+export const MAX_CONFIG_MONEY = 1e12;
 
 /**
  * Rounding applied when a payout produces a fractional amount (e.g. 5% commission on an odd stake).

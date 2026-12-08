@@ -92,6 +92,13 @@ test('short session is solved exactly: exact labels in simulation and risk labs'
   await expect(page.getByTestId('exact-status')).toContainText('정확 계산(동적 계획법) 완료', { timeout: 30_000 });
   await expect(page.getByTestId('stat-ev')).toContainText('정확값');
   await expect(page.getByTestId('stat-target')).toContainText('정확값');
+  const median = page.getByTestId('stat-median');
+  await expect(median).toContainText('최종 손익 중앙값');
+  await expect(median).toContainText(/\d원/);
+  for (const id of ['stat-median', 'stat-neg', 'stat-p01', 'stat-p05', 'stat-cvar']) {
+    await expect(page.getByTestId(id).locator('[data-confidence]')).toHaveAttribute('data-confidence', 'EXACT');
+  }
+  await expect(page.getByTestId('metric-table').getByRole('row', { name: /최종 손익 중앙값/ })).toContainText('정확값');
   await page.screenshot({ path: `${SHOTS}/flow-02b-exact-results.png`, fullPage: true });
   await page.goto('/#/risk');
   await expect(page.getByTestId('risk-stats').getByText('정확값').first()).toBeVisible();
@@ -124,6 +131,12 @@ test('input validation blocks invalid runs with a clear message', async ({ page 
   await expect(page.getByTestId('run-button')).toBeDisabled();
   await page.getByTestId('unit-input').fill('10000');
   await expect(page.getByTestId('input-errors')).toHaveCount(0);
+  await page.getByTestId('unit-input').fill('');
+  await page.getByTestId('unit-input').blur();
+  await expect(page.getByTestId('input-errors')).toContainText('숫자 형식');
+  await expect(page.getByTestId('run-button')).toBeDisabled();
+  await page.getByTestId('unit-input').fill('10000');
+  await expect(page.getByTestId('run-button')).toBeEnabled();
 });
 
 test('expert strategy parameters: labelled fields, composite phases JSON editor', async ({ page }) => {
@@ -139,10 +152,13 @@ test('expert strategy parameters: labelled fields, composite phases JSON editor'
   await expect(page.getByTestId('run-button')).toBeEnabled();
   await phases.fill('[{ "strategy": ');
   await phases.blur();
-  await expect(page.getByText('JSON 형식이 올바르지 않습니다.')).toBeVisible();
+  await expect(phases).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('input-errors')).toContainText('JSON 형식이 올바르지 않습니다.');
+  await expect(page.getByTestId('run-button')).toBeDisabled();
   await page.getByTestId('strategy-select').selectOption('martingale');
   await expect(page.getByLabel('승리 시 규칙 (JSON)')).toBeVisible();
   await expect(page.getByLabel('패배 시 규칙 (JSON)')).toBeVisible();
+  await expect(page.getByTestId('run-button')).toBeEnabled();
 });
 
 test('inputs persist across reload and mode switches; results persist across mode switch', async ({ page }) => {
@@ -199,6 +215,7 @@ test('game lab: every variant renders its distribution; conflicting-source warni
   }
   await page.getByTestId('game-preset').selectOption('bacbo-evolution');
   await expect(page.getByText('배당표 출처 불일치')).toBeVisible();
+  await expect(page.locator('#chart-payout [data-confidence]')).toHaveAttribute('data-confidence', 'UNVERIFIED');
   await page.getByTestId('game-preset').selectOption('roulette-european');
   await expect(page.getByTestId('house-edge')).toHaveText('2.703%');
   await page.screenshot({ path: `${SHOTS}/flow-07-game-lab-roulette.png`, fullPage: true });

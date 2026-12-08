@@ -4,6 +4,7 @@
  * The caller varies one input; this module never searches for a "best" input.
  */
 import { estimateProportion } from '@oddscope/core';
+import { RISK_TERMINATION_REASONS } from '@oddscope/shared';
 import { compileSession } from './compile';
 import { exactDistributionMetrics } from './exact/distribution';
 import { tryExactSession } from './exact/dp';
@@ -18,21 +19,25 @@ export interface SensitivityPoint {
   expectedProfit: number;
   expectedProfitLower: number;
   expectedProfitUpper: number;
-  /** P(stop-loss ∪ bankrupt ∪ insufficient funds). */
+  /** P(bankrupt ∪ insufficient funds). */
   pRuin: number;
   pRuinLower: number;
   pRuinUpper: number;
+  pStop: number;
+  pStopLower: number;
+  pStopUpper: number;
   pTarget: number;
   pTargetLower: number;
   pTargetUpper: number;
   q05: number;
+  reservoir: boolean;
   cvar05: number;
   sd: number;
   expectedWagered: number;
   elapsedMs: number;
 }
 
-const RUIN = ['STOP_LOSS', 'BANKRUPT', 'INSUFFICIENT_FUNDS'] as const;
+const { fundsExhausted, lossLimit } = RISK_TERMINATION_REASONS;
 
 export function sensitivityPoint(cfg: SessionConfig, opts: { maxStates?: number; maxMillis?: number; sessions?: number; seed?: number } = {}): SensitivityPoint {
   const t0 = performance.now();
@@ -41,7 +46,8 @@ export function sensitivityPoint(cfg: SessionConfig, opts: { maxStates?: number;
   if (a.method === 'exact') {
     const r = a.result;
     const m = exactDistributionMetrics(r.finalDistribution, cfg.initialBankroll);
-    const pr = RUIN.reduce((s, k) => s + (r.reasonProbabilities[k] ?? 0), 0);
+    const pr = fundsExhausted.reduce((s, k) => s + (r.reasonProbabilities[k] ?? 0), 0);
+    const ps = lossLimit.reduce((s, k) => s + (r.reasonProbabilities[k] ?? 0), 0);
     const pt = r.reasonProbabilities.TARGET_REACHED ?? 0;
     return {
       method: 'exact',
@@ -53,10 +59,14 @@ export function sensitivityPoint(cfg: SessionConfig, opts: { maxStates?: number;
       pRuin: pr,
       pRuinLower: pr,
       pRuinUpper: pr,
+      pStop: ps,
+      pStopLower: ps,
+      pStopUpper: ps,
       pTarget: pt,
       pTargetLower: pt,
       pTargetUpper: pt,
       q05: m.q05,
+      reservoir: false,
       cvar05: m.cvar05,
       sd: m.sd,
       expectedWagered: r.expectedWagered,
@@ -65,8 +75,9 @@ export function sensitivityPoint(cfg: SessionConfig, opts: { maxStates?: number;
   }
   const n = opts.sessions ?? 4_000;
   const s = simulate({ config: cfg, sessions: n, seed: opts.seed ?? 1, collect: { samplePaths: 0, bandSessions: 0 } });
-  const ruinK = RUIN.reduce((acc, k) => acc + s.reasons[k].k, 0);
+  const ruinK = fundsExhausted.reduce((acc, k) => acc + s.reasons[k].k, 0);
   const ruin = estimateProportion(ruinK, n);
+  const stop = estimateProportion(lossLimit.reduce((acc, k) => acc + s.reasons[k].k, 0), n);
   const tg = s.reasons.TARGET_REACHED;
   return {
     method: 'monte-carlo',
@@ -78,10 +89,14 @@ export function sensitivityPoint(cfg: SessionConfig, opts: { maxStates?: number;
     pRuin: ruin.p,
     pRuinLower: ruin.lower,
     pRuinUpper: ruin.upper,
+    pStop: stop.p,
+    pStopLower: stop.lower,
+    pStopUpper: stop.upper,
     pTarget: tg.p,
     pTargetLower: tg.lower,
     pTargetUpper: tg.upper,
     q05: s.profit.quantiles.p05,
+    reservoir: s.meta.quantileMethod === 'reservoir',
     cvar05: s.profit.tail.cvar,
     sd: s.profit.sd,
     expectedWagered: s.wagered.mean,

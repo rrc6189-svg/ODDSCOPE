@@ -9,10 +9,10 @@
  * figures from here: implemented games are computed from their rules (see models.ts), and games whose outcome
  * distribution is not published get NO distribution — only the published RTP claims are listed.
  */
-import type { LocalizedText } from '@oddscope/shared';
+import type { LocalizedText, RegistryStatus } from '@oddscope/shared';
 
 /** Verification status of a record (overall). See REGISTRY_STATUS_RULES for the exact definitions. */
-export type RegistryStatus = 'VERIFIED' | 'PARTIALLY_VERIFIED' | 'SOURCE_CONFLICT' | 'INSUFFICIENT_DATA' | 'NOT_IMPLEMENTED';
+export type { RegistryStatus } from '@oddscope/shared';
 
 export const REGISTRY_STATUS_RULES: Record<RegistryStatus, LocalizedText> = {
   VERIFIED: {

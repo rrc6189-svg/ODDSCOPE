@@ -5,7 +5,7 @@ import { STRATEGY_GUIDE } from '@oddscope/content';
 import { money, pct } from '../lib/format';
 import { useLab, type LabInputs } from '../state/lab';
 import { useSettings } from '../state/settings';
-import { Field, NumberInput, Notice, Segmented, Select, Term } from './ui';
+import { Field, NumberInput, Notice, Segmented, Select, Term, useInputDraftError } from './ui';
 
 const GAME_GROUP: Record<string, string> = {
   baccarat: '바카라',
@@ -454,10 +454,8 @@ export function StrategyParams() {
   const params = { ...def.defaults, ...i.strategyParams } as Record<string, unknown>;
   // `reverse` is fixed by the strategy id (Labouchere vs reverse Labouchere).
   const keys = Object.keys(def.defaults).filter((k) => k !== 'reverse');
-  const [jsonText, setJsonText] = useState<Record<string, string>>({});
-  const [jsonError, setJsonError] = useState<Record<string, string>>({});
   if (keys.length === 0) return <p className="text-[12px] text-muted">설정할 매개변수가 없습니다.</p>;
-  const set = (k: string, v: unknown) => update({ strategyParams: { ...i.strategyParams, [k]: v } });
+  const set = (k: string, v: unknown) => update({ strategyParams: { ...useLab.getState().inputs.strategyParams, [k]: v } });
   const isNumberList = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'number');
   const complex = keys.filter((k) => {
     const d = (def.defaults as Record<string, unknown>)[k];
@@ -476,29 +474,19 @@ export function StrategyParams() {
           const d = (def.defaults as Record<string, unknown>)[k];
           const v = params[k];
           if (Array.isArray(d)) {
-            const text = (v as unknown[]).join(', ');
             return (
-              <Field key={k} label={label(k)} help="쉼표로 구분한 정수 목록">
-                {(id) => (
-                  <input
-                    id={id}
-                    defaultValue={text}
-                    className="num h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] text-ink"
-                    onBlur={(e) => {
-                      const arr = e.target.value
-                        .split(/[,\s]+/)
-                        .filter(Boolean)
-                        .map(Number);
-                      if (arr.every((x) => Number.isFinite(x))) set(k, arr);
-                    }}
-                  />
-                )}
-              </Field>
+              <StrategyTextParam
+                key={`${i.strategyId}:${k}`}
+                label={label(k)}
+                help="쉼표로 구분한 정수 목록"
+                value={Array.isArray(v) ? v.join(', ') : String(v)}
+                onChange={(x) => set(k, x)}
+              />
             );
           }
           if (typeof d === 'boolean') {
             return (
-              <Field key={k} label={label(k)}>
+              <Field key={`${i.strategyId}:${k}`} label={label(k)}>
                 {(id) => (
                   <Select
                     id={id}
@@ -516,7 +504,7 @@ export function StrategyParams() {
           if (typeof d === 'string') {
             const opts = choices(k, d);
             return (
-              <Field key={k} label={label(k)}>
+              <Field key={`${i.strategyId}:${k}`} label={label(k)}>
                 {(id) => (
                   <Select
                     id={id}
@@ -529,7 +517,7 @@ export function StrategyParams() {
             );
           }
           return (
-            <Field key={k} label={label(k)}>
+            <Field key={`${i.strategyId}:${k}`} label={label(k)}>
               {(id) => (
                 <NumberInput
                   id={id}
@@ -543,37 +531,57 @@ export function StrategyParams() {
           );
         })}
       {complex.map((k) => (
-        <Field
-          key={k}
-          className="sm:col-span-2"
+        <StrategyTextParam
+          key={`${i.strategyId}:${k}`}
+          json
           label={`${label(k)} (JSON)`}
           help={
             k === 'phases'
               ? '예: [{ "strategy": { "id": "flat" }, "switchWhen": { "profitAtMost": -50000 } }, { "strategy": { "id": "dalembert" } }]'
               : '예: { "kind": "multiply", "factor": 2 } · same · reset · add'
           }
-          error={jsonError[k]}
-        >
-          {(id) => (
-            <textarea
-              id={id}
-              className="num min-h-20 w-full rounded-md border border-line-strong bg-bg p-2 text-[13px] text-ink"
-              value={jsonText[k] ?? JSON.stringify(params[k], null, 1)}
-              onChange={(e) => setJsonText((t) => ({ ...t, [k]: e.target.value }))}
-              onBlur={(e) => {
-                try {
-                  set(k, JSON.parse(e.target.value));
-                  setJsonError(({ [k]: _drop, ...rest }) => rest);
-                  setJsonText(({ [k]: _drop2, ...rest }) => rest);
-                } catch {
-                  setJsonError((x) => ({ ...x, [k]: 'JSON 형식이 올바르지 않습니다.' }));
-                }
-              }}
-            />
-          )}
-        </Field>
+          value={JSON.stringify(params[k], null, 1)}
+          onChange={(x) => set(k, x)}
+        />
       ))}
     </div>
+  );
+}
+
+function StrategyTextParam(props: { label: string; help: string; value: string; json?: boolean; onChange: (value: unknown) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useInputDraftError(props.label, error);
+  const onChange = (text: string) => {
+    setDraft(text);
+    let value: unknown;
+    try {
+      if (props.json) value = JSON.parse(text);
+      else {
+        const list = text.split(/[,\s]+/).filter(Boolean).map(Number);
+        if (!list.length || !list.every(Number.isSafeInteger)) throw new Error();
+        value = list;
+      }
+    } catch {
+      setError(props.json ? 'JSON 형식이 올바르지 않습니다.' : '쉼표로 구분한 정수 목록을 입력해 주세요.');
+      return;
+    }
+    setError(null);
+    props.onChange(value);
+  };
+  return (
+    <Field label={props.label} help={props.help} error={error ?? undefined} className={props.json ? 'sm:col-span-2' : undefined}>
+      {(id) => {
+        const attrs = {
+          id, value: draft ?? props.value, 'aria-invalid': error ? true : undefined,
+          onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),
+          onBlur: () => { if (!error) setDraft(null); },
+        };
+        return props.json
+          ? <textarea {...attrs} className="num min-h-20 w-full rounded-md border border-line-strong bg-bg p-2 text-[13px] text-ink" />
+          : <input {...attrs} className="num h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] text-ink" />;
+      }}
+    </Field>
   );
 }
 

@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const portOverride = process.env.ODDSCOPE_E2E_PORT;
+const port = Number(portOverride ?? 4173);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('ODDSCOPE_E2E_PORT must be a valid TCP port');
+const baseURL = `http://localhost:${port}`;
+
 /**
  * Browser verification of the built app (vite preview). Screenshots go to docs/reports/phase3-screenshots.
  * Chromium runs every spec except the perf spec (run separately with `--project=perf`); Firefox and WebKit
@@ -13,7 +18,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['json', { outputFile: '../../docs/reports/phase3-e2e-results.json' }]],
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL,
     trace: 'off',
   },
   projects: [
@@ -23,9 +28,9 @@ export default defineConfig({
     { name: 'perf', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--enable-precise-memory-info'] } }, testMatch: /perf\.spec\.ts/ },
   ],
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
+    command: `npx vite preview --port ${port} --strictPort`,
+    url: baseURL,
+    reuseExistingServer: portOverride === undefined || process.env.ODDSCOPE_E2E_REUSE_SERVER === '1',
     timeout: 60_000,
   },
 });

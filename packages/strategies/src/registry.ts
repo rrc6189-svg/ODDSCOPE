@@ -1,6 +1,7 @@
 /**
  * Strategy registry. Strategies that differ only by parameters share one engine (see ProgressionStrategy).
  */
+import { MAX_CONFIG_MONEY, MAX_SESSION_ROUNDS } from '@oddscope/shared';
 import {
   PROGRESSION_DEFAULTS,
   ProgressionStrategy,
@@ -213,7 +214,9 @@ export const sequence: StrategyDefinition<SequenceParams> = {
     en: 'Define a list of unit multipliers and where to move on a win or loss (next, first, stay, back).',
   },
   defaults: SEQUENCE_DEFAULTS,
-  create: (params) => new SequenceStrategy('sequence', { ...SEQUENCE_DEFAULTS, ...params }),
+  create: (params, env) => new SequenceStrategy('sequence', { ...SEQUENCE_DEFAULTS, ...params }, env.baseUnit, {
+    win: env.bet.pWin > 0, loss: env.bet.pLoss > 0,
+  }),
 };
 
 export const oneThreeTwoSix: StrategyDefinition<SequenceParams> = {
@@ -225,7 +228,9 @@ export const oneThreeTwoSix: StrategyDefinition<SequenceParams> = {
     en: 'Stake 1, 3, 2, 6 units; advance on a win, restart on a loss or after completing four wins.',
   },
   defaults: ONE_THREE_TWO_SIX,
-  create: (params) => new SequenceStrategy('1-3-2-6', { ...ONE_THREE_TWO_SIX, ...params }),
+  create: (params, env) => new SequenceStrategy('1-3-2-6', { ...ONE_THREE_TWO_SIX, ...params }, env.baseUnit, {
+    win: env.bet.pWin > 0, loss: env.bet.pLoss > 0,
+  }),
 };
 
 export const noPlay: StrategyDefinition<Record<string, never>> = {
@@ -279,7 +284,29 @@ interface CompositeState {
   children: string[];
 }
 
+const SWITCH_LIMITS = {
+  afterRounds: [1, MAX_SESSION_ROUNDS],
+  lossStreakAtLeast: [1, MAX_SESSION_ROUNDS],
+  profitAtLeast: [-MAX_CONFIG_MONEY, MAX_CONFIG_MONEY],
+  profitAtMost: [-MAX_CONFIG_MONEY, MAX_CONFIG_MONEY],
+} as const;
+
+function validateSwitch(sw: CompositeSwitch | undefined, phase: number): void {
+  if (sw === undefined) return;
+  if (!sw || typeof sw !== 'object' || Array.isArray(sw)) {
+    throw new Error(`복합 전략 ${phase}단계의 전환 조건은 객체여야 합니다.`);
+  }
+  for (const [key, value] of Object.entries(sw)) {
+    if (!Object.hasOwn(SWITCH_LIMITS, key)) throw new Error(`복합 전략 ${phase}단계의 전환 조건 ${key}을(를) 알 수 없습니다.`);
+    const [min, max] = SWITCH_LIMITS[key as keyof CompositeSwitch];
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+      throw new Error(`복합 전략 ${phase}단계의 ${key} 값은 ${min}부터 ${max}까지의 정수여야 합니다.`);
+    }
+  }
+}
+
 export class CompositeStrategy implements Strategy {
+  readonly warnings: string[] = [];
   private phase = 0;
   private rounds = 0;
   private ls = 0;
@@ -290,9 +317,24 @@ export class CompositeStrategy implements Strategy {
     env: StrategyEnv,
   ) {
     if (!Array.isArray(p.phases) || p.phases.length === 0 || p.phases.length > 8) throw new Error('composite: 1..8 phases');
-    this.children = p.phases.map((ph) => {
+    let earliestRound = 0;
+    let blocked = false;
+    this.children = p.phases.map((ph, i) => {
+      if (!ph || typeof ph.strategy?.id !== 'string') throw new Error(`복합 전략 ${i + 1}단계의 전략을 지정해야 합니다.`);
+      validateSwitch(ph.switchWhen, i + 1);
       if (ph.strategy.id === 'composite') throw new Error('composite: nesting is not supported');
-      return getStrategyDefinition(ph.strategy.id).create(ph.strategy.params, env);
+      if (blocked) this.warnings.push(`복합 전략 ${i + 1}단계에 도달할 수 없습니다. 앞 단계의 전환 조건과 최대 회차를 확인하세요.`);
+      const child = getStrategyDefinition(ph.strategy.id).create(ph.strategy.params, env);
+      this.warnings.push(...(child.warnings ?? []));
+      const sw = ph.switchWhen;
+      const earliestSwitch = Math.min(
+        sw?.afterRounds ?? Infinity,
+        env.bet.pLoss > 0 ? (sw?.lossStreakAtLeast ?? Infinity) : Infinity,
+        sw?.profitAtLeast !== undefined || (sw?.profitAtMost !== undefined && sw.profitAtMost >= (env.minProfit ?? -Infinity)) ? 1 : Infinity,
+      );
+      earliestRound += earliestSwitch;
+      blocked ||= !Number.isFinite(earliestRound) || ph.strategy.id === 'no-play' || earliestRound >= (env.maxRounds ?? Infinity);
+      return child;
     });
   }
   private get current(): Strategy {

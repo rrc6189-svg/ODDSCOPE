@@ -6,7 +6,7 @@
  */
 import Dexie, { type Table } from 'dexie';
 import type { ModelSpec } from '@oddscope/games';
-import type { SerializableSessionConfig, SimulationSummary } from '@oddscope/simulation';
+import type { ExactDistributionMetrics, SerializableSessionConfig, SimulationSummary } from '@oddscope/simulation';
 import { ENGINE_VERSION } from '@oddscope/shared';
 
 export const APP_SCHEMA_VERSION = 1;
@@ -41,6 +41,8 @@ export interface SavedRun {
 
 /** Plain-data subset of the exact DP result (no Map). */
 export interface ExactDigest {
+  /** Absent from runs saved before PHASE 4. */
+  metrics?: ExactDistributionMetrics;
   expectedProfit: number;
   expectedWagered: number;
   expectedRounds: number;

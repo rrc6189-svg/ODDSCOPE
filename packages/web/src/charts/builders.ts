@@ -2,10 +2,12 @@
  * Chart option builders. Every builder takes engine output and returns { option, table }.
  * No builder invents data: inputs are RoundModel / BetAnalysis / SimulationSummary / pool convergence points.
  */
+import { TERMINATION_RISK_METRICS } from '@oddscope/content';
 import { payoutValue, type RoundModel } from '@oddscope/games';
-import { TERMINATION_LABELS, TERMINATION_REASONS, type TerminationReason } from '@oddscope/shared';
+import { CALC_CONFIDENCE_LABELS, TERMINATION_LABELS, TERMINATION_REASONS, type CalcConfidence, type CalcConfidenceInput, type TerminationReason } from '@oddscope/shared';
 import type { SimulationSummary } from '@oddscope/simulation';
 import { money, pct } from '../lib/format';
+import { RESERVOIR_LIMIT, resultConfidence } from '../lib/confidence';
 import type { UnitLabel } from '../state/settings';
 import type { ChartTable } from './ChartCard';
 import { INK2, MUTED, SERIES, baseAxis, tooltipBase, type EOption } from './EChart';
@@ -92,11 +94,12 @@ export interface CompareEntry {
   lower: number;
   upper: number;
   exact: boolean;
+  confidence: CalcConfidence;
   pTarget: number;
   pStop: number;
   cvar: number;
   wagered: number;
-  /** PHASE 3 (graph H): session profit SD, mean max drawdown, P(stop-loss ∪ bankrupt ∪ insufficient funds). */
+  /** Session profit SD, mean max drawdown, P(bankrupt ∪ insufficient funds). */
   sd?: number;
   drawdown?: number;
   pRuin?: number;
@@ -114,7 +117,7 @@ export function evComparison(entries: CompareEntry[], unit: UnitLabel): Built {
         axisPointer: { type: 'shadow' },
         formatter: (ps: { dataIndex: number }[]) => {
           const e = rows[ps[0]!.dataIndex]!;
-          return `<b>${e.label}</b><br/>기대손익 ${money(e.mean, unit, { signed: true })}${e.exact ? ' (정확값)' : `<br/>95% CI ${money(e.lower, unit, { signed: true })} ~ ${money(e.upper, unit, { signed: true })}`}<br/>목표 도달 ${pct(e.pTarget)} · 손실 한도 ${pct(e.pStop)}<br/>CVaR 5% ${money(e.cvar, unit, { signed: true })}`;
+          return `<b>${e.label}</b><br/>기대손익 ${money(e.mean, unit, { signed: true })} (${CALC_CONFIDENCE_LABELS[e.confidence].ko})${e.exact ? '' : `<br/>95% CI ${money(e.lower, unit, { signed: true })} ~ ${money(e.upper, unit, { signed: true })}`}<br/>목표 도달 ${pct(e.pTarget)} · ${TERMINATION_RISK_METRICS.lossLimit.label} ${pct(e.pStop)} · ${TERMINATION_RISK_METRICS.fundsExhausted.label} ${pct(e.pRuin ?? NaN)}<br/>CVaR 5% ${money(e.cvar, unit, { signed: true })}`;
         },
       },
       xAxis: { ...baseAxis, type: 'value', axisLabel: { ...baseAxis.axisLabel, formatter: fmt } },
@@ -152,18 +155,19 @@ export function evComparison(entries: CompareEntry[], unit: UnitLabel): Built {
       ],
     },
     table: {
-      head: ['전략', '기대손익', '95% CI', '근거', '목표 도달', '손실 한도', 'CVaR 5%', '평균 누적 베팅'],
+      head: ['전략', '기대손익', '95% CI', '계산 유형', '목표 도달', TERMINATION_RISK_METRICS.lossLimit.label, TERMINATION_RISK_METRICS.fundsExhausted.label, 'CVaR 5%', '평균 누적 베팅'],
       rows: rows.map((r) => [
         r.label,
         money(r.mean, unit, { signed: true }),
         r.exact ? '—' : `${money(r.lower, unit, { signed: true })} ~ ${money(r.upper, unit, { signed: true })}`,
-        r.exact ? '정확값' : '추정값',
+        CALC_CONFIDENCE_LABELS[r.confidence].ko,
         pct(r.pTarget),
         pct(r.pStop),
+        pct(r.pRuin ?? NaN),
         money(r.cvar, unit, { signed: true }),
         money(r.wagered, unit),
       ]),
-      numericCols: [1, 4, 5, 6, 7],
+      numericCols: [1, 4, 5, 6, 7, 8],
     },
   };
 }
@@ -321,7 +325,7 @@ export function terminationBars(s: SimulationSummary, exactReasons?: Record<stri
         axisPointer: { type: 'shadow' },
         formatter: (ps: { dataIndex: number }[]) => {
           const x = rows[ps[0]!.dataIndex]!;
-          return `<b>${TERMINATION_LABELS[x.r].ko}</b><br/>${x.exact !== undefined ? `정확값 ${pct(x.exact, 2)}<br/>` : ''}추정 ${x.e.display} (95% CI ${pct(x.e.lower, 2)}–${pct(x.e.upper, 2)})`;
+          return `<b>${TERMINATION_LABELS[x.r].ko}</b><br/>${x.exact !== undefined ? `DP ${pct(x.exact, 2)}<br/>` : ''}몬테카를로 ${x.e.display} (95% CI ${pct(x.e.lower, 2)}–${pct(x.e.upper, 2)}, n=${s.meta.sessions.toLocaleString()})`;
         },
       },
       xAxis: { ...baseAxis, type: 'value', max: 1, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
@@ -338,7 +342,7 @@ export function terminationBars(s: SimulationSummary, exactReasons?: Record<stri
       ],
     },
     table: {
-      head: ['종료 사유', '정확값', '추정값', '95% CI', '관찰 수'],
+      head: ['종료 사유', 'DP', '몬테카를로', '95% CI', '관찰 수'],
       rows: rows.map((x) => [TERMINATION_LABELS[x.r].ko, x.exact !== undefined ? pct(x.exact, 3) : '—', x.e.display, `${pct(x.e.lower, 2)} – ${pct(x.e.upper, 2)}`, x.e.k]),
       numericCols: [1, 2, 4],
     },
@@ -401,7 +405,7 @@ export function convergence(points: { sessions: number; mean: number; lower: num
       lineStyle: { width: 2, color: SERIES[0] },
       itemStyle: { color: SERIES[0] },
       ...(exactMean !== null
-        ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' }, label: { color: INK2, fontSize: 12, formatter: '정확값' }, data: [{ yAxis: exactMean }] } }
+        ? { markLine: { silent: true, symbol: 'none', lineStyle: { color: SERIES[1], width: 1.5, type: 'solid' }, label: { color: INK2, fontSize: 12, formatter: 'DP' }, data: [{ yAxis: exactMean }] } }
         : {}),
     },
   ];
@@ -443,11 +447,11 @@ export const RADAR_AXES = [
   { key: 'sd', name: '변동성 (표준편차)', unit: 'money' },
   { key: 'drawdown', name: '평균 최대 낙폭', unit: 'money' },
   { key: 'tail', name: '꼬리 위험 (−CVaR 5%)', unit: 'money' },
-  { key: 'ruin', name: '손실 한도·자금 고갈 확률', unit: 'prob' },
+  { key: 'ruin', name: `${TERMINATION_RISK_METRICS.fundsExhausted.label} 확률`, unit: 'prob' },
 ] as const;
 
 export function radarRaw(e: CompareEntry): number[] {
-  return [Math.max(0, -e.mean), e.sd ?? 0, e.drawdown ?? 0, Math.max(0, -e.cvar), e.pRuin ?? e.pStop];
+  return [Math.max(0, -e.mean), e.sd ?? 0, e.drawdown ?? 0, Math.max(0, -e.cvar), e.pRuin ?? 0];
 }
 
 /**
@@ -595,10 +599,14 @@ export interface SensitivityRow {
   pRuin: number;
   pRuinLower: number;
   pRuinUpper: number;
+  pStop: number;
+  pStopLower: number;
+  pStopUpper: number;
   pTarget: number;
   pTargetLower: number;
   pTargetUpper: number;
   q05: number;
+  reservoir: boolean;
   sessions: number | null;
 }
 
@@ -613,21 +621,25 @@ function bandSeries(name: string, color: string, pts: { x: number; lo: number; h
  * Graph J — risk sensitivity to ONE input. Exact points are filled circles, Monte Carlo points hollow with a 95% band.
  * Two panels (money / probability) instead of a dual axis. No point is marked as "best".
  */
-export function sensitivityCharts(rows: SensitivityRow[], current: number, paramLabel: string, fmtX: (v: number) => string, unit: UnitLabel): { money: Built; prob: Built } {
+export function sensitivityCharts(rows: SensitivityRow[], current: number, paramLabel: string, fmtX: (v: number) => string, unit: UnitLabel, source: Pick<CalcConfidenceInput, 'data' | 'registryStatus'>): { money: Built; prob: Built } {
   const pts = [...rows].sort((a, b) => a.x - b.x);
   const sym = (r: SensitivityRow) => (r.method === 'exact' ? 'circle' : 'emptyCircle');
   const cur = { silent: true, symbol: 'none', lineStyle: { color: INK2, type: 'dashed', width: 1 }, label: { color: INK2, fontSize: 12, formatter: '현재 값' }, data: [{ xAxis: current }] };
   const xAxis = { ...baseAxis, type: 'value', scale: true, name: paramLabel, nameLocation: 'middle', nameGap: 26, splitLine: { show: false }, axisLabel: { ...baseAxis.axisLabel, formatter: fmtX } };
+  const series = [
+    { name: TERMINATION_RISK_METRICS.fundsExhausted.label, color: SERIES[1], value: (r: SensitivityRow) => r.pRuin, lo: (r: SensitivityRow) => r.pRuinLower, hi: (r: SensitivityRow) => r.pRuinUpper },
+    { name: TERMINATION_RISK_METRICS.lossLimit.label, color: SERIES[3], value: (r: SensitivityRow) => r.pStop, lo: (r: SensitivityRow) => r.pStopLower, hi: (r: SensitivityRow) => r.pStopUpper },
+    { name: '목표 도달', color: SERIES[2], value: (r: SensitivityRow) => r.pTarget, lo: (r: SensitivityRow) => r.pTargetLower, hi: (r: SensitivityRow) => r.pTargetUpper },
+  ];
   const tableRows = pts.map((r) => [
     fmtX(r.x),
-    r.method === 'exact' ? '정확값' : `추정 (n=${(r.sessions ?? 0).toLocaleString()})`,
+    CALC_CONFIDENCE_LABELS[resultConfidence(source, r.method).level].ko + (r.sessions === null ? '' : ` (n=${r.sessions.toLocaleString()})`),
     money(r.expectedProfit, unit, { signed: true }),
     r.method === 'exact' ? '—' : `${money(r.expectedProfitLower, unit, { signed: true })} ~ ${money(r.expectedProfitUpper, unit, { signed: true })}`,
-    money(r.q05, unit, { signed: true }),
-    pct(r.pRuin, 2),
-    pct(r.pTarget, 2),
+    money(r.q05, unit, { signed: true }) + (r.reservoir ? ` (${CALC_CONFIDENCE_LABELS[resultConfidence(source, r.method, [RESERVOIR_LIMIT]).level].ko})` : ''),
+    ...series.map(({ value, lo, hi }) => pct(value(r), 2) + (r.sessions === null ? '' : ` (95% ${pct(lo(r), 2)} ~ ${pct(hi(r), 2)})`)),
   ]);
-  const table: ChartTable = { head: [paramLabel, '계산 방법', '기대손익', '95% 구간', '하위 5%', '손실 한도·자금 고갈', '목표 도달'], rows: tableRows, numericCols: [2, 3, 4, 5, 6] };
+  const table: ChartTable = { head: [paramLabel, '계산 유형', '기대손익', '95% 구간', '하위 5%', ...series.map((item) => item.name)], rows: tableRows, numericCols: [2, 3, 4, 5, 6, 7] };
   const moneyOpt: EOption = {
     grid: grid({ top: 36, bottom: 28 }),
     legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['기대손익', '기대손익 95% 구간', '하위 5% 결과'] },
@@ -642,16 +654,15 @@ export function sensitivityCharts(rows: SensitivityRow[], current: number, param
   };
   const probOpt: EOption = {
     grid: grid({ top: 36, bottom: 28 }),
-    legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['손실 한도·자금 고갈', '목표 도달'] },
+    legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: series.map((item) => item.name) },
     tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => pct(v, 2) },
     xAxis,
     yAxis: { ...baseAxis, type: 'value', min: 0, max: 1, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
-    series: [
-      ...bandSeries('손실 한도·자금 고갈', SERIES[1], pts.map((r) => ({ x: r.x, lo: r.pRuinLower, hi: r.pRuinUpper })), 'ruin'),
-      { type: 'line', name: '손실 한도·자금 고갈', data: pts.map((r) => ({ value: [r.x, r.pRuin], symbol: sym(r) })), symbolSize: 8, lineStyle: { width: 2, color: SERIES[1] }, itemStyle: { color: SERIES[1] }, markLine: cur },
-      ...bandSeries('목표 도달', SERIES[2], pts.map((r) => ({ x: r.x, lo: r.pTargetLower, hi: r.pTargetUpper })), 'target'),
-      { type: 'line', name: '목표 도달', data: pts.map((r) => ({ value: [r.x, r.pTarget], symbol: sym(r) })), symbolSize: 8, lineStyle: { width: 2, color: SERIES[2], type: 'dashed' }, itemStyle: { color: SERIES[2] } },
-    ],
+    series: series.flatMap(({ name, color, value, lo, hi }, i) => [
+      ...bandSeries(name, color, pts.map((r) => ({ x: r.x, lo: lo(r), hi: hi(r) })), name),
+      { type: 'line', name, data: pts.map((r) => ({ value: [r.x, value(r)], symbol: sym(r) })), symbolSize: 8,
+        lineStyle: { width: 2, color, type: (['solid', 'dotted', 'dashed'] as const)[i] }, itemStyle: { color }, markLine: i === 0 ? cur : undefined },
+    ]),
   };
   return { money: { option: moneyOpt, table }, prob: { option: probOpt, table } };
 }

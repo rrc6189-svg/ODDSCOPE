@@ -6,7 +6,7 @@
  * replaced by exact probability propagation. It is therefore an independent check of the sampling,
  * estimation and aggregation code, and an exact engine for configurations with a manageable state space.
  */
-import type { TerminationReason } from '@oddscope/shared';
+import { addMoney, type TerminationReason } from '@oddscope/shared';
 import type { StrategyContext } from '@oddscope/strategies';
 import { LOSS, WIN, compileSession, expectedMainProfit, resolveStake, settleMain, type CompiledSession } from '../compile';
 import { firstTriggered, type SessionState, type StopRule } from '../stopRules';
@@ -182,7 +182,7 @@ export function exactSession(cfg: SessionConfig | CompiledSession, opts: ExactOp
         for (const og of groups) {
           const p = sp * og.p;
           const mainProfit = settleMain(c, stake, og.index);
-          const bankroll = bankrollNow + mainProfit + og.side;
+          const bankroll = addMoney(bankrollNow, addMoney(mainProfit, og.side));
           let ls = g.ls;
           let ws = g.ws;
           strategy.setState(g.strat);

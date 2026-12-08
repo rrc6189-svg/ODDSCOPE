@@ -9,7 +9,7 @@ const cfg = defineSession({
 });
 const s = simulate({ config: cfg, sessions: 8_000, seed: 3 });
 const dp = exactSession(cfg);
-const exact: ExactValues = { expectedProfit: dp.expectedProfit, expectedWagered: dp.expectedWagered, reasonProbabilities: dp.reasonProbabilities as Record<string, number> };
+const exact: ExactValues = { expectedProfit: dp.expectedProfit, expectedWagered: dp.expectedWagered, pProfitNegative: dp.pProfitNegative, reasonProbabilities: dp.reasonProbabilities as Record<string, number> };
 
 describe('risk metric catalogue', () => {
   it('every metric has definition, formula, unit, scope, method and limits', () => {

@@ -3,7 +3,7 @@
  * strategy comparison) is built from this function so there is exactly one definition of the game loop.
  */
 import type { UniformSource } from '@oddscope/core';
-import type { TerminationReason } from '@oddscope/shared';
+import { addMoney, type TerminationReason } from '@oddscope/shared';
 import type { StrategyContext } from '@oddscope/strategies';
 import { LOSS, WIN, expectedMainProfit, resolveStake, settleMain, type CompiledSession } from './compile';
 import { firstTriggered, type SessionState } from './stopRules';
@@ -64,15 +64,15 @@ export function runSession(c: CompiledSession, rng: UniformSource, recorder?: Ro
     // ---- play the round ------------------------------------------------------------------------
     const oi = dist.sampleIndex(rng);
     const mainProfit = settleMain(c, stake, oi);
-    const profit = mainProfit + c.sideProfit[oi]!;
+    const profit = addMoney(mainProfit, c.sideProfit[oi]!);
     let em = expectedCache.get(stake);
     if (em === undefined) {
       em = expectedMainProfit(c, stake);
       expectedCache.set(stake, em);
     }
     expectedProfitSum += em + c.sideExpected;
-    bankroll += profit;
-    wagered += stake + c.sideTotal;
+    bankroll = addMoney(bankroll, profit);
+    wagered = addMoney(wagered, stake + c.sideTotal);
     state.round++;
     ctx.bankroll = bankroll;
     ctx.available = bankroll - c.floor;

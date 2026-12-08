@@ -23,6 +23,7 @@ export interface StrategyContext {
  */
 export interface Strategy {
   readonly id: string;
+  readonly warnings?: readonly string[];
   /** Desired stake in minor units before constraints. 0 means "do not bet" (e.g. Kelly with negative EV). */
   nextStake(ctx: StrategyContext): number;
   /** Update the state after the main bet was settled (never called for a push). */
@@ -56,6 +57,10 @@ export interface BetFacts {
 export interface StrategyEnv {
   baseUnit: number;
   bet: BetFacts;
+  /** Effective maximum session duration, including any time limit. */
+  maxRounds?: number;
+  /** Lowest possible cumulative profit given the initial funds and any reserve. */
+  minProfit?: number;
 }
 
 export type StrategyFamily =

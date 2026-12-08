@@ -2,6 +2,9 @@
  * Knowledge base and glossary (Korean long-form; English titles). Each article is short, concrete and uses
  * natural frequencies ("100번 중 약 n번") where possible.
  */
+import { CALC_CONFIDENCE_DESCRIPTIONS, CALC_CONFIDENCE_LABELS, type CalcConfidence } from '@oddscope/shared';
+
+const confidenceLevels = Object.keys(CALC_CONFIDENCE_LABELS) as CalcConfidence[];
 
 export interface Article {
   id: string;
@@ -13,6 +16,12 @@ export interface Article {
 }
 
 export const KNOWLEDGE: Article[] = [
+  {
+    id: 'calculation-confidence',
+    title: { ko: '계산 신뢰도', en: 'Calculation confidence' },
+    summary: '계산 방법과 입력 자료의 검증 상태를 함께 확인할 수 있는 다섯 단계입니다.',
+    body: confidenceLevels.map((level) => `${level} (${CALC_CONFIDENCE_LABELS[level].ko}) — ${CALC_CONFIDENCE_DESCRIPTIONS[level].ko}`),
+  },
   {
     id: 'expected-value',
     title: { ko: '기대값', en: 'Expected value' },
@@ -215,6 +224,10 @@ export interface GlossaryTerm {
 }
 
 export const GLOSSARY: GlossaryTerm[] = [
+  ...confidenceLevels.map((level) => ({
+    id: `confidence-${level.toLowerCase()}`, term: CALC_CONFIDENCE_LABELS[level].ko, en: level,
+    definition: CALC_CONFIDENCE_DESCRIPTIONS[level].ko,
+  })),
   { id: 'ev', term: '기대값', en: 'Expected value (EV)', definition: '많이 반복했을 때 한 번당 평균 손익.' },
   { id: 'house-edge', term: '하우스 엣지', en: 'House edge', definition: '−기대값 ÷ 베팅액. 누적 베팅액에 곱하면 기대손실.' },
   { id: 'rtp', term: 'RTP (환수율)', en: 'Return to player', definition: '1 − 하우스 엣지. RTP만으로는 결과의 분포를 알 수 없습니다.' },
@@ -224,7 +237,7 @@ export const GLOSSARY: GlossaryTerm[] = [
   { id: 'variance', term: '분산·표준편차', en: 'Variance / SD', definition: '결과가 평균에서 퍼진 정도.' },
   { id: 'ci', term: '신뢰구간', en: 'Confidence interval', definition: '추정값의 불확실성 범위.' },
   { id: 'quantile', term: '분위수', en: 'Quantile', definition: '결과를 크기순으로 놓았을 때 특정 비율 지점의 값(예: 하위 5%).' },
-  { id: 'cvar', term: 'CVaR', en: 'Conditional value at risk', definition: '하위 α% 결과들의 평균.' },
+  { id: 'cvar', term: 'CVaR', en: 'Conditional value at risk', definition: '하위 α 확률질량의 평균 손익. 경계에 같은 손익이 몰리면 α를 채우는 데 필요한 질량만 포함합니다.' },
   { id: 'drawdown', term: '최대 낙폭', en: 'Maximum drawdown', definition: '세션 중 최고 잔액 대비 가장 큰 하락폭.' },
   { id: 'monte-carlo', term: '몬테카를로 시뮬레이션', en: 'Monte Carlo', definition: '난수로 많은 세션을 재현해 분포를 추정하는 방법. 결과는 추정값.' },
   { id: 'dp', term: '정확 계산 (동적 계획법)', en: 'Exact DP', definition: '모든 가능한 상태의 확률을 직접 계산하는 방법. 상태 수가 많으면 몬테카를로로 전환.' },
@@ -233,7 +246,7 @@ export const GLOSSARY: GlossaryTerm[] = [
   { id: 'trailing-stop', term: '트레일링 스톱', en: 'Trailing stop', definition: '최고 잔액에서 정한 금액 이상 떨어지면 종료.' },
   { id: 'natural-frequency', term: '자연 빈도', en: 'Natural frequency', definition: '"5%" 대신 "100번 중 약 5번"처럼 표현하는 방식.' },
   { id: 'var', term: 'VaR', en: 'Value at risk', definition: '정한 확률(예: 95%)로 이보다 적게 잃는 손실 금액. −Q(0.05).' },
-  { id: 'survival', term: '생존 확률', en: 'Survival probability', definition: '손실 한도·자금 고갈 없이 세션을 끝낸 비율. 이익을 뜻하지 않음.' },
+  { id: 'survival', term: '생존 확률', en: 'Survival probability', definition: '손실 한도·자금 고갈·테이블 한도 이외의 사유로 세션을 끝낸 비율.' },
   { id: 'survivorship-bias', term: '생존자 편향', en: 'Survivorship bias', definition: '성공한 사례만 보이고 실패한 사례는 보이지 않아 생기는 왜곡.' },
   { id: 'selection-bias', term: '선택 편향', en: 'Selection bias', definition: '결과를 본 뒤 유리한 것만 골라 생기는 왜곡.' },
   { id: 'without-replacement', term: '비복원 추출', en: 'Sampling without replacement', definition: '뽑은 것을 되돌려 놓지 않는 추출. 다음 확률이 바뀜.' },

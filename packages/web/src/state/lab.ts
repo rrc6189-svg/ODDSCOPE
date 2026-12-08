@@ -81,18 +81,23 @@ export function toConfig(i: LabInputs): SerializableSessionConfig {
 }
 
 /** Validation messages for the current inputs ([] = valid). Uses the engine's own validation. */
-export function validateInputs(i: LabInputs): string[] {
+export function inspectInputs(i: LabInputs): { problems: string[]; warnings: readonly string[] } {
   const p: string[] = [];
+  let warnings: readonly string[] = [];
   if (!(Number.isInteger(i.sessions) && i.sessions >= 100 && i.sessions <= 1_000_000)) p.push('세션 수는 100 ~ 1,000,000 사이의 정수여야 합니다.');
   if (!(Number.isInteger(i.seed) && i.seed >= 0 && i.seed <= 0xffffffff)) p.push('시드는 0 ~ 4,294,967,295 사이의 정수여야 합니다.');
   if (i.maxRounds > SAFE_LIMITS.maxRounds) p.push(`최대 회차는 ${SAFE_LIMITS.maxRounds.toLocaleString()} 이하여야 합니다.`);
   try {
-    compileSession(materializeConfig(toConfig(i)));
+    warnings = compileSession(materializeConfig(toConfig(i))).warnings;
   } catch (e) {
     const problems = (e as { problems?: string[] }).problems;
     p.push(...(problems ? problems.map(translateProblem) : [(e as Error).message]));
   }
-  return p;
+  return { problems: p, warnings };
+}
+
+export function validateInputs(i: LabInputs): string[] {
+  return inspectInputs(i).problems;
 }
 
 const PROBLEM_KO: [RegExp, string][] = [

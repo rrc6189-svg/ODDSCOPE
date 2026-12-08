@@ -1,7 +1,7 @@
 /**
  * Current simulation run: progress, progressive results, cancellation, exact DP alongside Monte Carlo.
  */
-import { type ExactAttempt, type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
+import { type WorkerExactAttempt, type SerializableSessionConfig, type SimulationSummary } from '@oddscope/simulation';
 import { ENGINE_VERSION } from '@oddscope/shared';
 import { create } from 'zustand';
 import { detectDevice } from '../sim/device';
@@ -57,10 +57,11 @@ interface RunState {
 let handle: SummarizedHandle | null = null;
 let exactHandle: { cancel(): void } | null = null;
 
-export function exactDigest(a: ExactAttempt | null): ExactDigest | null {
+export function exactDigest(a: WorkerExactAttempt | null): ExactDigest | null {
   if (!a || a.method !== 'exact') return null;
   const r = a.result;
   return {
+    metrics: a.metrics,
     expectedProfit: r.expectedProfit,
     expectedWagered: r.expectedWagered,
     expectedRounds: r.expectedRounds,
@@ -118,13 +119,17 @@ export const useRun = create<RunState>((set, get) => ({
     const ex = runExact(config);
     exactHandle = ex;
     ex.promise.then(
-      (attempt) =>
+      (attempt) => {
+        if (get().config !== config) return;
         set({
           exact: exactDigest(attempt),
           exactFallback: attempt.method === 'monte-carlo' ? attempt.reason : null,
           exactStatus: 'done',
-        }),
-      () => set({ exactStatus: 'error' }),
+        });
+      },
+      () => {
+        if (get().config === config) set({ exactStatus: 'error' });
+      },
     );
 
     let maxSummarizeMs = 0;

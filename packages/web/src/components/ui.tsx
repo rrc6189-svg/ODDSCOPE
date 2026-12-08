@@ -1,5 +1,6 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GLOSSARY } from '@oddscope/content';
+import { CALC_CONFIDENCE_LABELS, calcConfidence, type CalcConfidenceResult } from '@oddscope/shared';
 
 export function Card(props: {
   title?: ReactNode;
@@ -47,27 +48,23 @@ export function PageHeader(props: { title: string; lead?: ReactNode; actions?: R
   );
 }
 
-/** Exact vs estimate label — every number on screen carries one. */
-export function Basis(props: { exact: boolean; title?: string }) {
-  return props.exact ? (
+const BASIS_SYMBOL = { EXACT: '✓', ESTIMATED: '≈', PARTIAL: '◐', UNVERIFIED: '?', UNAVAILABLE: '—' };
+
+/** A boolean basis is used for experiments with known input probabilities. */
+export function Basis(props: { exact?: boolean; confidence?: CalcConfidenceResult; title?: string }) {
+  const { level, reasons } = props.confidence ?? calcConfidence({
+    data: 'exact-computed', method: props.exact ? 'exact' : 'monte-carlo',
+  });
+  const tone = level === 'EXACT' ? 'border-teal/50 text-teal'
+    : level === 'UNAVAILABLE' ? 'border-line-strong text-muted' : 'border-amber/50 text-amber';
+  return (
     <span
-      title={props.title ?? '정확 계산(동적 계획법·조합 열거) 결과'}
-      className="inline-flex items-center gap-1 rounded border border-teal/50 px-1.5 py-px text-[12px] font-medium whitespace-nowrap text-teal"
+      title={props.title ?? reasons.map((r) => r.ko).join(' ')}
+      data-confidence={level}
+      className={`inline-flex items-center gap-1 rounded border px-1.5 py-px text-[12px] font-medium whitespace-nowrap ${tone}`}
     >
-      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10">
-        <path d="M1.5 5.2 4 7.5 8.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-      정확값
-    </span>
-  ) : (
-    <span
-      title={props.title ?? '몬테카를로 추정값 (신뢰구간 참고)'}
-      className="inline-flex items-center gap-1 rounded border border-amber/50 px-1.5 py-px text-[12px] font-medium whitespace-nowrap text-amber"
-    >
-      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10">
-        <path d="M1 5h8" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 1.5" />
-      </svg>
-      추정값
+      <span aria-hidden="true">{BASIS_SYMBOL[level]}</span>
+      {CALC_CONFIDENCE_LABELS[level].ko}
     </span>
   );
 }
@@ -77,7 +74,7 @@ export function Stat(props: {
   value: ReactNode;
   sub?: ReactNode;
   tone?: 'neutral' | 'caution' | 'good';
-  basis?: boolean;
+  basis?: boolean | CalcConfidenceResult;
   testId?: string;
   text?: boolean;
 }) {
@@ -89,7 +86,9 @@ export function Stat(props: {
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-tight text-ink-2">
         <span className="min-w-0">{props.label}</span>
-        {props.basis !== undefined && <Basis exact={props.basis} />}
+        {props.basis !== undefined && (typeof props.basis === 'boolean'
+          ? <Basis exact={props.basis} />
+          : <Basis confidence={props.basis} />)}
       </div>
       <div
         className={`${props.text ? 'text-[17px] sm:text-lg' : 'num text-xl sm:text-2xl'} mt-1.5 font-semibold leading-tight ${tone}`}
@@ -161,6 +160,16 @@ export function Field(props: {
 const inputCls =
   'num h-11 w-full rounded-lg border border-line-strong bg-bg px-3 text-[16px] text-ink placeholder:text-muted/70 focus:border-teal focus:outline-none';
 
+export const InputDraftContext = createContext<((id: string, error: string | null) => void) | null>(null);
+
+export function useInputDraftError(id: string, error: string | null): void {
+  const report = useContext(InputDraftContext);
+  useEffect(() => {
+    report?.(id, error);
+    return () => report?.(id, null);
+  }, [report, id, error]);
+}
+
 export function NumberInput(props: {
   id: string;
   value: number | null;
@@ -174,6 +183,9 @@ export function NumberInput(props: {
   suffix?: string;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const report = useContext(InputDraftContext);
+  const [error, setError] = useState<string | null>(null);
+  useInputDraftError(props.id, error);
   const shown = text ?? (props.value === null ? '' : String(props.value));
   return (
     <div className="relative">
@@ -188,9 +200,19 @@ export function NumberInput(props: {
         step={props.step ?? 1}
         placeholder={props.placeholder ?? (props.nullable ? '없음' : undefined)}
         data-testid={props.testId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${props.id}-draft-error` : undefined}
         onChange={(e) => {
-          setText(e.target.value);
-          const raw = e.target.value.trim();
+          const field = e.currentTarget;
+          setText(field.value);
+          const raw = field.value.trim();
+          if (report) {
+            // Spinner steps are relative to the HTML minimum. The engine validates chip multiples and integer fields.
+            const { badInput, rangeOverflow, rangeUnderflow } = field.validity;
+            const invalid = badInput || rangeOverflow || rangeUnderflow || (!props.nullable && raw === '');
+            setError(invalid ? '입력 범위와 숫자 형식을 확인해 주세요.' : null);
+            if (invalid) return;
+          }
           if (raw === '') {
             if (props.nullable) props.onChange(null);
             return;
@@ -198,8 +220,9 @@ export function NumberInput(props: {
           const v = Number(raw);
           if (Number.isFinite(v)) props.onChange(v);
         }}
-        onBlur={() => setText(null)}
+        onBlur={() => { if (!error) setText(null); }}
       />
+      {error && <p id={`${props.id}-draft-error`} role="alert" className="mt-1 text-[13px] text-critical">{error}</p>}
       {props.suffix && (
         <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-muted">
           {props.suffix}

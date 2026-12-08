@@ -15,7 +15,7 @@ import {
   type ProportionEstimate,
   type TailRisk,
 } from '@oddscope/core';
-import { ENGINE_VERSION, REASON_INDEX, TERMINATION_REASONS, type TerminationReason } from '@oddscope/shared';
+import { ENGINE_VERSION, REASON_INDEX, RISK_TERMINATION_REASONS, TERMINATION_REASONS, type DataConfidence, type TerminationReason } from '@oddscope/shared';
 import type { AccumulatorSnapshot } from './accumulator';
 import type { CompiledSession } from './compile';
 
@@ -56,7 +56,7 @@ export interface SimulationSummary {
   meta: {
     engineVersion: string;
     modelId: string;
-    modelConfidence: string;
+    modelConfidence: DataConfidence;
     betId: string;
     strategyId: string;
     seed: number;
@@ -65,6 +65,7 @@ export interface SimulationSummary {
     cancelled: boolean;
     confidence: number;
     quantileMethod: 'exact' | 'reservoir';
+    quantileSamples?: number;
   };
   initialBankroll: number;
   bet: { houseEdge: number; houseEdgePerResolvedBet: number; pWin: number; pLoss: number; pPush: number };
@@ -86,7 +87,7 @@ export interface SimulationSummary {
   wagered: MeanEstimate;
   /** Mean profit ÷ mean wagered — the realised edge on money bet. */
   profitPerUnitWagered: number;
-  maxDrawdown: MeanEstimate & { p95: number };
+  maxDrawdown: MeanEstimate & { median?: number; p95: number; max?: number };
   longestLosingStreak: MeanEstimate & { p95: number; max: number };
   longestWinningStreak: MeanEstimate & { max: number };
   invariant: InvariantCheck;
@@ -214,7 +215,8 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
     ProportionEstimate
   >;
   const stopOrBust = reasonCount('STOP_LOSS') + reasonCount('BANKRUPT');
-  const unable = stopOrBust + reasonCount('INSUFFICIENT_FUNDS') + reasonCount('TABLE_LIMIT');
+  const unable = [...RISK_TERMINATION_REASONS.lossLimit, ...RISK_TERMINATION_REASONS.fundsExhausted, 'TABLE_LIMIT' as const]
+    .reduce((sum, reason) => sum + reasonCount(reason), 0);
 
   const residual = st('residual');
   const z = residual.se > 0 ? residual.mean / residual.se : residual.mean === 0 ? 0 : Infinity;
@@ -226,10 +228,10 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
   const wageredStats = st('wagered');
 
   const roundsMedian = s.perSession ? quantileSorted(sortedCopy(s.perSession.rounds), 0.5) : NaN;
-  const ddP95 = s.perSession ? quantileSorted(sortedCopy(s.perSession.maxDrawdown), 0.95) : NaN;
+  const dd = s.perSession ? sortedCopy(s.perSession.maxDrawdown) : [];
   const lsP95 = s.perSession ? quantileSorted(sortedCopy(s.perSession.longestLosingStreak), 0.95) : NaN;
 
-  const warnings: string[] = [];
+  const warnings = [...c.warnings];
   if (s.cancelled) warnings.push(`Cancelled after ${n} of ${s.requested} sessions; estimates use the completed sessions only.`);
   if (!s.perSession) warnings.push('Quantiles are approximate (reservoir sample) because the run exceeded the memory limit.');
   for (const r of TERMINATION_REASONS) {
@@ -257,6 +259,7 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
       cancelled: s.cancelled,
       confidence,
       quantileMethod: s.perSession ? 'exact' : 'reservoir',
+      quantileSamples: sortedProfit.length,
     },
     initialBankroll: s.initialBankroll,
     bet: {
@@ -299,7 +302,7 @@ export function summarize(s: AccumulatorSnapshot, c: CompiledSession, confidence
     rounds: { ...meanInterval(roundsStats, confidence), median: roundsMedian },
     wagered: meanInterval(wageredStats, confidence),
     profitPerUnitWagered: wageredStats.mean > 0 ? profitStats.mean / wageredStats.mean : 0,
-    maxDrawdown: { ...meanInterval(ddStats, confidence), p95: ddP95 },
+    maxDrawdown: { ...meanInterval(ddStats, confidence), median: quantileSorted(dd, 0.5), p95: quantileSorted(dd, 0.95), max: ddStats.max },
     longestLosingStreak: { ...meanInterval(lossStreak, confidence), p95: lsP95, max: lossStreak.max },
     longestWinningStreak: { ...meanInterval(winStreak, confidence), max: winStreak.max },
     invariant: {

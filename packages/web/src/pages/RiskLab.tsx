@@ -1,3 +1,4 @@
+import { riskMetricValues, TERMINATION_RISK_METRICS, terminationProbability, type MetricId } from '@oddscope/content';
 import { analyzeBet, buildModel, findPreset } from '@oddscope/games';
 import { probLosingRunAtLeast, type SerializableSessionConfig } from '@oddscope/simulation';
 import { getStrategyDefinition } from '@oddscope/strategies';
@@ -7,7 +8,8 @@ import { ChartCard } from '../charts/ChartCard';
 import { lossExceedance, streakBars, survivalCurve } from '../charts/builders';
 import { SensitivityPanel } from '../components/Sensitivity';
 import { Basis, Card, DataTable, Notice, PageHeader, Stat, Term } from '../components/ui';
-import { freq, money, pct } from '../lib/format';
+import { freq, money, num, pct } from '../lib/format';
+import { calculationSource, RESERVOIR_LIMIT, resultConfidence } from '../lib/confidence';
 import { useRun } from '../state/run';
 import { useSettings, type UnitLabel } from '../state/settings';
 
@@ -74,6 +76,7 @@ export function RiskLab() {
   const s = useRun((st) => st.summary);
   const config = useRun((st) => st.config);
   const exact = useRun((st) => st.exact);
+  const presetKey = useRun((st) => st.presetKey);
   const unit = useSettings((st) => st.unit);
   const mode = useSettings((st) => st.mode);
   const le = useMemo(() => (s ? lossExceedance(s, unit) : null), [s, unit]);
@@ -97,9 +100,34 @@ export function RiskLab() {
       </div>
     );
   }
-  const preset = findPreset(useRun.getState().presetKey ?? '');
+  const preset = findPreset(presetKey ?? '');
   const beginner = mode === 'beginner';
-  const ep = exact ? exact.expectedProfit : s.profit.mean;
+  const source = calculationSource(s.meta.modelConfidence, presetKey);
+  const estimate = resultConfidence(source, 'monte-carlo');
+  const values = riskMetricValues(s, exact);
+  const unable = terminationProbability(s, exact, [
+    ...TERMINATION_RISK_METRICS.lossLimit.reasons,
+    ...TERMINATION_RISK_METRICS.fundsExhausted.reasons,
+    'TABLE_LIMIT',
+  ]);
+  const metric = (id: MetricId, label: React.ReactNode, caution = false) => {
+    const v = values.find((value) => value.id === id)!;
+    const format = (value: number) => v.kind === 'probability' ? pct(value, 2)
+      : v.kind === 'count' ? num(value, 1)
+        : money(value, unit, { signed: caution });
+    const confidence = resultConfidence(source,
+      !Number.isFinite(v.value) ? 'unavailable' : v.basis === 'exact' ? 'exact' : 'monte-carlo',
+      v.reservoir ? [RESERVOIR_LIMIT] : undefined);
+    return <Stat
+      label={label}
+      value={confidence.level === 'UNAVAILABLE' ? '—' : beginner && v.kind === 'probability' ? freq(v.value) : format(v.value)}
+      tone={caution ? 'caution' : 'neutral'}
+      basis={confidence}
+      sub={v.n !== null && Number.isFinite(v.value)
+        ? `${v.lower !== null && v.upper !== null ? `95% 구간 ${format(v.lower)} ~ ${format(v.upper)} · ` : ''}n=${v.n.toLocaleString()}`
+        : undefined}
+    />;
+  };
   return (
     <div>
       <PageHeader
@@ -112,59 +140,33 @@ export function RiskLab() {
         }
       />
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="risk-stats">
-        <Stat
-          label={<Term id="ev">기대손익</Term>}
-          value={money(ep, unit, { signed: true })}
-          tone="caution"
-          basis={!!exact}
-          sub="플레이하지 않음: 0원"
-        />
-        <Stat
-          label="하위 1% 손익"
-          value={money(s.profit.quantiles.p01, unit, { signed: true })}
-          tone="caution"
-          basis={false}
-          sub={beginner ? '100번 중 1번은 이보다 나쁨' : undefined}
-        />
-        <Stat
-          label="하위 5% 손익"
-          value={money(s.profit.quantiles.p05, unit, { signed: true })}
-          tone="caution"
-          basis={false}
-        />
-        <Stat
-          label={<Term id="cvar">CVaR 5%</Term>}
-          value={money(s.profit.tail.cvar, unit, { signed: true })}
-          tone="caution"
-          basis={false}
-          sub="나쁜 5% 결과의 평균"
-        />
-        <Stat
-          label={<Term id="drawdown">평균 최대 낙폭</Term>}
-          value={money(s.maxDrawdown.mean, unit)}
-          basis={false}
-          sub={`95번째 백분위 ${money(s.maxDrawdown.p95, unit)}`}
-        />
-        <Stat
-          label="최장 연패 (평균)"
-          value={s.longestLosingStreak.mean.toFixed(1)}
-          basis={false}
-          sub={`95번째 백분위 ${s.longestLosingStreak.p95} · 최대 ${s.longestLosingStreak.max}`}
-        />
+        {metric('expected-profit', <Term id="ev">기대손익</Term>, true)}
+        {metric('p-loss', '손실로 끝날 확률', true)}
+        {metric('q01', '하위 1% 손익', true)}
+        {metric('q05', '하위 5% 손익', true)}
+        {metric('cvar05', <Term id="cvar">CVaR 5%</Term>, true)}
+        {metric('max-drawdown', <Term id="drawdown">평균 최대 낙폭</Term>)}
+        {metric('drawdown-median', '최대 낙폭 중앙값')}
+        {metric('drawdown-p95', '최대 낙폭 p95')}
+        {metric('drawdown-max', '최대 낙폭 최댓값')}
+        {metric('losing-streak', '최장 연패 (평균)')}
+        <Stat label="최장 연패 최댓값" value={num(s.longestLosingStreak.max)} basis={estimate}
+          sub={`p95 ${num(s.longestLosingStreak.p95)} · n=${s.meta.sessions.toLocaleString()}`} />
+        {metric('p-bankrupt', TERMINATION_RISK_METRICS.fundsExhausted.label, true)}
+        {metric('p-stop-loss', TERMINATION_RISK_METRICS.lossLimit.label, true)}
         <Stat
           label="계속할 수 없게 됨"
-          value={
-            beginner ? freq(s.probabilities.unableToContinue.p) : pct(s.probabilities.unableToContinue.p)
-          }
+          value={beginner ? freq(unable.p) : pct(unable.p)}
+          basis={resultConfidence(source, exact ? 'exact' : 'monte-carlo')}
           tone="caution"
-          basis={false}
-          sub="손실 한도·자금 부족·테이블 한도"
+          sub={`손실 한도·자금 고갈·테이블 한도${unable.lower !== null && unable.upper !== null
+            ? ` · 95% 구간 ${pct(unable.lower)} ~ ${pct(unable.upper)} · n=${s.meta.sessions.toLocaleString()}` : ''}`}
         />
         <Stat
           label="최악의 세션"
           value={money(s.profit.min, unit, { signed: true })}
           tone="caution"
-          basis={false}
+          basis={estimate}
           sub={`최고 ${money(s.profit.max, unit, { signed: true })}`}
         />
       </div>
@@ -177,7 +179,7 @@ export function RiskLab() {
             title="손실 초과 확률 P(손실 ≥ x)"
             option={le.option}
             table={le.table}
-            exact={false}
+            confidence={resultConfidence(source, 'monte-carlo', s.distributions.lossExceedance.approximate ? [RESERVOIR_LIMIT] : undefined)}
             note={
               s.distributions.lossExceedance.approximate
                 ? '메모리 한도 초과로 표본 기반 근사입니다.'
@@ -192,7 +194,7 @@ export function RiskLab() {
             title="생존 곡선 — 회차별 계속 진행 중인 세션 비율"
             option={sv.option}
             table={sv.table}
-            exact={false}
+            confidence={estimate}
           />
         )}
         {sb && (
@@ -202,7 +204,7 @@ export function RiskLab() {
             title="세션 중 최장 연패 분포"
             option={sb.option}
             table={sb.table}
-            exact={false}
+            confidence={estimate}
           />
         )}
         {streak && (
@@ -211,7 +213,10 @@ export function RiskLab() {
               현재 전략의 상태 기계를 그대로 실행한 값입니다. 확률은 무승부를 제외한 패배 확률{' '}
               {pct(streak.q, 2)}로, {streak.n}판을 모두 진행할 때 그 길이 이상의 연패가 한 번이라도 나올
               확률입니다.
-              <Basis exact />
+              <Basis confidence={resultConfidence(source, 'exact', [{
+                ko: '무승부와 세션 중간 종료를 제외한 이론적 회차 수를 가정합니다.',
+                en: 'Assumes the stated number of decided rounds without early session termination.',
+              }])} />
             </p>
             <DataTable
               caption="연패 길이별 필요 베팅액"

@@ -2,6 +2,7 @@
  * User-definable strategies: a custom step sequence (1-3-2-6 is a preset of it) and the no-play baseline.
  * The composite strategy lives in registry.ts because it instantiates other strategies by id.
  */
+import { MAX_CONFIG_MONEY, MoneyError } from '@oddscope/shared';
 import { StatefulStrategy, type BetResult, type Strategy, type StrategyContext } from './types';
 
 // ------------------------------------------------------------------------------------------------
@@ -42,19 +43,39 @@ export function validateSequenceParams(p: SequenceParams): string[] {
   return e;
 }
 
+function sequenceStake(units: number, baseUnit: number): number {
+  const stake = units * baseUnit;
+  if (!Number.isSafeInteger(baseUnit) || baseUnit <= 0 || !Number.isSafeInteger(stake) || stake > MAX_CONFIG_MONEY) {
+    throw new MoneyError('단계 수열의 배수 × 기본 단위는 1조 이하의 안전한 정수 금액이어야 합니다.');
+  }
+  return stake;
+}
+
+/** With a uniform move rule at each step, completion is reachable iff a possible result advances. */
+export function sequenceWarnings(p: SequenceParams, possible: { win: boolean; loss: boolean } = { win: true, loss: true }): string[] {
+  if ((possible.win && p.onWin === 'next') || (possible.loss && p.onLoss === 'next')) return [];
+  return ['이 수열은 스스로 끝나지 않으며 종료 조건이 세션을 끝냅니다.'];
+}
+
 interface SeqState {
   i: number;
   stop: boolean;
 }
 
 export class SequenceStrategy extends StatefulStrategy<SeqState> {
+  readonly warnings: string[];
+
   constructor(
     id: string,
     private readonly p: SequenceParams,
+    baseUnit = 1,
+    possible?: { win: boolean; loss: boolean },
   ) {
     super(id, () => ({ i: 0, stop: false }));
     const errors = validateSequenceParams(p);
     if (errors.length) throw new Error(`sequence: ${errors.join('; ')}`);
+    sequenceStake(Math.max(...p.units), baseUnit);
+    this.warnings = sequenceWarnings(p, possible);
   }
   override get wantsStop(): boolean {
     return this.s.stop;
@@ -63,7 +84,7 @@ export class SequenceStrategy extends StatefulStrategy<SeqState> {
     return this.s.i;
   }
   nextStake(ctx: StrategyContext): number {
-    return this.p.units[this.s.i]! * ctx.baseUnit;
+    return sequenceStake(this.p.units[this.s.i]!, ctx.baseUnit);
   }
   onResult(result: BetResult): void {
     const move = result === 'win' ? this.p.onWin : this.p.onLoss;

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
 import { replayChart, type ReplayData } from '../charts/builders';
 import { money } from '../lib/format';
+import { configCalculationSource, resultConfidence } from '../lib/confidence';
 import { CancelledError, runCompute } from '../sim/pool';
 import { useSettings } from '../state/settings';
 import { Button, Field, Notice, NumberInput } from './ui';
@@ -191,7 +192,7 @@ export function ReplayPanel({
               title={`세션 #${data.sessionIndex} 경로 재생`}
               option={built.option}
               table={built.table}
-              exact={false}
+              confidence={resultConfidence(configCalculationSource(config.model), 'monte-carlo')}
               height={300}
               note={`이미 계산된 가상 세션 하나를 회차 순서대로 다시 보여줍니다(시드 ${summary.meta.seed}, 세션 번호 ${data.sessionIndex}). 개별 세션은 평균과 크게 다를 수 있으며 다음 결과를 예측하지 않습니다.${reducedMotion ? ' 애니메이션 줄이기 설정 중에는 재생 버튼 대신 이동 버튼과 슬라이더를 사용하세요.' : ''}`}
             />

@@ -143,3 +143,10 @@ packages/
 | 차트 | 모두 `charts/builders.ts`의 순수 함수. 새 빌더: `riskRadar`, `replayChart`, `sensitivityCharts`, `strategyStateGraph`, `lossChainChart`, `streakChart`, `longestRunChart`, `dilutionCharts`, `replacementChart`, `llnCharts`. `EChart`는 화면 근처에서만(또는 유휴 시간에 하나씩) 초기화 |
 | 성능 측정 | `web/e2e/perf.spec.ts` (`pnpm e2e:perf`) — 5천~100만 세션의 벽시계 시간, 최대·p99 프레임 간격, 화면 스레드 힙(Chromium 정밀 메모리), 오류. `PERF_BASE_URL`로 다른 빌드(예: PHASE 2)를 같은 조건에서 측정 |
 | 브라우저 검증 | Chromium 전체 스펙, Firefox·WebKit 교차 엔진 스펙(Playwright 데스크톱 엔진 — 실기기 iOS/Android 아님) |
+
+## 12. PHASE 4
+
+- `shared/src/provenance.ts`의 `calcConfidence()`는 계산 방법, 자료 신뢰도, 레지스트리 상태 및 근사 사유에서 `EXACT`, `ESTIMATED`, `PARTIAL`, `UNVERIFIED`, `UNAVAILABLE`을 판정합니다. 출처 불일치나 미검증 자료가 계산 방법보다 우선합니다. 공개 RTP는 회차당 평균만 뒷받침합니다. DP가 상태·시간 예산을 넘으면 전환 사유와 몬테카를로 결과를 표시합니다.
+- 정확 DP Worker는 최종 분포에서 중앙값, 하위 1%·5% 분위수, CVaR 5%, 손실 확률을 계산합니다. 저장 결과에 DP 분위수가 없으면 몬테카를로 요약을 사용하고 저수지 표본에는 `PARTIAL`을 표시합니다. CVaR는 하위 확률질량의 가중평균이며 경계 질량은 필요한 만큼 포함합니다. 집계 Worker는 최대 낙폭의 중앙값·p95·관측 최댓값과 최장 연패 분포를 제공합니다. 세션별 배열을 보존하지 못하면 일부 낙폭 분위수와 연패 분포를 계산할 수 없습니다.
+- `content/src/metrics.ts`의 위험 지표가 공유 종료 사유 정의를 사용합니다. 자금 고갈은 `BANKRUPT + INSUFFICIENT_FUNDS`, 손실 한도 도달은 `STOP_LOSS`입니다. 테이블 한도는 별도 종료 사유이며 생존 확률에는 세 사건의 여사건을 사용합니다.
+- 단계 수열의 베팅액과 복합 전략의 전환 조건을 생성 시 확인합니다. 완료 경로가 없는 수열과 구조·회차·가용 자금으로 도달 불가능함을 확인한 복합 단계에는 경고를 표시합니다. 세션 컴파일은 연승·연패 제한 및 시간 환산 범위를 확인합니다. 금액 합산이 안전 정수 범위를 벗어나면 해당 실행을 `MoneyError`로 중단합니다. 웹 입력의 잘못된 초안은 수정하거나 해당 입력을 닫을 때까지 실행을 막습니다.

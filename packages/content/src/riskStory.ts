@@ -6,8 +6,9 @@
  * Never recommends a stake, a strategy or a way to reach a target.
  */
 import type { SimulationSummary } from '@oddscope/simulation';
+import { CALC_CONFIDENCE_LABELS, type CalcConfidence } from '@oddscope/shared';
 import { naturalFrequency } from './explain';
-import type { ExactValues } from './metrics';
+import { TERMINATION_RISK_METRICS, terminationProbability, type ExactValues } from './metrics';
 
 export interface RiskStoryInput {
   summary: SimulationSummary;
@@ -15,6 +16,7 @@ export interface RiskStoryInput {
   unit: string;
   /** Base stake (one unit) — used to put money amounts in perspective. */
   baseUnit: number;
+  basis?: CalcConfidence;
 }
 
 export interface RiskPoint {
@@ -40,13 +42,14 @@ export function riskStory(input: RiskStoryInput): RiskStory {
   const ev = exact ? exact.expectedProfit : s.profit.mean;
   const wagered = exact ? exact.expectedWagered : s.wagered.mean;
   const rp = (k: string, est: number) => (exact ? (exact.reasonProbabilities[k] ?? 0) : est);
-  const pLossEnd = exact ? null : s.probabilities.profitNegative.p;
+  const pLossEnd = exact ? exact.metrics?.pLoss ?? exact.pProfitNegative ?? null : s.probabilities.profitNegative.p;
   const pWinEnd = exact ? null : s.probabilities.profitPositive.p;
-  const pStop = rp('STOP_LOSS', s.reasons.STOP_LOSS.p);
-  const pBust = rp('BANKRUPT', s.reasons.BANKRUPT.p) + rp('INSUFFICIENT_FUNDS', s.reasons.INSUFFICIENT_FUNDS.p);
+  const pStop = terminationProbability(s, exact, TERMINATION_RISK_METRICS.lossLimit.reasons).p;
+  const pBust = terminationProbability(s, exact, TERMINATION_RISK_METRICS.fundsExhausted.reasons).p;
   const pTarget = rp('TARGET_REACHED', s.reasons.TARGET_REACHED.p);
-  const basis = exact ? '정확 계산' : `가상 세션 ${n.toLocaleString('ko-KR')}개의 추정`;
-  const q = s.profit.quantiles;
+  const basis = input.basis === 'UNVERIFIED' ? CALC_CONFIDENCE_LABELS.UNVERIFIED.ko
+    : exact ? '정확 계산' : `가상 세션 ${n.toLocaleString('ko-KR')}개의 추정`;
+  const q = { ...s.profit.quantiles, p01: exact?.metrics?.q01 ?? s.profit.quantiles.p01, p05: exact?.metrics?.q05 ?? s.profit.quantiles.p05 };
 
   const headline =
     ev < 0
@@ -59,20 +62,23 @@ export function riskStory(input: RiskStoryInput): RiskStory {
   if (pLossEnd !== null) {
     keyRisks.push({ id: 'loss-share', title: '손실로 끝나는 세션', tone: 'caution', text: `${naturalFrequency(pLossEnd)} (${pct(pLossEnd)}) 세션이 손실로 끝납니다.` });
   }
-  if (pStop + pBust > 0) {
+  if (pBust > 0) {
     keyRisks.push({
       id: 'ruin',
-      title: '손실 한도 도달·자금 고갈',
+      title: TERMINATION_RISK_METRICS.fundsExhausted.label,
       tone: 'caution',
-      text: `${naturalFrequency(pStop + pBust)} 세션이 손실 한도에 닿거나 자금이 바닥나 끝납니다${pBust > 0 && pStop > 0 ? ` (손실 한도 ${pct(pStop)}, 자금 고갈 ${pct(pBust)})` : ''}.`,
+      text: `${naturalFrequency(pBust)} 세션이 자금 고갈로 끝납니다.`,
     });
+  }
+  if (pStop > 0) {
+    keyRisks.push({ id: 'stop-loss', title: TERMINATION_RISK_METRICS.lossLimit.label, tone: 'caution', text: `${naturalFrequency(pStop)} 세션이 손실 한도에 도달합니다.` });
   }
   if (Number.isFinite(q.p05) && q.p05 < 0) {
     keyRisks.push({
       id: 'tail',
       title: '운이 나쁜 경우',
       tone: 'caution',
-      text: `100번 중 5번은 ${won(-q.p05, unit)} 이상 잃고, 그 나쁜 5%의 평균 손실은 ${won(-s.profit.tail.cvar, unit)}입니다.`,
+      text: `하위 5% 손익의 경계는 ${signedWon(q.p05, unit)}이고, 하위 5% 확률질량의 평균 손익은 ${signedWon(exact?.metrics?.cvar05 ?? s.profit.tail.cvar, unit)}입니다.`,
     });
   }
   if (s.maxDrawdown.p95 > 0) {

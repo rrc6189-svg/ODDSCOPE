@@ -250,7 +250,7 @@ export interface TailRisk {
   alpha: number;
   /** Value-at-Risk style quantile: the α-quantile of profit (e.g. 5% worst threshold). */
   quantile: number;
-  /** Conditional Value-at-Risk / Expected Shortfall: mean of the worst ⌈α·n⌉ outcomes. */
+  /** Expected Shortfall: mean of the lowest α probability mass, weighting the boundary sample. */
   cvar: number;
   tailCount: number;
 }
@@ -259,10 +259,13 @@ export interface TailRisk {
 export function lowerTailRisk(sorted: ArrayLike<number>, alpha = 0.05): TailRisk {
   const n = sorted.length;
   if (n === 0) return { alpha, quantile: NaN, cvar: NaN, tailCount: 0 };
-  const k = Math.max(1, Math.ceil(alpha * n));
+  const mass = alpha * n;
+  if (!(mass > 0 && alpha <= 1)) throw new RangeError('alpha must be in (0, 1]');
+  const k = Math.ceil(mass);
   let s = 0;
-  for (let i = 0; i < k; i++) s += sorted[i]!;
-  return { alpha, quantile: quantileSorted(sorted, alpha), cvar: s / k, tailCount: k };
+  for (let i = 0; i < k - 1; i++) s += sorted[i]!;
+  s += sorted[k - 1]! * (mass - (k - 1));
+  return { alpha, quantile: quantileSorted(sorted, alpha), cvar: s / mass, tailCount: k };
 }
 
 export interface Histogram {

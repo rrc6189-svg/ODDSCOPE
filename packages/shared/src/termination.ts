@@ -24,6 +24,12 @@ export const TERMINATION_REASONS = [
 
 export type TerminationReason = (typeof TERMINATION_REASONS)[number];
 
+/** Disjoint reason groups used by session risk metrics. */
+export const RISK_TERMINATION_REASONS = {
+  fundsExhausted: ['BANKRUPT', 'INSUFFICIENT_FUNDS'],
+  lossLimit: ['STOP_LOSS'],
+} as const satisfies Record<string, readonly TerminationReason[]>;
+
 /**
  * Priority when several post-round conditions are true after the same round (lower = wins).
  * Capital-related outcomes come first because they are the most consequential for the user.

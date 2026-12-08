@@ -24,6 +24,7 @@ import {
   Term,
 } from '../components/ui';
 import { freq, num, pct } from '../lib/format';
+import { calculationSource, resultConfidence } from '../lib/confidence';
 import { useLab } from '../state/lab';
 import { useSettings } from '../state/settings';
 
@@ -43,6 +44,7 @@ export function GameLab() {
   const [presetKey, setKey] = useState(inputs.presetKey);
   const preset = findPreset(presetKey) ?? MODEL_PRESETS[0]!;
   const model = useMemo(() => buildModel(preset.spec), [preset]);
+  const confidence = resultConfidence(calculationSource(model.confidence, preset.key, model.paytable?.status === 'conflicting-sources'), 'exact');
   const [betId, setBetId] = useState(
     model.bets.some((b) => b.id === inputs.betId) ? inputs.betId : preset.defaultBet,
   );
@@ -61,7 +63,7 @@ export function GameLab() {
           return {
             label: `${p.short.ko} — ${m.bets.find((b) => b.id === p.defaultBet)!.name.ko}`,
             houseEdge: analyzeBet(m, p.defaultBet).houseEdge,
-            flag: m.paytable?.status === 'conflicting-sources' ? '출처 불일치' : '',
+            flag: resultConfidence(calculationSource(m.confidence, p.key, m.paytable?.status === 'conflicting-sources'), 'exact').level === 'UNVERIFIED' ? '자료 미검증' : '',
           };
         }),
       ),
@@ -79,7 +81,7 @@ export function GameLab() {
     <div>
       <PageHeader
         title="게임 랩"
-        lead="게임별 결과 공간, 확률, 배당, 기대값, 하우스 엣지, 분산을 확인합니다. 모든 확률은 규칙에서 정확히 계산했고, 공개 출처의 값과 자동 테스트로 대조했습니다."
+        lead="게임별 결과 공간, 확률, 배당, 기대값, 하우스 엣지, 분산을 확인합니다. 계산 유형과 출처 검증 상태를 함께 표시합니다."
         actions={
           <button
             type="button"
@@ -143,7 +145,7 @@ export function GameLab() {
             )}
 
             <div className="grid gap-3 lg:grid-cols-3">
-              <Card title={bet.name.ko} id="bet-card" className="lg:col-span-1">
+              <Card title={bet.name.ko} actions={<Basis confidence={confidence} />} id="bet-card" className="lg:col-span-1">
                 <p className="mb-3 text-[13px] text-ink-2">{bet.description?.ko}</p>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
                   <dt className="text-muted">
@@ -172,7 +174,7 @@ export function GameLab() {
                       <dd className="num text-right">{a.variance.toFixed(4)}</dd>
                       <dt className="text-muted">결정된 베팅 기준 엣지</dt>
                       <dd className="num text-right">{pct(a.houseEdgePerResolvedBet, 3)}</dd>
-                      <dt className="text-muted">정확 기대값 (유리수)</dt>
+                      <dt className="text-muted">모델 기대값 (유리수)</dt>
                       <dd className="num col-span-2 text-right text-[11px] break-all text-ink-2">
                         {a.evExact ? `${a.evExact.num}/${a.evExact.den}` : '—'}
                       </dd>
@@ -198,7 +200,7 @@ export function GameLab() {
                 title="베팅 결과 분포 (1단위당 순손익)"
                 option={dist.option}
                 table={dist.table}
-                exact
+                confidence={confidence}
                 className="lg:col-span-2"
                 note="한 판의 가능한 결과와 확률입니다. 막대 높이의 가중 평균이 기대값입니다."
               />
@@ -210,7 +212,7 @@ export function GameLab() {
                 title={`${preset.short.ko} — 베팅별 하우스 엣지`}
                 option={heBars.option}
                 table={heBars.table}
-                exact
+                confidence={confidence}
                 height={Math.max(220, analyses.length * 22 + 40)}
               />
               <ChartCard
@@ -218,7 +220,7 @@ export function GameLab() {
                 title="게임·변형별 하우스 엣지 (기본 베팅)"
                 option={allGames.option}
                 table={allGames.table}
-                exact
+                confidence={resultConfidence({ data: allGames.table.rows.some((row) => row.includes('자료 미검증')) ? 'unverified' : 'exact-computed' }, 'exact')}
                 height={420}
                 note="같은 게임이라도 규칙·배당표에 따라 하우스 엣지가 다릅니다. 노커미션 바카라는 ‘6으로 이긴 뱅커 1:2 지급’ 규칙 기준입니다."
               />
@@ -248,7 +250,7 @@ export function GameLab() {
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[13px]">
                   <dt className="text-muted">확률</dt>
                   <dd className="flex items-center gap-2">
-                    <Basis exact /> 규칙에서 정확 계산 (결과 {model.outcomes.length}가지)
+                    <Basis confidence={confidence} /> 게임 규칙 기준 (결과 {model.outcomes.length}가지)
                   </dd>
                   <dt className="text-muted">배당표</dt>
                   <dd>{PAYTABLE_LABEL[model.paytable?.status ?? 'single-source']}</dd>
@@ -280,7 +282,7 @@ export function GameLab() {
               </Card>
             </div>
 
-            <Card title="전체 베팅 표" id="bet-table" className="mt-3" dense>
+            <Card title="전체 베팅 표" actions={<Basis confidence={confidence} />} id="bet-table" className="mt-3" dense>
               <DataTable
                 caption="베팅별 확률과 하우스 엣지"
                 testId="bets-table"
@@ -309,7 +311,7 @@ export function GameLab() {
               />
             </Card>
 
-            <Card title="구조만 준비된 게임" id="complex-games" className="mt-3" dense>
+            <Card title="구조만 준비된 게임" actions={<Basis confidence={resultConfidence({ data: 'rtp-only' }, 'unavailable')} />} id="complex-games" className="mt-3" dense>
               <p className="mb-2 text-[13px] text-ink-2">
                 아래 게임은 플레이어 결정이나 랜덤 배수 분포가 필요해 이번 단계에서는 데이터 구조만
                 준비했습니다. 공개 RTP 하나만으로는 결과 분포(분산·꼬리)를 알 수 없으므로 수치를 만들지

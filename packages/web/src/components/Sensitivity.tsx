@@ -3,11 +3,13 @@
  * (exact DP when it fits, otherwise a small Monte Carlo run with 95% intervals). Debounced, cancellable, cached.
  * It never searches for or marks a "best" value.
  */
+import { TERMINATION_RISK_METRICS } from '@oddscope/content';
 import type { SerializableSessionConfig } from '@oddscope/simulation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
 import { sensitivityCharts, type SensitivityRow } from '../charts/builders';
 import { money, pct } from '../lib/format';
+import { configCalculationSource, RESERVOIR_LIMIT, resultConfidence } from '../lib/confidence';
 import { CancelledError, runCompute } from '../sim/pool';
 import { useSettings, type UnitLabel } from '../state/settings';
 import { Basis, Notice, Select, Stat } from './ui';
@@ -125,10 +127,14 @@ function computePoint(cfg: SerializableSessionConfig, x: number, seed: number) {
             pRuin: v.pRuin,
             pRuinLower: v.pRuinLower,
             pRuinUpper: v.pRuinUpper,
+            pStop: v.pStop,
+            pStopLower: v.pStopLower,
+            pStopUpper: v.pStopUpper,
             pTarget: v.pTarget,
             pTargetLower: v.pTargetLower,
             pTargetUpper: v.pTargetUpper,
             q05: v.q05,
+            reservoir: v.reservoir,
             sessions: v.sessions,
           },
           fallback: v.fallback,
@@ -222,6 +228,7 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
 
   const point = tagged && tagged.p === param && tagged.cfg === config ? tagged.e : null;
   const fmtX = fmtFor(param, unit);
+  const source = useMemo(() => configCalculationSource(config.model), [config.model]);
   const rows = useMemo(() => {
     const out = new Map<number, SensitivityRow>();
     for (const [x, e] of Object.entries(grid)) if ('row' in e) out.set(Number(x), e.row);
@@ -229,12 +236,17 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
     return [...out.values()];
   }, [grid, point]);
   const charts = useMemo(
-    () => (rows.length >= 2 ? sensitivityCharts(rows, cur, PARAM_LABELS[param], fmtX, unit) : null),
-    [rows, cur, param, fmtX, unit],
+    () => (rows.length >= 2 ? sensitivityCharts(rows, cur, PARAM_LABELS[param], fmtX, unit, source) : null),
+    [rows, cur, param, fmtX, unit, source],
   );
   const errors = Object.entries(grid).filter(([, e]) => 'error' in e);
   const pending = range.grid.length - Object.keys(grid).length;
   const pr = point && 'row' in point ? point : null;
+  const confidence = pr ? resultConfidence(source, pr.row.method) : undefined;
+  const chartMethod = rows.every((r) => r.method === 'exact') ? 'exact' : 'monte-carlo';
+  const probabilityInterval = (lo: number, hi: number) => pr?.row.sessions
+    ? `95% ${pct(lo, 1)}–${pct(hi, 1)} · n=${pr.row.sessions.toLocaleString()}`
+    : undefined;
 
   return (
     <div className="space-y-3" data-testid="sensitivity-panel">
@@ -283,40 +295,39 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
               label="기대손익"
               value={money(pr.row.expectedProfit, unit, { signed: true })}
               tone="caution"
-              basis={pr.row.method === 'exact'}
-              sub={
-                pr.row.method === 'exact'
-                  ? '정확값'
-                  : `95% ${money(pr.row.expectedProfitLower, unit, { signed: true })} ~ ${money(pr.row.expectedProfitUpper, unit, { signed: true })}`
-              }
-            />
-            <Stat
-              label="손실 한도·자금 고갈"
-              value={pct(pr.row.pRuin, 1)}
-              tone="caution"
-              basis={pr.row.method === 'exact'}
+              basis={confidence}
               sub={
                 pr.row.method === 'exact'
                   ? undefined
-                  : `95% ${pct(pr.row.pRuinLower, 1)}–${pct(pr.row.pRuinUpper, 1)}`
+                  : `95% ${money(pr.row.expectedProfitLower, unit, { signed: true })} ~ ${money(pr.row.expectedProfitUpper, unit, { signed: true })} · n=${pr.row.sessions?.toLocaleString()}`
               }
+            />
+            <Stat
+              label={TERMINATION_RISK_METRICS.fundsExhausted.label}
+              value={pct(pr.row.pRuin, 1)}
+              tone="caution"
+              basis={confidence}
+              sub={probabilityInterval(pr.row.pRuinLower, pr.row.pRuinUpper)}
+            />
+            <Stat
+              label={TERMINATION_RISK_METRICS.lossLimit.label}
+              value={pct(pr.row.pStop, 1)}
+              tone="caution"
+              basis={confidence}
+              sub={probabilityInterval(pr.row.pStopLower, pr.row.pStopUpper)}
             />
             <Stat
               label="목표 도달"
               value={pct(pr.row.pTarget, 1)}
-              basis={pr.row.method === 'exact'}
-              sub={
-                pr.row.method === 'exact'
-                  ? undefined
-                  : `95% ${pct(pr.row.pTargetLower, 1)}–${pct(pr.row.pTargetUpper, 1)}`
-              }
+              basis={confidence}
+              sub={probabilityInterval(pr.row.pTargetLower, pr.row.pTargetUpper)}
             />
             <Stat
               label="하위 5% 손익"
               value={money(pr.row.q05, unit, { signed: true })}
               tone="caution"
-              basis={pr.row.method === 'exact'}
-              sub={pr.row.method === 'exact' ? '정확 분포' : `n=${SESSIONS.toLocaleString()}`}
+              basis={resultConfidence(source, pr.row.method, pr.row.reservoir ? [RESERVOIR_LIMIT] : undefined)}
+              sub={pr.row.sessions ? `n=${pr.row.sessions.toLocaleString()}` : undefined}
             />
           </>
         ) : point && 'error' in point ? (
@@ -333,11 +344,11 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
         ) : pr ? (
           pr.row.method === 'exact' ? (
             <>
-              <Basis exact /> 정확 계산(동적 계획법)
+              <Basis confidence={confidence} /> 정확 계산(동적 계획법)
             </>
           ) : (
             <>
-              <Basis exact={false} /> 몬테카를로 {SESSIONS.toLocaleString()}세션 (시드 {seed}) — 정확 계산
+              <Basis confidence={confidence} /> 몬테카를로 {SESSIONS.toLocaleString()}세션 (시드 {seed}) — 정확 계산
               생략 사유:{' '}
               {pr.fallback === 'state-limit'
                 ? '상태 수 한도'
@@ -363,8 +374,8 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
             title={`${PARAM_LABELS[param]}에 따른 기대손익·하위 5%`}
             option={charts.money.option}
             table={charts.money.table}
-            exact={rows.every((r) => r.method === 'exact')}
-            note="채운 점은 정확값, 빈 점은 추정값이며 음영은 95% 신뢰구간입니다. 점선은 현재 설정입니다."
+            confidence={resultConfidence(source, chartMethod, rows.some((r) => r.reservoir) ? [RESERVOIR_LIMIT] : undefined)}
+            note="채운 점은 DP, 빈 점은 몬테카를로이며 음영은 95% 신뢰구간입니다. 세로 점선은 현재 설정입니다."
           />
           <ChartCard
             id="chart-sens-prob"
@@ -372,8 +383,7 @@ export function SensitivityPanel({ config, seed }: { config: SerializableSession
             title={`${PARAM_LABELS[param]}에 따른 종료 확률`}
             option={charts.prob.option}
             table={charts.prob.table}
-            exact={rows.every((r) => r.method === 'exact')}
-            note="손실 한도·자금 고갈과 목표 도달은 서로 다른 종료 사건입니다."
+            confidence={resultConfidence(source, chartMethod)}
           />
         </div>
       )}

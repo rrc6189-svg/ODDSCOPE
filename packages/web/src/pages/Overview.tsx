@@ -7,6 +7,7 @@ import { houseEdgeBars } from '../charts/builders';
 import { KeyStats } from '../components/Results';
 import { Card, Notice, PageHeader, Stat } from '../components/ui';
 import { pct } from '../lib/format';
+import { configCalculationSource, resultConfidence } from '../lib/confidence';
 import { useRun } from '../state/run';
 
 export function Overview() {
@@ -16,7 +17,12 @@ export function Overview() {
     const items = MODEL_PRESETS.map((p) => {
       const m = buildModel(p.spec);
       const bet = m.bets.find((b) => b.id === p.defaultBet)!;
-      return { label: `${p.short.ko.split(' · ')[0]} · ${p.short.ko.split(' · ')[1] ?? ''} — ${bet.name.ko}`, houseEdge: analyzeBet(m, p.defaultBet).houseEdge };
+      const confidence = resultConfidence(configCalculationSource(p.spec, p.key), 'exact');
+      return {
+        label: `${p.short.ko.split(' · ')[0]} · ${p.short.ko.split(' · ')[1] ?? ''} — ${bet.name.ko}`,
+        houseEdge: analyzeBet(m, p.defaultBet).houseEdge,
+        flag: confidence.level === 'UNVERIFIED' ? '자료 미검증' : '',
+      };
     });
     return houseEdgeBars(items);
   }, []);
@@ -29,6 +35,7 @@ export function Overview() {
     [],
   );
   const implemented = GAME_CATALOG.filter((g) => g.status === 'implemented').length;
+  const aggregateConfidence = resultConfidence({ data: he.table.rows.some((row) => row.includes('자료 미검증')) ? 'unverified' : 'exact-computed' }, 'exact');
 
   return (
     <div>
@@ -39,12 +46,12 @@ export function Overview() {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Stat label="분석 가능한 게임" value={`${implemented}종`} sub={`${MODEL_PRESETS.length}개 규칙 변형`} />
         <Stat label="베팅 전략" value={`${STRATEGY_DEFINITIONS.length}종`} sub="종료 조건·제약 별도" />
-        <Stat label="가장 낮은 하우스 엣지" value={pct(lowest.he, 2)} sub={`${lowest.p.short.ko} — ${lowest.b.name.ko}`} basis />
-        <Stat label="기대값이 양수인 베팅" value="0개" sub="모든 게임·베팅에서 음수" tone="caution" basis />
+        <Stat label="가장 낮은 하우스 엣지" value={pct(lowest.he, 2)} sub={`${lowest.p.short.ko} — ${lowest.b.name.ko}`} basis={aggregateConfidence} />
+        <Stat label="기대값이 양수인 베팅" value="0개" sub="모든 게임·베팅에서 음수" tone="caution" basis={aggregateConfidence} />
       </div>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <ChartCard id="chart-overview-he" title="게임·변형별 하우스 엣지 (기본 베팅)" option={he.option} table={he.table} exact height={420} note="하우스 엣지 = 베팅 1단위당 평균 손실 비율. 낮을수록 손실 속도가 느리지만 0이 되지는 않습니다." />
+        <ChartCard id="chart-overview-he" title="게임·변형별 하우스 엣지 (기본 베팅)" option={he.option} table={he.table} confidence={aggregateConfidence} height={420} note="하우스 엣지 = 베팅 1단위당 평균 손실 비율. 낮을수록 손실 속도가 느리지만 0이 되지는 않습니다." />
         <div className="space-y-3">
           <Card title="시작하기" id="start" dense>
             <ol className="space-y-2 text-[14px] text-ink-2">

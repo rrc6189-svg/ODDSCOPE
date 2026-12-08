@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import type { CalcConfidenceResult } from '@oddscope/shared';
 import { Basis, Card, DataTable } from '../components/ui';
 import { EChart, type EOption } from './EChart';
 
@@ -15,6 +16,7 @@ export function ChartCard(props: {
   /** Brief code (A–J) this chart implements, shown for traceability. */
   code?: string;
   exact?: boolean;
+  confidence?: CalcConfidenceResult;
   option: EOption;
   table: ChartTable;
   height?: number;
@@ -34,7 +36,7 @@ export function ChartCard(props: {
       }
       actions={
         <>
-          {props.exact !== undefined && <Basis exact={props.exact} />}
+          {(props.exact !== undefined || props.confidence) && <Basis exact={props.exact} confidence={props.confidence} />}
           <button
             type="button"
             onClick={() => setShowTable(!showTable)}
