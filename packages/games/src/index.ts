@@ -5,6 +5,7 @@ export * from './baccaratPairs';
 export * from './roulette';
 export * from './dice';
 export * from './cards';
+export * from './blackjack';
 export * from './models';
 export * from './catalog';
 export * from './registry';

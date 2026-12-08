@@ -82,6 +82,8 @@ export function validateRoundModel<O extends string>(model: RoundModel<O>): Mode
   for (const bet of model.bets) {
     if (betIds.has(bet.id)) problems.push(`duplicate bet id "${bet.id}"`);
     betIds.add(bet.id);
+    const maxLoss = bet.maxLossMultiple ?? 1;
+    if (!Number.isSafeInteger(maxLoss) || maxLoss < 1) problems.push(`bet "${bet.id}": invalid maxLossMultiple`);
     for (const o of model.outcomes) {
       const p = bet.payouts[o.id];
       if (!p) {
@@ -91,7 +93,7 @@ export function validateRoundModel<O extends string>(model: RoundModel<O>): Mode
       if (!Number.isSafeInteger(p.num) || !Number.isSafeInteger(p.den) || p.den <= 0) {
         problems.push(`bet "${bet.id}" outcome "${o.id}": invalid payout ${p.num}/${p.den}`);
       }
-      if (p.num / p.den < -1) problems.push(`bet "${bet.id}" outcome "${o.id}": loses more than the stake`);
+      if (-p.num > maxLoss * p.den) problems.push(`bet "${bet.id}" outcome "${o.id}": loss exceeds reserved exposure`);
     }
   }
   if (model.bets.length === 0) problems.push('model has no bets');

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BAC_BO_TIE_PAYS,
   MODEL_PRESETS,
+  REGISTRY_SOURCES,
   analyzeBet,
   baccaratCounts,
   baccaratPairCounts,
@@ -30,6 +31,7 @@ const exactEv = (m: RoundModel, bet: string) => analyzeBet(m, bet).evExact!;
 
 describe('all model presets', () => {
   const phase4 = new Set(['baccarat-player-banker-pair', 'baccarat-super-six', 'dragontiger-evolution']);
+  const assumed = new Set(['blackjack-assumed-s17']);
   for (const preset of MODEL_PRESETS) {
     it(`${preset.key}: valid, exact probabilities sum to 1, default bet exists, negative EV for every bet`, () => {
       const m = buildModel(preset.spec);
@@ -41,8 +43,19 @@ describe('all model presets', () => {
         // No bet in any implemented model has a non-negative expectation.
         expect(analyzeBet(m, b.id).ev, `${preset.key}/${b.id}`).toBeLessThan(0);
       }
-      expect(m.sources.length).toBeGreaterThan(0);
-      expect(m.verifiedOn).toBe(phase4.has(preset.key) ? '2026-12-09' : '2026-11-24');
+      if (assumed.has(preset.key)) {
+        expect(m.sources.length).toBeGreaterThan(0);
+        for (const source of m.sources) {
+          expect(REGISTRY_SOURCES.some((s) => s.url === source.url && s.accessed === source.accessed), source.url).toBe(true);
+        }
+        expect(m.verifiedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(m.sources.some((source) => source.accessed === m.verifiedOn)).toBe(true);
+        expect(m.confidence).toBe('unverified');
+        expect(m.assumptions.length).toBeGreaterThan(0);
+      } else {
+        expect(m.sources.length).toBeGreaterThan(0);
+        expect(m.verifiedOn).toBe(phase4.has(preset.key) ? '2026-12-09' : '2026-11-24');
+      }
       expect(m.paytable).toBeDefined();
     });
   }

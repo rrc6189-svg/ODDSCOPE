@@ -35,11 +35,13 @@ export interface CompiledSession {
   /** Main bet payout per outcome. */
   mainPayouts: Payout[];
   mainRounding: RoundingMode;
+  mainMaxLossMultiple: number;
   /** WIN / LOSS / PUSH of the main bet per outcome. */
   mainClass: Int8Array;
   /** Net profit of all side wagers per outcome (constant stakes). */
   sideProfit: Float64Array;
   sideTotal: number;
+  sideExposure: number;
   sideExpected: number;
   floor: number;
   stopLossLevel: number | null;
@@ -170,9 +172,11 @@ export function compileSession(cfg: SessionConfig, customStopRules: readonly Sto
   });
   const sideProfit = new Float64Array(n);
   let sideTotal = 0;
+  let sideExposure = 0;
   for (const w of cfg.sideWagers) {
     const bet = findBet(model, w.betId);
     sideTotal = addMoney(sideTotal, w.stake);
+    sideExposure = addMoney(sideExposure, mulDiv(w.stake, bet.maxLossMultiple ?? 1, 1));
     model.outcomes.forEach((o, i) => {
       sideProfit[i] = addMoney(sideProfit[i]!, settle(w.stake, bet.payouts[o.id]!, bet.rounding));
     });
@@ -201,9 +205,11 @@ export function compileSession(cfg: SessionConfig, customStopRules: readonly Sto
     probabilities,
     mainPayouts,
     mainRounding: mainBet.rounding,
+    mainMaxLossMultiple: mainBet.maxLossMultiple ?? 1,
     mainClass,
     sideProfit,
     sideTotal,
+    sideExposure,
     sideExpected,
     floor,
     stopLossLevel,
@@ -236,7 +242,8 @@ export function resolveStake(c: CompiledSession, desired: number, available: num
     if (policies.tableMax === 'stop') return { reason: 'TABLE_LIMIT' };
     stake = table.maxBet;
   }
-  const availableForMain = available - c.sideTotal;
+  const afterSideExposure = available - c.sideExposure;
+  const availableForMain = c.mainMaxLossMultiple === 1 ? afterSideExposure : mulDiv(afterSideExposure, 1, c.mainMaxLossMultiple);
   if (stake > availableForMain) {
     if (policies.insufficientFunds === 'stop') return { reason: 'INSUFFICIENT_FUNDS' };
     if (availableForMain < table.minBet) return { reason: 'INSUFFICIENT_FUNDS' };

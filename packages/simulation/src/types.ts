@@ -39,7 +39,7 @@ export interface TableConstraints {
 }
 
 export interface SessionPolicies {
-  /** Required stake larger than the available funds: stop, or bet what remains (rounded down to a chip). */
+  /** Required exposure larger than available funds: stop, or reduce the initial stake to a whole chip. */
   insufficientFunds: 'stop' | 'bet-remaining';
   /** Required stake above the table maximum: stop, or cap the stake at the maximum. */
   tableMax: 'stop' | 'cap';

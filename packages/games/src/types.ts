@@ -31,6 +31,8 @@ export interface BetDef<O extends string = string> {
   description?: LocalizedText;
   /** Commission taken from wins, as a fraction (0.05 = 5%) — informational; the payout already includes it. */
   commission?: number;
+  /** Reserve this many initial stakes to cover a round's possible losses. Defaults to 1. */
+  maxLossMultiple?: number;
   /** Net payout per unit stake for every outcome of the round. */
   payouts: Readonly<Record<O, Payout>>;
   /** Rounding applied to fractional settlements (commission on odd stakes). */

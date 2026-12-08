@@ -4,6 +4,7 @@
  */
 import { createBaccaratModel, dealBaccarat, type BaccaratOptions } from './baccarat';
 import { createBaccaratEitherPairModel, createBaccaratPlayerBankerPairModel, pairFlags, type BaccaratPairOptions } from './baccaratPairs';
+import { createBlackjackModel, type BlackjackRules } from './blackjack';
 import { createAndarBaharModel, createDragonTigerModel, DRAGON_TIGER_RULES, dragonTigerOutcome, type DragonTigerVariant } from './cards';
 import { createBacBoModel, createFanTanModel, createSicBoModel, type SicBoPaytable } from './dice';
 import { createRouletteModel, type RouletteVariant } from './roulette';
@@ -19,6 +20,7 @@ export type ShoeModelSpec =
 
 export type ModelSpec =
   | ShoeModelSpec
+  | { game: 'blackjack'; rules?: BlackjackRules }
   | { game: 'roulette'; variant?: RouletteVariant }
   | { game: 'sic-bo'; paytable?: SicBoPaytable }
   | { game: 'fan-tan' }
@@ -55,6 +57,9 @@ export function buildModel(spec: ModelSpec): RoundModel {
       break;
     case 'baccarat-player-banker-pair':
       model = createBaccaratPlayerBankerPairModel(spec.decks);
+      break;
+    case 'blackjack':
+      model = createBlackjackModel(spec.rules);
       break;
     case 'roulette':
       model = createRouletteModel(spec.variant);
@@ -156,6 +161,7 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
   { key: 'fantan-classic', gameId: 'fan-tan', spec: { game: 'fan-tan' }, defaultBet: 'kwok-1-2', short: { ko: '판탄 · 클래식 (5% 커미션)', en: 'Fan-Tan · classic (5% commission)' } },
   { key: 'bacbo-evolution', gameId: 'bac-bo', spec: { game: 'bac-bo' }, defaultBet: 'player', short: { ko: '박보 · Evolution (출처 불일치 주의)', en: 'Bac Bo · Evolution (source conflict)' } },
   { key: 'andarbahar-classic', gameId: 'andar-bahar', spec: { game: 'andar-bahar' }, defaultBet: 'andar-090', short: { ko: '안다르 바하르 · 1덱', en: 'Andar Bahar · single deck' } },
+  { key: 'blackjack-assumed-s17', gameId: 'blackjack', spec: { game: 'blackjack' }, defaultBet: 'main', short: { ko: '블랙잭 · 가정 규칙 S17', en: 'Blackjack · assumed rules S17' } },
 ];
 
 export function findPreset(key: string): ModelPreset | undefined {

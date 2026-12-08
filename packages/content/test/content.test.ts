@@ -1,4 +1,5 @@
-import { GAME_CATALOG, MODEL_PRESETS, missingForModel } from '@oddscope/games';
+import { DEFERRED_GAMES, GAME_CATALOG, GAME_RULE_REGISTRY, MODEL_PRESETS, buildModel, findRegistryRecord, missingForModel } from '@oddscope/games';
+import { calcConfidence } from '@oddscope/shared';
 import { defineSession, simulate } from '@oddscope/simulation';
 import { STRATEGY_DEFINITIONS } from '@oddscope/strategies';
 import { describe, expect, it } from 'vitest';
@@ -47,12 +48,39 @@ describe('knowledge and glossary', () => {
 });
 
 describe('catalog', () => {
-  it('every implemented game lists presets that exist; complex games are not marked implemented', () => {
-    const keys = new Set(MODEL_PRESETS.map((p) => p.key));
+  it('keeps implemented decision games assumption-labeled and unsupported games deferred', () => {
+    const presets = new Map(MODEL_PRESETS.map((p) => [p.key, p]));
     for (const g of GAME_CATALOG) {
-      if (g.status === 'implemented') for (const k of g.presets!) expect(keys.has(k), k).toBe(true);
-      if (g.engine === 'player-decision' || g.engine === 'random-multiplier') expect(g.status).not.toBe('implemented');
+      if (g.engine === 'random-multiplier') expect(g.status, g.gameId).not.toBe('implemented');
+      if (g.status !== 'implemented') continue;
+      expect(g.presets?.length, g.gameId).toBeGreaterThan(0);
+      for (const key of g.presets!) {
+        const preset = presets.get(key);
+        expect(preset, key).toBeDefined();
+        if (g.engine !== 'player-decision') continue;
+        expect(preset!.short.ko, key).toContain('가정 규칙');
+        const model = buildModel(preset!.spec);
+        expect(model.confidence, key).toBe('unverified');
+        expect(model.assumptions.length, key).toBeGreaterThan(0);
+        const records = GAME_RULE_REGISTRY.filter((r) => r.presets.includes(key));
+        expect(records.length, key).toBeGreaterThan(0);
+        for (const record of records) {
+          expect(record.assumptions.length, record.id).toBeGreaterThan(0);
+          expect(record.status, record.id).not.toBe('VERIFIED');
+          expect(calcConfidence({ method: 'exact', data: model.confidence, registryStatus: record.status }).level).toBe('UNVERIFIED');
+        }
+      }
     }
+    expect(GAME_CATALOG.filter((g) => g.engine === 'player-decision' && g.status === 'implemented').map((g) => g.gameId))
+      .toEqual(['blackjack']);
+
+    for (const id of ['casino-holdem', 'teen-patti', 'texas-holdem-bonus', 'dream-catcher']) {
+      expect(DEFERRED_GAMES.find((g) => g.id === id)?.reason.ko, id).toBeTruthy();
+      expect(MODEL_PRESETS.some((p) => p.gameId === id), id).toBe(false);
+      const record = findRegistryRecord(id);
+      if (record || id !== 'texas-holdem-bonus') expect(record?.implementation, id).toMatch(/^(interface-only|not-implemented)$/);
+    }
+    expect(DEFERRED_GAMES.find((g) => g.id === 'dream-catcher')?.reason.ko).toContain('공식 베팅별 RTP');
   });
   it('an RTP-only multiplier spec is reported as incomplete', () => {
     const missing = missingForModel({

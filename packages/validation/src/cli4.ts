@@ -3,9 +3,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Rational, estimateProportion, sessionRng, wilsonInterval } from '@oddscope/core';
-import { analyzeSideBet, buildModel, createShoeRules, dealBaccarat, findPreset, ShuffledShoe } from '@oddscope/games';
+import { BLACKJACK_ASSUMED_S17, analyzeBet, analyzeSideBet, buildModel, createShoeRules, dealBaccarat, findPreset, findRegistryRecord, registrySource, ShuffledShoe, validateRoundModel } from '@oddscope/games';
 import { ENGINE_VERSION } from '@oddscope/shared';
-import { defineSession, replacementExperiment, shoePositionExperiment, shoeVsIid, tryExactSession } from '@oddscope/simulation';
+import { compileSession, defineSession, replacementExperiment, resolveStake, settleMain, shoePositionExperiment, shoeVsIid, tryExactSession } from '@oddscope/simulation';
+import { BLACKJACK_CHECK_CONFIDENCE, BLACKJACK_CHECK_RULES, compareBlackjackDealer, compareBlackjackRounds } from './blackjackChecks';
 import { PHASE4_SIDE_REFERENCES, registryRtpChecks } from './registryCheck';
 import { exactReducedBaccarat, exactReducedDragonTiger } from './shoeChecks';
 
@@ -21,7 +22,7 @@ function check(ok: boolean): string {
   return ok ? '통과' : '**실패**';
 }
 
-out('# ODDSCOPE PHASE 4 — 유한 슈·사이드 베팅 검증');
+out('# ODDSCOPE PHASE 4 — 유한 슈·사이드 베팅·블랙잭 검증');
 out();
 out(`엔진 ${ENGINE_VERSION} · ` + '생성 명령 `pnpm verify`');
 out();
@@ -172,6 +173,72 @@ for (let i = 0; i < 30_000; i++) {
 const dealt = estimateProportion(dealtPair, 30_000);
 out();
 out(`실제 카드 셔플로 페어 적중률 확인, 시드 59, n=${dealt.n}, ${display(dealt.p, dealt, pct)}. 6448/86320 포함 ${check(dealt.lower <= 6448 / 86320 && 6448 / 86320 <= dealt.upper)}.`);
+out();
+
+out('## 6. 가정 규칙 블랙잭의 정확 분포와 독립 카드 추출');
+out();
+out('가정 규칙 하의 정확값(무한 덱)이며 계산 신뢰도는 UNVERIFIED입니다. 레지스트리의 99.5%는 변형 및 규칙이 특정되지 않아 외부 기준값 대조 없음.');
+out(`순손익은 원 베팅 단위입니다. 평균은 정규 근사, 빈도는 Wilson 개별 ${pct(BLACKJACK_CHECK_CONFIDENCE)} 신뢰구간을 사용합니다. 100개 이하의 대조에 Bonferroni를 적용한 가족 단위 신뢰수준은 99% 이상입니다.`);
+out();
+const times = (x: number) => x.toFixed(6);
+const blackjackTrials = 500_000;
+const blackjackSeed = 281;
+for (const { label, rules } of BLACKJACK_CHECK_RULES) {
+  const model = buildModel({ game: 'blackjack', rules });
+  const result = compareBlackjackRounds(model, rules, blackjackTrials, blackjackSeed);
+  const { ev, variance, houseEdge } = result.analysis;
+  out(`### ${label}`);
+  out();
+  out(`- 카드 직접 추출 ${blackjackTrials.toLocaleString('en-US')}회, 시드 ${blackjackSeed}. 유리수 확률 합 1 ${check(validateRoundModel(model).ok && model.outcomes.every((o) => o.exact !== undefined))}.`);
+  out(`- 정확 EV ${times(ev)}, 분산 ${times(variance)}, 하우스 엣지 ${pct(houseEdge)}. 관측 EV ${display(result.mean.mean, result.mean, times)} ${check(result.mean.lower <= ev && ev <= result.mean.upper)}.`);
+  out(`- 정확 분포 밖의 관측값 0종 ${check(result.unexpected.length === 0)}.`);
+  out();
+  out('| 순손익 배수 | 정확 확률 | 관측 빈도 [CI] | 대조 |');
+  out('|---:|---:|---:|---|');
+  for (const row of result.rows) out(`| ${row.profit} | ${pct(row.expected)} | ${display(row.observed, row, pct)} | ${check(row.lower <= row.expected && row.expected <= row.upper)} |`);
+  out();
+}
+
+out('### 딜러 업카드별 최종 분포');
+out();
+const dealerTrials = 100_000;
+const dealerSeed = 337;
+out(`규칙 및 업카드마다 카드 직접 추출 ${dealerTrials.toLocaleString('en-US')}회, 시드 ${dealerSeed}. 블랙잭 확인 전의 분포입니다.`);
+out();
+out('| 규칙 | 업카드 | 정확 버스트 확률 | 관측 버스트 빈도 [CI] | 정확 질량 합 1 | 대조 |');
+out('|---|---|---:|---:|---|---|');
+for (const h17 of [false, true]) {
+  for (const row of compareBlackjackDealer(h17, dealerTrials, dealerSeed)) {
+    const mass = [...row.dealer.values()].reduce((sum, p) => sum.add(p), Rational.ZERO);
+    out(`| ${h17 ? 'H17' : 'S17'} | ${row.upcard === 1 ? 'A' : row.upcard} | ${pct(row.expected)} | ${display(row.observed, row, pct)} | ${check(mass.equals(Rational.ONE))} | ${check(row.lower <= row.expected && row.expected <= row.upper)} |`);
+  }
+}
+out();
+out('### 규칙 변화와 세션 노출');
+out();
+const blackjack = buildModel({ game: 'blackjack' });
+const baseline = analyzeBet(blackjack, 'main').ev;
+for (const [label, rules] of [
+  ['6:5 블랙잭', { ...BLACKJACK_ASSUMED_S17, blackjackPays: [6, 5] }],
+  ['H17', { ...BLACKJACK_ASSUMED_S17, dealerHitsSoft17: true }],
+  ['스플릿 후 더블 불가', { ...BLACKJACK_ASSUMED_S17, doubleAfterSplit: false }],
+] as const) {
+  const change = analyzeBet(buildModel({ game: 'blackjack', rules }), 'main').ev - baseline;
+  out(`- ${label} 적용 시 기본 규칙 대비 EV 변화 ${times(change)} ${check(change < 0)}.`);
+}
+const blackjackSession = compileSession(defineSession({
+  model: blackjack, betId: 'main', baseUnit: 101, table: { minBet: 1, maxBet: null, chip: 1 },
+}));
+out(`- 원 베팅 101에서 가용 403은 거절, 404는 허용 ${check(resolveStake(blackjackSession, 101, 403).reason === 'INSUFFICIENT_FUNDS' && resolveStake(blackjackSession, 101, 404).stake === 101)}.`);
+const blackjackOutcome = (id: string) => blackjack.outcomes.findIndex((o) => o.id === id);
+out(`- 같은 세션 정산에서 −4배는 −404, 3:2 블랙잭은 151로 내림 ${check(settleMain(blackjackSession, 101, blackjackOutcome('-4')) === -404 && settleMain(blackjackSession, 101, blackjackOutcome('3/2')) === 151)}.`);
+out();
+
+out('## 7. 드림 캐처 보류 근거');
+out();
+const dreamCatcher = findRegistryRecord('dream-catcher')!;
+const hasOfficialRtp = dreamCatcher.rtp.some((claim) => registrySource(claim.source)?.kind === 'official');
+out(`레지스트리에는 보조 출처 색인의 96.5%만 있습니다. Evolution 공식 베팅별 RTP가 없어 재구성 칸 수를 대조할 수 없습니다. 보류 상태 ${check(!hasOfficialRtp && dreamCatcher.implementation === 'not-implemented' && dreamCatcher.presets.length === 0)}.`);
 out();
 out(`## 검사 ${checks}건 · 실패 ${failures}건`);
 
