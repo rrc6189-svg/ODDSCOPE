@@ -1,7 +1,7 @@
 /**
  * Streaming aggregation of session results with a bounded memory footprint.
  *
- * - Moments (mean/variance/min/max) are always streamed (Welford) — O(1) memory.
+ * - Moments are streamed with integer sums for integer observations and Welford for fractional observations.
  * - Exact quantiles need the per-session values. They are kept while the number of sessions is at most
  *   `memoryLimitSessions`; beyond that a fixed-size uniform reservoir sample of profits is kept instead and
  *   the summary marks quantiles as approximate.
@@ -10,9 +10,10 @@
  * Everything is keyed by the global session index, so splitting a run into chunks (or workers) and merging
  * gives the same arrays as a single run.
  */
-import { RunningStats, sessionRng, type RunningStatsSnapshot } from '@oddscope/core';
+import { RunningStats, sessionRng } from '@oddscope/core';
 import { REASON_INDEX, TERMINATION_REASONS } from '@oddscope/shared';
 import type { CompiledSession } from './compile';
+import { IntegerSessionStats, mergeSessionStats, type SessionStatsSnapshot } from './sessionStats';
 import type { RoundRecorder, SessionResult } from './types';
 
 export interface CollectOptions {
@@ -52,15 +53,15 @@ export interface AccumulatorSnapshot {
   cancelled: boolean;
   initialBankroll: number;
   stats: {
-    profit: RunningStatsSnapshot;
-    rounds: RunningStatsSnapshot;
-    wagered: RunningStatsSnapshot;
-    maxDrawdown: RunningStatsSnapshot;
-    longestLosingStreak: RunningStatsSnapshot;
-    longestWinningStreak: RunningStatsSnapshot;
-    expectedProfit: RunningStatsSnapshot;
+    profit: SessionStatsSnapshot;
+    rounds: SessionStatsSnapshot;
+    wagered: SessionStatsSnapshot;
+    maxDrawdown: SessionStatsSnapshot;
+    longestLosingStreak: SessionStatsSnapshot;
+    longestWinningStreak: SessionStatsSnapshot;
+    expectedProfit: SessionStatsSnapshot;
     /** profit − Σ E[round profit | stake]: mean 0 for every strategy. */
-    residual: RunningStatsSnapshot;
+    residual: SessionStatsSnapshot;
   };
   reasonCounts: number[];
   profitPositive: number;
@@ -142,12 +143,12 @@ export class SimulationAccumulator {
   private readonly opts: CollectOptions;
   private readonly keepPerSession: boolean;
   private readonly s = {
-    profit: new RunningStats(),
-    rounds: new RunningStats(),
-    wagered: new RunningStats(),
-    maxDrawdown: new RunningStats(),
-    longestLosingStreak: new RunningStats(),
-    longestWinningStreak: new RunningStats(),
+    profit: new IntegerSessionStats(),
+    rounds: new IntegerSessionStats(),
+    wagered: new IntegerSessionStats(),
+    maxDrawdown: new IntegerSessionStats(),
+    longestLosingStreak: new IntegerSessionStats(),
+    longestWinningStreak: new IntegerSessionStats(),
     expectedProfit: new RunningStats(),
     residual: new RunningStats(),
   };
@@ -297,7 +298,7 @@ function concatU8(a: Uint8Array, b: Uint8Array): Uint8Array {
 
 /**
  * Merge snapshots of contiguous session ranges (e.g. from several workers) into one.
- * Arrays are concatenated in session-index order; moments are combined with Chan's formula.
+ * Arrays are concatenated in session-index order.
  */
 export function mergeSnapshots(snaps: readonly AccumulatorSnapshot[]): AccumulatorSnapshot {
   if (snaps.length === 0) throw new Error('mergeSnapshots: nothing to merge');
@@ -310,9 +311,7 @@ export function mergeSnapshots(snaps: readonly AccumulatorSnapshot[]): Accumulat
     if (acc.cancelled && b.count > 0) throw new Error('mergeSnapshots: cannot append after a cancelled range');
     const stats = {} as AccumulatorSnapshot['stats'];
     for (const key of Object.keys(acc.stats) as (keyof AccumulatorSnapshot['stats'])[]) {
-      const r = RunningStats.from(acc.stats[key]);
-      r.merge(RunningStats.from(b.stats[key]));
-      stats[key] = r.toJSON();
+      stats[key] = mergeSessionStats(acc.stats[key], b.stats[key]);
     }
     const per =
       acc.perSession && b.perSession

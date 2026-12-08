@@ -4,6 +4,7 @@
  */
 import type { SimulationSummary } from '@oddscope/simulation';
 import type { ProportionEstimate } from '@oddscope/core';
+import { TERMINATION_LABELS, type TerminationReason } from '@oddscope/shared';
 
 export type ExplanationMode = 'beginner' | 'expert';
 
@@ -38,6 +39,31 @@ const won = (v: number, unit: string) => `${Math.round(v).toLocaleString('ko-KR'
 const signed = (v: number, unit: string) => (v > 0 ? `+${won(v, unit)}` : v < 0 ? `−${won(-v, unit)}` : `0${unit}`);
 const pct = (p: number) => (p === 0 ? '0%' : p < 0.001 ? `${(p * 100).toFixed(3)}%` : `${(p * 100).toFixed(1)}%`);
 
+export function averageProfitText(value: number, wagered: number, unit: string, exact: boolean): string {
+  const subject = exact ? '기대손익' : '표본평균 손익';
+  if (wagered === 0) return `베팅액이 0${unit}이므로 ${subject}은 0${unit}입니다.`;
+  if (value < 0) return `${subject}은 ${signed(value, unit)}이며 평균적으로 손실입니다.`;
+  if (value > 0) return `${subject}은 ${signed(value, unit)}이며 평균적으로 이익입니다.`;
+  return `베팅이 이루어졌으며 ${subject}은 0${unit}입니다.`;
+}
+
+/** Engine summary warnings are written in English; this renders them in Korean for every user-facing surface. */
+export function translateWarning(w: string): string {
+  let m = /^Cancelled after (\d+) of (\d+) sessions/.exec(w);
+  if (m)
+    return `${Number(m[1]).toLocaleString('ko-KR')} / ${Number(m[2]).toLocaleString('ko-KR')} 세션에서 취소되었습니다. 완료된 세션만으로 추정했습니다(부분 결과).`;
+  if (w.startsWith('Quantiles are approximate')) return '메모리 한도를 넘어 분위수는 표본(저수지) 기반 근사값입니다.';
+  if (w.startsWith('Profit reservoir merged')) return '분위수 표본을 조각별 표본에서 합쳐 근사했습니다.';
+  m = /^"(\w+)" was observed only (\d+) times.*≈(\d+)%/.exec(w);
+  if (m)
+    return `‘${TERMINATION_LABELS[m[1] as TerminationReason]?.ko ?? m[1]}’ 종료는 ${m[2]}번만 관찰되어 확률의 상대 오차가 큽니다(약 ${m[3]}%).`;
+  if (w.startsWith('The confidence interval of the mean profit is wider'))
+    return '평균 손익의 신뢰구간이 평균보다 넓습니다. 꼬리가 두꺼운 전략은 세션 수를 늘려야 안정적인 평균을 얻을 수 있습니다.';
+  return w;
+}
+
+export const LOWER_TAIL_BOUNDARY = '경계와 같은 결과가 여럿이면 미만과 이하의 비율은 달라집니다. CVaR는 경계값을 하위 5% 질량을 채우는 만큼 포함합니다.';
+
 /** "100번 중 약 n번" — natural frequency for beginners. */
 export function naturalFrequency(p: number): string {
   if (p <= 0) return '거의 일어나지 않음';
@@ -65,15 +91,15 @@ export function templateExplanation(input: ExplanationInput): Explanation {
     tone: 'caution',
     text:
       mode === 'beginner'
-        ? `이 설정으로 플레이하면 평균적으로 ${won(-s.profit.mean, unit)}을 잃습니다. 어떤 베팅 방식도 이 평균 손실을 이익으로 바꾸지 못합니다.`
-        : `E[손익] = ${signed(s.profit.mean, unit)}${exact ? ' (정확값)' : ` ± ${won(1.96 * s.profit.se, unit)} (95% CI)`}, 베팅당 EV ${(evRound * 100).toFixed(3)}%.`,
+        ? averageProfitText(s.profit.mean, s.wagered.mean, unit, exact)
+        : `${exact ? 'E[손익]' : '표본평균 손익'} = ${signed(s.profit.mean, unit)}${exact ? ' (정확 계산)' : ` (근사 95% CI ${signed(s.profit.lower, unit)} ~ ${signed(s.profit.upper, unit)})`}, 메인 베팅 EV ${(evRound * 100).toFixed(3)}%.`,
   });
   sections.push({
     id: 'ev',
     tone: 'neutral',
     text:
       mode === 'beginner'
-        ? `평균 누적 베팅액은 ${won(s.wagered.mean, unit)}이고, 그중 약 ${(s.bet.houseEdge * 100).toFixed(2)}%가 평균 손실입니다(하우스 엣지).`
+        ? `평균 누적 베팅액은 ${won(s.wagered.mean, unit)}입니다. 실효 하우스 엣지가 일정하면 기대손익은 기대 누적 베팅액에 −HE를 곱한 값입니다. 내림 정산이나 혼합 베팅을 반영하려면 회차별 조건부 기대손익을 평균 내어 더합니다.`
         : `E[누적 베팅] = ${won(s.wagered.mean, unit)}, 실현 손익률 = ${(s.profitPerUnitWagered * 100).toFixed(3)}% (하우스 엣지 ${(s.bet.houseEdge * 100).toFixed(3)}%). 불변식 잔차 z = ${s.invariant.z.toFixed(2)} (${s.invariant.pass ? '통과' : '확인 필요'}).`,
   });
   sections.push({
@@ -81,7 +107,7 @@ export function templateExplanation(input: ExplanationInput): Explanation {
     tone: 'neutral',
     text: `목표 도달: ${prop(s.probabilities.targetReached, mode, exact)}. 이익으로 끝남: ${prop(s.probabilities.profitPositive, mode, exact)}.${
       s.probabilities.targetReached.p > 0.5 && s.profit.mean < 0
-        ? ' 목표 도달 확률이 높아도 평균은 손실입니다 — 실패한 경우의 손실이 더 크기 때문입니다.'
+        ? ` 목표 도달 확률이 높아도 ${exact ? '기대손익' : '이번 표본의 평균 손익'}은 음수입니다.`
         : ''
     }`,
   });
@@ -95,8 +121,8 @@ export function templateExplanation(input: ExplanationInput): Explanation {
     tone: 'caution',
     text:
       mode === 'beginner'
-        ? `운이 나쁜 경우(100번 중 5번)에는 ${won(-s.profit.quantiles.p05, unit)} 이상 잃습니다.`
-        : `하위 5% 분위수 ${signed(s.profit.quantiles.p05, unit)}, CVaR(5%) ${signed(s.profit.tail.cvar, unit)}, 평균 최대 낙폭 ${won(s.maxDrawdown.mean, unit)} (95번째 백분위 ${won(s.maxDrawdown.p95, unit)}).`,
+        ? `하위 5% 손익의 경계는 ${signed(s.profit.quantiles.p05, unit)}입니다. ${LOWER_TAIL_BOUNDARY}`
+        : `하위 5% 분위수 ${signed(s.profit.quantiles.p05, unit)}, CVaR(5%) ${signed(s.profit.tail.cvar, unit)}, 평균 최대 낙폭 ${won(s.maxDrawdown.mean, unit)} (95번째 백분위 ${won(s.maxDrawdown.p95, unit)}). ${LOWER_TAIL_BOUNDARY}`,
   });
   if (!exact) {
     sections.push({
@@ -111,9 +137,9 @@ export function templateExplanation(input: ExplanationInput): Explanation {
   sections.push({
     id: 'baseline',
     tone: 'neutral',
-    text: '플레이하지 않으면 손익은 정확히 0원입니다. 위 기대손익은 이 기준선보다 항상 낮습니다.',
+    text: `무베팅 기준선의 손익은 0${unit}입니다. 유한한 회차 한도에서 실제로 거는 베팅마다 조건부 실효 하우스 엣지가 양수이고 베팅할 가능성이 있으면 기대손익은 0${unit}보다 낮습니다.`,
   });
-  for (const w of s.warnings) sections.push({ id: 'warning', tone: 'caution', text: w });
+  for (const w of s.warnings) sections.push({ id: 'warning', tone: 'caution', text: translateWarning(w) });
   return { provider: 'template', sections };
 }
 

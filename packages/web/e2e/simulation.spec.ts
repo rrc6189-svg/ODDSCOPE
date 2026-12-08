@@ -49,7 +49,8 @@ test('run a simulation with the worker pool: progress, results, charts, exact la
   await expect(page.getByTestId('stat-ev')).toContainText('원');
   // PHASE 3: the compressed DP solves the default config (200 rounds, flat) exactly within its budget.
   await expect(page.getByTestId('exact-status')).toContainText('정확 계산(동적 계획법) 완료', { timeout: 30_000 });
-  await expect(page.getByTestId('stat-ev')).toContainText('정확값');
+  await expect(page.getByTestId('stat-ev').locator('[data-confidence]')).toHaveAttribute('data-confidence', 'PARTIAL');
+  await expect(page.getByTestId('exact-status')).toContainText('덱 수 8덱 가정');
   // Beginner reading order: headline → key risks → plain explanation → key charts → (collapsed) details.
   await expect(page.getByTestId('result-headline')).toBeVisible();
   await expect(page.getByTestId('key-risks')).toBeVisible();
@@ -74,7 +75,7 @@ test('run a simulation with the worker pool: progress, results, charts, exact la
   // Risk lab uses the same run.
   await page.goto('/#/risk');
   await expect(page.getByTestId('risk-stats')).toBeVisible();
-  await expect(page.getByTestId('risk-stats').getByText('추정값').first()).toBeVisible();
+  await expect(page.getByTestId('risk-stats').locator('[data-confidence="PARTIAL"][data-method="monte-carlo"]').first()).toBeVisible();
   for (const id of ['chart-exceedance-chart', 'chart-survival-chart', 'chart-streak-chart']) {
     await expect(page.getByTestId(id).locator('canvas').first()).toBeVisible();
   }
@@ -87,6 +88,7 @@ test('short session is solved exactly: exact labels in simulation and risk labs'
   await freshStart(page, '/simulation');
   await acknowledge(page);
   await setExpert(page);
+  await page.getByTestId('preset-select').selectOption('roulette-european');
   await page.getByTestId('rounds-input').fill('30');
   await page.getByTestId('sessions-input').fill('5000');
   await page.getByTestId('run-button').click();
@@ -224,6 +226,8 @@ test('game lab: every variant renders its distribution; conflicting-source warni
   await expect(page.locator('#chart-payout [data-confidence]')).toHaveAttribute('data-confidence', 'UNVERIFIED');
   await page.getByTestId('game-preset').selectOption('roulette-european');
   await expect(page.getByTestId('house-edge')).toHaveText('2.703%');
+  await expect(page.locator('#chart-payout [data-confidence]')).toHaveAttribute('data-confidence', 'EXACT');
+  await expect(page.locator('#chart-payout')).toContainText('자료: 공식 확인');
   await page.screenshot({ path: `${SHOTS}/flow-07-game-lab-roulette.png`, fullPage: true });
   expect(errors).toEqual([]);
 });

@@ -17,7 +17,7 @@ export function Overview() {
     const items = MODEL_PRESETS.map((p) => {
       const m = buildModel(p.spec);
       const bet = m.bets.find((b) => b.id === p.defaultBet)!;
-      const confidence = resultConfidence(configCalculationSource(p.spec, p.key), 'exact');
+      const confidence = resultConfidence(configCalculationSource(p.spec), 'exact');
       return {
         label: `${p.short.ko.split(' · ')[0]} · ${p.short.ko.split(' · ')[1] ?? ''} — ${bet.name.ko}`,
         houseEdge: analyzeBet(m, p.defaultBet).houseEdge,

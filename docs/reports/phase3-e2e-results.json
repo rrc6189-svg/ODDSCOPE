@@ -261,12 +261,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4861,
+                      "duration": 5208,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:34:37.872Z",
+                      "startTime": "2026-12-08T21:10:06.309Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -284,12 +284,12 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9678,
+                      "duration": 8440,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:40:47.828Z",
+                      "startTime": "2026-12-08T21:13:58.184Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -304,15 +304,15 @@
                   "projectName": "webkit",
                   "results": [
                     {
-                      "workerIndex": 3,
+                      "workerIndex": 4,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9101,
+                      "duration": 9839,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:42:14.000Z",
+                      "startTime": "2026-12-08T21:15:34.592Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -349,12 +349,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5003,
+                      "duration": 5333,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:34:42.907Z",
+                      "startTime": "2026-12-08T21:10:11.908Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -372,12 +372,12 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 8300,
+                      "duration": 7982,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:41:00.291Z",
+                      "startTime": "2026-12-08T21:14:07.770Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -392,15 +392,15 @@
                   "projectName": "webkit",
                   "results": [
                     {
-                      "workerIndex": 3,
+                      "workerIndex": 4,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9663,
+                      "duration": 12917,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:42:23.715Z",
+                      "startTime": "2026-12-08T21:15:44.674Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -446,12 +446,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 6132,
+                      "duration": 6092,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:34:47.996Z",
+                      "startTime": "2026-12-08T21:10:17.326Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -480,12 +480,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9815,
+                      "duration": 10087,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:34:54.148Z",
+                      "startTime": "2026-12-08T21:10:23.438Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -522,12 +522,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 6185,
+                      "duration": 6133,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:03.971Z",
+                      "startTime": "2026-12-08T21:10:33.533Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -556,12 +556,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9865,
+                      "duration": 9767,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:10.165Z",
+                      "startTime": "2026-12-08T21:10:39.674Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -598,12 +598,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7526,
+                      "duration": 7237,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:20.037Z",
+                      "startTime": "2026-12-08T21:10:49.450Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -632,12 +632,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 10129,
+                      "duration": 10729,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:27.571Z",
+                      "startTime": "2026-12-08T21:10:56.694Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -674,12 +674,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7662,
+                      "duration": 7432,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:37.711Z",
+                      "startTime": "2026-12-08T21:11:07.432Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -708,12 +708,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 11519,
+                      "duration": 10003,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:45.381Z",
+                      "startTime": "2026-12-08T21:11:14.923Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -750,12 +750,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 8908,
+                      "duration": 7405,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:35:56.907Z",
+                      "startTime": "2026-12-08T21:11:24.933Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -784,12 +784,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 12244,
+                      "duration": 9702,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:05.824Z",
+                      "startTime": "2026-12-08T21:11:32.345Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -826,12 +826,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1129,
+                      "duration": 1026,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:18.081Z",
+                      "startTime": "2026-12-08T21:11:42.054Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -868,12 +868,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 824,
+                      "duration": 769,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:19.221Z",
+                      "startTime": "2026-12-08T21:11:43.087Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -919,12 +919,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2684,
+                      "duration": 2937,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:20.075Z",
+                      "startTime": "2026-12-08T21:11:43.885Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -961,12 +961,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2696,
+                      "duration": 2410,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:22.767Z",
+                      "startTime": "2026-12-08T21:11:46.829Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1003,12 +1003,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4400,
+                      "duration": 2581,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:36:25.470Z",
+                      "startTime": "2026-12-08T21:11:49.246Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1047,12 +1047,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11317,
+                  "duration": 8995,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:36:29.892Z",
+                  "startTime": "2026-12-08T21:11:51.845Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1081,12 +1081,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7860,
+                  "duration": 2279,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:36:41.218Z",
+                  "startTime": "2026-12-08T21:12:00.849Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1115,12 +1115,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11322,
+                  "duration": 4952,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:36:49.089Z",
+                  "startTime": "2026-12-08T21:12:03.136Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1149,12 +1149,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2209,
+                  "duration": 1061,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:37:00.422Z",
+                  "startTime": "2026-12-08T21:12:08.097Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1183,12 +1183,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4230,
+                  "duration": 2577,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:37:02.822Z",
+                  "startTime": "2026-12-08T21:12:09.166Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1217,12 +1217,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2618,
+                  "duration": 1794,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:37:07.060Z",
+                  "startTime": "2026-12-08T21:12:11.751Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1259,12 +1259,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2300,
+                      "duration": 1483,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-08T20:37:09.686Z",
+                      "startTime": "2026-12-08T21:12:13.553Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1303,12 +1303,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 18266,
+                  "duration": 12147,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:37:12.023Z",
+                  "startTime": "2026-12-08T21:12:15.058Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1337,12 +1337,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 32080,
+                  "duration": 12915,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:37:30.300Z",
+                  "startTime": "2026-12-08T21:12:27.212Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1379,12 +1379,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 16804,
+                  "duration": 4005,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:38:03.065Z",
+                  "startTime": "2026-12-08T21:12:40.297Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1402,12 +1402,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6089,
+                  "duration": 6098,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:08.927Z",
+                  "startTime": "2026-12-08T21:14:15.963Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1422,15 +1422,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6614,
+                  "duration": 6466,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:33.758Z",
+                  "startTime": "2026-12-08T21:15:57.871Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1445,7 +1445,7 @@
         },
         {
           "title": "blackjack rules and source conflicts, side bet and finite shoe charts",
-          "ok": false,
+          "ok": true,
           "tags": [],
           "tests": [
             {
@@ -1458,48 +1458,18 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 12434,
-                  "error": {
-                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\phase4.spec.ts:154:18",
-                    "location": {
-                      "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\phase4.spec.ts",
-                      "column": 18,
-                      "line": 154
-                    },
-                    "snippet": " \u001b[90m 152 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByTestId(\u001b[32m'deferred-games'\u001b[39m)\u001b[33m.\u001b[39mlocator(\u001b[32m'summary'\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n \u001b[90m 153 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByTestId(\u001b[32m'deferred-games'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[32m'드림 캐처'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 154 |\u001b[39m   expect(errors)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 155 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 156 |\u001b[39m\n \u001b[90m 157 |\u001b[39m test(\u001b[32m'modes, reproducible run settings, chart values and legacy JSON'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page\u001b[33m,\u001b[39m context\u001b[33m,\u001b[39m browserName }) \u001b[33m=>\u001b[39m {"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\phase4.spec.ts",
-                        "column": 18,
-                        "line": 154
-                      },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: net::ERR_NETWORK_CHANGED\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  152 |   await page.getByTestId('deferred-games').locator('summary').click();\n  153 |   await expect(page.getByTestId('deferred-games')).toContainText('드림 캐처');\n> 154 |   expect(errors).toEqual([]);\n      |                  ^\n  155 | });\n  156 |\n  157 | test('modes, reproducible run settings, chart values and legacy JSON', async ({ page, context, browserName }) => {\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\phase4.spec.ts:154:18"
-                    }
-                  ],
+                  "status": "passed",
+                  "duration": 4687,
+                  "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:38:19.924Z",
+                  "startTime": "2026-12-08T21:12:44.310Z",
                   "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\test-results\\phase4-blackjack-rules-and-bed2d--bet-and-finite-shoe-charts-chromium\\error-context.md"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\phase4.spec.ts",
-                    "column": 18,
-                    "line": 154
-                  }
+                  "attachments": []
                 }
               ],
-              "status": "unexpected"
+              "status": "expected"
             },
             {
               "timeout": 180000,
@@ -1512,12 +1482,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11480,
+                  "duration": 11822,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:15.027Z",
+                  "startTime": "2026-12-08T21:14:22.077Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1532,15 +1502,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7019,
+                  "duration": 10393,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:40.382Z",
+                  "startTime": "2026-12-08T21:16:04.349Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1566,15 +1536,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 15051,
+                  "duration": 2974,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:38:56.833Z",
+                  "startTime": "2026-12-08T21:12:49.004Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1592,12 +1562,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6916,
+                  "duration": 5532,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:26.517Z",
+                  "startTime": "2026-12-08T21:14:33.908Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1612,15 +1582,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4663,
+                  "duration": 5893,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:47.410Z",
+                  "startTime": "2026-12-08T21:16:14.758Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1646,15 +1616,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8363,
+                  "duration": 1431,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:16.007Z",
+                  "startTime": "2026-12-08T21:12:51.985Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1672,12 +1642,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4275,
+                  "duration": 4040,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:33.453Z",
+                  "startTime": "2026-12-08T21:14:39.449Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1692,15 +1662,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2435,
+                  "duration": 4168,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:52.081Z",
+                  "startTime": "2026-12-08T21:16:20.663Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1726,15 +1696,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5722,
+                  "duration": 1457,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:24.380Z",
+                  "startTime": "2026-12-08T21:12:53.423Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1752,12 +1722,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4585,
+                  "duration": 4071,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:37.735Z",
+                  "startTime": "2026-12-08T21:14:43.499Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1772,15 +1742,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2479,
+                  "duration": 2065,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:54.524Z",
+                  "startTime": "2026-12-08T21:16:24.843Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1806,15 +1776,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3375,
+                  "duration": 1515,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:30.112Z",
+                  "startTime": "2026-12-08T21:12:54.888Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1832,12 +1802,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4533,
+                  "duration": 4010,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:42.329Z",
+                  "startTime": "2026-12-08T21:14:47.579Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1852,15 +1822,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2261,
+                  "duration": 1944,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:57.040Z",
+                  "startTime": "2026-12-08T21:16:26.917Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1886,15 +1856,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2829,
+                  "duration": 1527,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:33.496Z",
+                  "startTime": "2026-12-08T21:12:56.411Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1912,12 +1882,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4978,
+                  "duration": 4147,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:46.873Z",
+                  "startTime": "2026-12-08T21:14:51.598Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1932,15 +1902,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2798,
+                  "duration": 2139,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:59.308Z",
+                  "startTime": "2026-12-08T21:16:28.869Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1963,7 +1933,7 @@
       "specs": [
         {
           "title": "runs every Reality Lab experiment and exposes the source values in tables on mobile",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -1974,20 +1944,50 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
+                  "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 23206,
-                  "errors": [],
+                  "status": "failed",
+                  "duration": 25956,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71",
+                    "location": {
+                      "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                      "column": 71,
+                      "line": 34
+                    },
+                    "snippet": " \u001b[90m 32 |\u001b[39m     \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m chart \u001b[36mof\u001b[39m charts) {\n \u001b[90m 33 |\u001b[39m       \u001b[36mconst\u001b[39m card \u001b[33m=\u001b[39m result\u001b[33m.\u001b[39mlocator(\u001b[32m`#reality-chart-${chart}`\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 34 |\u001b[39m       \u001b[36mawait\u001b[39m expect(card\u001b[33m.\u001b[39mlocator(\u001b[32m`[data-confidence=\"${confidence}\"]`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                       \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 35 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByTestId(\u001b[32m`reality-chart-${chart}-chart`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 36 |\u001b[39m       \u001b[36mconst\u001b[39m toggle \u001b[33m=\u001b[39m card\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'표'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 37 |\u001b[39m       \u001b[36mawait\u001b[39m toggle\u001b[33m.\u001b[39mfocus()\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                        "column": 71,
+                        "line": 34
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n\n  32 |     for (const chart of charts) {\n  33 |       const card = result.locator(`#reality-chart-${chart}`);\n> 34 |       await expect(card.locator(`[data-confidence=\"${confidence}\"]`)).toBeVisible();\n     |                                                                       ^\n  35 |       await expect(page.getByTestId(`reality-chart-${chart}-chart`)).toBeVisible();\n  36 |       const toggle = card.getByRole('button', { name: '표', exact: true });\n  37 |       await toggle.focus();\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:36.350Z",
+                  "startTime": "2026-12-08T21:12:57.963Z",
                   "annotations": [],
-                  "attachments": []
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\test-results\\reality-runs-every-Reality-ea14e--values-in-tables-on-mobile-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                    "column": 71,
+                    "line": 34
+                  }
                 }
               ],
-              "status": "expected"
+              "status": "unexpected"
             },
             {
               "timeout": 180000,
@@ -1999,18 +1999,48 @@
                 {
                   "workerIndex": 2,
                   "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 14686,
-                  "errors": [],
+                  "status": "failed",
+                  "duration": 29781,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71",
+                    "location": {
+                      "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                      "column": 71,
+                      "line": 34
+                    },
+                    "snippet": " \u001b[90m 32 |\u001b[39m     \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m chart \u001b[36mof\u001b[39m charts) {\n \u001b[90m 33 |\u001b[39m       \u001b[36mconst\u001b[39m card \u001b[33m=\u001b[39m result\u001b[33m.\u001b[39mlocator(\u001b[32m`#reality-chart-${chart}`\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 34 |\u001b[39m       \u001b[36mawait\u001b[39m expect(card\u001b[33m.\u001b[39mlocator(\u001b[32m`[data-confidence=\"${confidence}\"]`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                       \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 35 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByTestId(\u001b[32m`reality-chart-${chart}-chart`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 36 |\u001b[39m       \u001b[36mconst\u001b[39m toggle \u001b[33m=\u001b[39m card\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'표'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 37 |\u001b[39m       \u001b[36mawait\u001b[39m toggle\u001b[33m.\u001b[39mfocus()\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                        "column": 71,
+                        "line": 34
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n\n  32 |     for (const chart of charts) {\n  33 |       const card = result.locator(`#reality-chart-${chart}`);\n> 34 |       await expect(card.locator(`[data-confidence=\"${confidence}\"]`)).toBeVisible();\n     |                                                                       ^\n  35 |       await expect(page.getByTestId(`reality-chart-${chart}-chart`)).toBeVisible();\n  36 |       const toggle = card.getByRole('button', { name: '표', exact: true });\n  37 |       await toggle.focus();\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:41:51.892Z",
+                  "startTime": "2026-12-08T21:14:55.776Z",
                   "annotations": [],
-                  "attachments": []
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\test-results\\reality-runs-every-Reality-ea14e--values-in-tables-on-mobile-firefox\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                    "column": 71,
+                    "line": 34
+                  }
                 }
               ],
-              "status": "expected"
+              "status": "unexpected"
             },
             {
               "timeout": 180000,
@@ -2020,20 +2050,50 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 4,
                   "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 13090,
-                  "errors": [],
+                  "status": "failed",
+                  "duration": 27642,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71",
+                    "location": {
+                      "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                      "column": 71,
+                      "line": 34
+                    },
+                    "snippet": " \u001b[90m 32 |\u001b[39m     \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m chart \u001b[36mof\u001b[39m charts) {\n \u001b[90m 33 |\u001b[39m       \u001b[36mconst\u001b[39m card \u001b[33m=\u001b[39m result\u001b[33m.\u001b[39mlocator(\u001b[32m`#reality-chart-${chart}`\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 34 |\u001b[39m       \u001b[36mawait\u001b[39m expect(card\u001b[33m.\u001b[39mlocator(\u001b[32m`[data-confidence=\"${confidence}\"]`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                       \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 35 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByTestId(\u001b[32m`reality-chart-${chart}-chart`\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 36 |\u001b[39m       \u001b[36mconst\u001b[39m toggle \u001b[33m=\u001b[39m card\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'표'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 37 |\u001b[39m       \u001b[36mawait\u001b[39m toggle\u001b[33m.\u001b[39mfocus()\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                        "column": 71,
+                        "line": 34
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByTestId('reality-f-result').locator('#reality-chart-f').locator('[data-confidence=\"EXACT\"]')\u001b[22m\n\n\n  32 |     for (const chart of charts) {\n  33 |       const card = result.locator(`#reality-chart-${chart}`);\n> 34 |       await expect(card.locator(`[data-confidence=\"${confidence}\"]`)).toBeVisible();\n     |                                                                       ^\n  35 |       await expect(page.getByTestId(`reality-chart-${chart}-chart`)).toBeVisible();\n  36 |       const toggle = card.getByRole('button', { name: '표', exact: true });\n  37 |       await toggle.focus();\n    at C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts:34:71"
+                    }
+                  ],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:43:02.134Z",
+                  "startTime": "2026-12-08T21:16:31.034Z",
                   "annotations": [],
-                  "attachments": []
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\test-results\\reality-runs-every-Reality-ea14e--values-in-tables-on-mobile-webkit\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\★ AI 작업실 ★\\ODDSCOPE\\packages\\web\\e2e\\reality.spec.ts",
+                    "column": 71,
+                    "line": 34
+                  }
                 }
               ],
-              "status": "expected"
+              "status": "unexpected"
             }
           ],
           "id": "98cbcb64b4d4376605ea-7c5eac58f7ab862f7831",
@@ -2057,12 +2117,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 12493,
+                  "duration": 2791,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:39:59.575Z",
+                  "startTime": "2026-12-08T21:13:24.705Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2077,15 +2137,15 @@
               "projectName": "firefox",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 3,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6526,
+                  "duration": 6433,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:42:06.586Z",
+                  "startTime": "2026-12-08T21:15:26.529Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2100,15 +2160,15 @@
               "projectName": "webkit",
               "results": [
                 {
-                  "workerIndex": 3,
+                  "workerIndex": 5,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3996,
+                  "duration": 3176,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:43:15.233Z",
+                  "startTime": "2026-12-08T21:16:59.355Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2118,7 +2178,7 @@
           ],
           "id": "98cbcb64b4d4376605ea-a2b307085167e6a295a5",
           "file": "reality.spec.ts",
-          "line": 69,
+          "line": 76,
           "column": 1
         }
       ]
@@ -2139,7 +2199,7 @@
               "annotations": [
                 {
                   "type": "max-frame-gap-ms",
-                  "description": "367"
+                  "description": "100"
                 }
               ],
               "expectedStatus": "passed",
@@ -2150,16 +2210,16 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5387,
+                  "duration": 3170,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:12.104Z",
+                  "startTime": "2026-12-08T21:13:27.653Z",
                   "annotations": [
                     {
                       "type": "max-frame-gap-ms",
-                      "description": "367"
+                      "description": "100"
                     }
                   ],
                   "attachments": []
@@ -2189,12 +2249,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3291,
+                  "duration": 2376,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:17.502Z",
+                  "startTime": "2026-12-08T21:13:30.831Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2204,7 +2264,7 @@
           ],
           "id": "8812daf840a2e145bc16-8ed7ecc6b0944ae2862f",
           "file": "simulation.spec.ts",
-          "line": 86,
+          "line": 87,
           "column": 1
         },
         {
@@ -2223,12 +2283,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5077,
+                  "duration": 4456,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:20.803Z",
+                  "startTime": "2026-12-08T21:13:33.214Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2238,7 +2298,7 @@
           ],
           "id": "8812daf840a2e145bc16-032ebf8cfa1a9143af05",
           "file": "simulation.spec.ts",
-          "line": 108,
+          "line": 110,
           "column": 1
         },
         {
@@ -2257,12 +2317,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 728,
+                  "duration": 653,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:25.888Z",
+                  "startTime": "2026-12-08T21:13:37.678Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2272,7 +2332,7 @@
           ],
           "id": "8812daf840a2e145bc16-d01df9bea748906b76e7",
           "file": "simulation.spec.ts",
-          "line": 126,
+          "line": 128,
           "column": 1
         },
         {
@@ -2291,12 +2351,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 745,
+                  "duration": 662,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:26.623Z",
+                  "startTime": "2026-12-08T21:13:38.340Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2306,7 +2366,7 @@
           ],
           "id": "8812daf840a2e145bc16-3b521455ffc0a0867cfa",
           "file": "simulation.spec.ts",
-          "line": 143,
+          "line": 145,
           "column": 1
         },
         {
@@ -2325,12 +2385,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2182,
+                  "duration": 1991,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:27.376Z",
+                  "startTime": "2026-12-08T21:13:39.010Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2340,7 +2400,7 @@
           ],
           "id": "8812daf840a2e145bc16-23abe32686fa58d1b997",
           "file": "simulation.spec.ts",
-          "line": 165,
+          "line": 167,
           "column": 1
         },
         {
@@ -2359,12 +2419,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6966,
+                  "duration": 6908,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:29.566Z",
+                  "startTime": "2026-12-08T21:13:41.009Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2374,7 +2434,7 @@
           ],
           "id": "8812daf840a2e145bc16-db0d859ca3d4af1ae8e6",
           "file": "simulation.spec.ts",
-          "line": 185,
+          "line": 187,
           "column": 1
         },
         {
@@ -2393,12 +2453,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3708,
+                  "duration": 3371,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:36.546Z",
+                  "startTime": "2026-12-08T21:13:47.925Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2408,7 +2468,7 @@
           ],
           "id": "8812daf840a2e145bc16-b869da05d4291eb2aa41",
           "file": "simulation.spec.ts",
-          "line": 205,
+          "line": 207,
           "column": 1
         },
         {
@@ -2427,12 +2487,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6781,
+                  "duration": 6324,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-08T20:40:40.263Z",
+                  "startTime": "2026-12-08T21:13:51.303Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2442,7 +2502,7 @@
           ],
           "id": "8812daf840a2e145bc16-213eff0efdb58773a2bd",
           "file": "simulation.spec.ts",
-          "line": 231,
+          "line": 235,
           "column": 1
         }
       ]
@@ -2450,11 +2510,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-08T20:34:35.171Z",
-    "duration": 524494.628,
-    "expected": 65,
+    "startTime": "2026-12-08T21:10:03.057Z",
+    "duration": 419786.166,
+    "expected": 63,
     "skipped": 0,
-    "unexpected": 1,
+    "unexpected": 3,
     "flaky": 0
   }
 }

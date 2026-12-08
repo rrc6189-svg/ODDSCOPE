@@ -11,7 +11,7 @@ import {
   type BetAnalysis,
   type Payout,
 } from '@oddscope/games';
-import { MAX_CONFIG_MONEY, MAX_SESSION_ROUNDS, addMoney, assertMoney, mulDiv, roundToChip, roundsForTime, type RoundingMode, type TerminationReason } from '@oddscope/shared';
+import { MAX_CONFIG_MONEY, MAX_SESSION_ROUNDS, MoneyError, addMoney, assertMoney, mulDiv, roundToChip, roundsForTime, type RoundingMode, type TerminationReason } from '@oddscope/shared';
 import { getStrategyDefinition, type BetFacts, type Strategy, type StrategyEnv } from '@oddscope/strategies';
 import { buildStopRules, type StopRule } from './stopRules';
 import type { SessionConfig } from './types';
@@ -110,9 +110,23 @@ export function validateSessionConfig(cfg: SessionConfig): string[] {
     p.push('연승 제한은 양의 정수여야 합니다.');
   }
   for (const w of cfg.sideWagers) {
-    if (!cfg.model.bets.some((b) => b.id === w.betId)) p.push(`unknown side bet "${w.betId}"`);
+    const bet = cfg.model.bets.find((b) => b.id === w.betId);
+    if (!bet) p.push(`unknown side bet "${w.betId}"`);
     if (!(Number.isSafeInteger(w.stake) && w.stake > 0)) p.push(`side bet "${w.betId}" stake must be a positive integer`);
-    else if (w.stake % cfg.table.chip !== 0) p.push(`side bet "${w.betId}" stake must be a multiple of the chip`);
+    else {
+      if (w.stake % cfg.table.chip !== 0) p.push(`side bet "${w.betId}" stake must be a multiple of the chip`);
+      if (bet && m.ok) {
+        const message = `사이드 베팅 "${w.betId}"의 베팅액 또는 최대 정산액이 금액 상한(${SAFE_LIMITS.maxMoney.toLocaleString('ko-KR')})을 초과합니다.`;
+        try {
+          if (w.stake > SAFE_LIMITS.maxMoney || Object.values(bet.payouts).some(
+            (payout) => Math.abs(settle(w.stake, payout, bet.rounding)) > SAFE_LIMITS.maxMoney,
+          )) p.push(message);
+        } catch (error) {
+          if (!(error instanceof MoneyError)) throw error;
+          p.push(message);
+        }
+      }
+    }
   }
   try {
     const def = getStrategyDefinition(cfg.strategy.id);

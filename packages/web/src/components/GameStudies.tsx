@@ -101,12 +101,12 @@ export function SideBetStudy() {
         <>
           <Card id="side-comparison" title="메인과 사이드 위험 비교" actions={<Basis confidence={result.confidence} />}>
             <p className="mb-2 text-sm text-muted">각각 {num(result.stake)}원 기준 · 한 판 정산</p>
-            <DataTable caption="한 판 위험 비교" testId="side-risk-table" {...risks.table} />
+            <DataTable caption="한 판 위험 비교" testId="side-risk-table" {...risks.table} horizontal />
             {result.comparison.available ? <p className="mt-2 text-sm" data-testid="side-correlation">
               같은 판의 메인·사이드 손익 상관계수 {result.comparison.correlation === null ? '분산 0으로 계산 불가' : num(result.comparison.correlation, 6)}
             </p> : <Unavailable value={result.comparison} />}
           </Card>
-          <ChartCard id="chart-side-risk" title="한 판 손익의 표준편차" {...risks} confidence={result.confidence} />
+          <ChartCard id="chart-side-risk" title="한 판 손익의 표준편차" {...risks} confidence={result.confidence} horizontalTable />
           {!result.cumulative.available && <Unavailable value={result.cumulative} />}
           {horizon && cumulative && <ChartCard id="chart-side-cumulative" title={`${num(horizon.rounds)}판 사이드 누적 손익`}
             {...cumulative} confidence={horizon.confidence} note={horizon.method === 'exact'

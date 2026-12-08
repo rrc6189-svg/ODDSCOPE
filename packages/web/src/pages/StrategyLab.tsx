@@ -160,7 +160,7 @@ function Comparison() {
     const workers = settings.workers > 0 ? settings.workers : device.workers;
     const entries: CompareEntry[] = [];
     const skipped: string[] = [];
-    const source = configCalculationSource(toConfig(inputs).model, inputs.presetKey);
+    const source = configCalculationSource(toConfig(inputs).model);
     setSt({ running: true, index: 0, done: 0, total: selected.length, entries, skipped, source });
     for (let k = 0; k < selected.length && !cancelled.current; k++) {
       const key = selected[k]!;

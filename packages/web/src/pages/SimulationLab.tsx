@@ -23,6 +23,7 @@ import {
 } from '../components/Results';
 import {
   Basis,
+  BasisDetails,
   Button,
   Card,
   Disclosure,
@@ -201,24 +202,26 @@ export function RunControls({ draftErrors = [] }: { draftErrors?: string[] }) {
 export function ExactStatus() {
   const run = useRun();
   if (run.exactStatus === 'idle' && !run.exact) return null;
-  const source = run.config ? configCalculationSource(run.config.model, run.presetKey) : { data: 'exact-computed' as const };
+  const source = run.config ? configCalculationSource(run.config.model) : { data: 'exact-computed' as const };
+  const confidence = resultConfidence(source, run.exact ? 'exact' : run.exactFallback ? 'monte-carlo' : 'unavailable', undefined, 'dp');
   return (
     <p className="flex flex-wrap items-center gap-2 text-[12px] text-muted" data-testid="exact-status">
       {run.exact ? (
         <>
-          <Basis confidence={resultConfidence(source, 'exact')} /> 정확 계산(동적 계획법) 완료 — 상태 {run.exact.maxLiveStates.toLocaleString()}개,{' '}
+          <Basis confidence={confidence} /> 정확 계산(동적 계획법) 완료 — 상태 {run.exact.maxLiveStates.toLocaleString()}개,{' '}
           {ms(run.exact.elapsedMs)}.
         </>
       ) : run.exactStatus === 'running' ? (
         '정확 계산 시도 중…'
       ) : run.exactFallback ? (
         <>
-          <Basis confidence={resultConfidence(source, 'monte-carlo')} /> 상태 공간이 커서 정확 계산 대신 몬테카를로 추정값을 표시합니다(
+          <Basis confidence={confidence} /> 상태 공간이 커서 정확 계산 대신 몬테카를로 추정값을 표시합니다(
           {run.exactFallback === 'state-limit' ? '상태 수 한도 초과' : '시간 한도 초과'}).
         </>
       ) : (
-        <><Basis confidence={resultConfidence(source, 'unavailable')} /> 정확 계산을 사용할 수 없습니다.</>
+        <><Basis confidence={confidence} /> 정확 계산을 사용할 수 없습니다.</>
       )}
+      {run.exactStatus !== 'running' && <BasisDetails confidence={confidence} />}
     </p>
   );
 }

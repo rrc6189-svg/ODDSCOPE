@@ -108,8 +108,10 @@ describe('template explanations', () => {
     const e = templateExplanation({ summary: s, mode: 'beginner', unit: '원' });
     const all = e.sections.map((x) => x.text).join(' ');
     expect(all).toMatch(/100번 중 약/);
-    expect(all).toMatch(/평균적으로 .*잃습니다/);
-    expect(all).toMatch(/목표 도달 확률이 높아도 평균은 손실/);
+    expect(all).toMatch(/표본평균 손익은 −[\d,]+원이며 평균적으로 손실입니다/);
+    expect(all).toMatch(/목표 도달 확률이 높아도 이번 표본의 평균 손익은 음수입니다/);
+    // Engine warnings are rendered in Korean, never as raw English sentences.
+    expect(all).not.toMatch(/[A-Za-z]{4,} [a-z]{3,} [a-z]{3,}/);
   });
   it('expert text includes CIs, CVaR and the seed; the provider is local', async () => {
     const e = await templateProvider.explain({ summary: s, mode: 'expert', unit: '원' });

@@ -3,10 +3,10 @@ import {
   type MeanEstimate, type ProportionEstimate,
 } from '@oddscope/core';
 import {
-  buildModel, convolve, findBet, findPreset, inverseCdf, settle,
+  buildModel, convolve, findBet, findPreset, inverseCdf, modelCalculationSource, settle,
   type ProfitMass, type RoundModel,
 } from '@oddscope/games';
-import { assertMoney, calcConfidence } from '@oddscope/shared';
+import { assertMoney, calcConfidence, type CalcMethod, type ExactCalcMethod } from '@oddscope/shared';
 import { compileSession } from './compile';
 import { tryExactSession, type ExactOptions } from './exact/dp';
 import { streakExperiment } from './learning';
@@ -47,11 +47,10 @@ const proportion = ({ p, lower, upper, n }: ProportionEstimate): RealityMeasure 
 const mean = ({ mean: value, lower, upper, n }: MeanEstimate): RealityMeasure =>
   ({ value, interval: { lower, upper, n } });
 
-function confidence(model: RoundModel, method: 'exact' | 'monte-carlo') {
+function confidence(model: RoundModel, method: CalcMethod, exactMethod?: ExactCalcMethod) {
   return calcConfidence({
-    method,
-    data: model.confidence,
-    registryStatus: model.paytable?.status === 'conflicting-sources' ? 'SOURCE_CONFLICT' : undefined,
+    ...modelCalculationSource(model.confidence, model.presetKey, model.paytable?.status === 'conflicting-sources'),
+    method, exactMethod,
   });
 }
 
@@ -185,7 +184,7 @@ export async function realityLongRun(args: RealityBet & RealityDistributionOptio
   for (const rounds of [10, 100, 1_000, 10_000]) {
     const dist = await cumulative(mass, rounds, args, control);
     rows.push({
-      rounds, ...dist, confidence: confidence(model, dist.method), expectedProfit: ev.mul(new Rational(rounds)).toNumber(),
+      rounds, ...dist, confidence: confidence(model, dist.method, 'convolution'), expectedProfit: ev.mul(new Rational(rounds)).toNumber(),
       average: {
         q05: averagePerRound(dist.q05, rounds),
         median: averagePerRound(dist.median, rounds),
@@ -193,9 +192,10 @@ export async function realityLongRun(args: RealityBet & RealityDistributionOptio
       },
     });
   }
+  const methods = new Set(rows.map((row) => row.method));
   return {
     rows, expectedPerRound: ev.toNumber(), positivePossible: mass.at(-1)!.profit > 0,
-    confidence: confidence(model, rows.some((row) => row.method === 'monte-carlo') ? 'monte-carlo' : 'exact'),
+    confidence: confidence(model, methods.size > 1 ? 'mixed' : rows[0]!.method, 'convolution'),
     sources: model.sources, assumptions: model.assumptions,
   };
 }
@@ -281,7 +281,7 @@ export async function realityMartingale(args: RealityMartingaleArgs, control: Ru
   if (attempt.method === 'exact') {
     const result = attempt.result;
     return {
-      ...common, method: 'exact' as const, confidence: confidence(model, 'exact'),
+      ...common, method: 'exact' as const, confidence: confidence(model, 'exact', 'dp'),
       trials: null, seed: null, fallback: null,
       profitMean: realityValue(result.expectedProfit), wagered: realityValue(result.expectedWagered),
       identity: realityValue(-houseEdge * result.expectedWagered),
@@ -363,7 +363,7 @@ export async function realityOpportunityCost(
     ...dist, lossShare, principal, turnover, rounds, expectedLoss: loss.toNumber(),
     expectedRemaining: new Rational(principal).sub(loss).toNumber(),
     houseEdge: ev.neg().div(new Rational(args.stake)).toNumber(),
-    confidence: confidence(model, dist.method), expectationConfidence: confidence(model, 'exact'),
+    confidence: confidence(model, dist.method, 'convolution'), expectationConfidence: confidence(model, 'exact'),
     sources: model.sources, assumptions: model.assumptions,
   };
 }

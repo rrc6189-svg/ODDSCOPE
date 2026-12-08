@@ -29,6 +29,9 @@ describe('Reality Lab engine', () => {
     expect(result.rows.at(-1)).toMatchObject({
       method: 'monte-carlo', confidence: { level: 'ESTIMATED' }, positive: { interval: { n: 100 } }, q05: { interval: { n: 100 } },
     });
+    expect(result.confidence).toMatchObject({ level: 'PARTIAL', method: 'mixed' });
+    expect(result.rows.map(({ confidence }) => confidence.methodLabel.ko))
+      .toEqual(['정확 합성곱', '정확 합성곱', '몬테카를로', '몬테카를로']);
   });
 
   it('matches direct seeded session counts and means before and after selection', async () => {
@@ -91,6 +94,8 @@ describe('Reality Lab engine', () => {
     const r = realityJackpot({ id: 'sicbo-macau', rounds, stake });
     const p = 1 / 216;
     expect(r.payout).toBe(150);
+    expect(r.confidence).toMatchObject({ level: 'UNVERIFIED', method: 'exact' });
+    expect(r.confidence.reasons).toContainEqual(expect.objectContaining({ ko: '보조 출처 수치 하의 정확값' }));
     expect(r.p).toBe(p);
     expect(r.oneIn).toBeCloseTo(216, 10);
     expect(r.atLeastOne).toBeCloseTo(1 - (1 - p) ** rounds, 14);

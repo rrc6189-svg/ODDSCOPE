@@ -36,7 +36,7 @@ export interface StrategyGuide {
 }
 
 const EV_SAME =
-  '기대손익 = −(하우스 엣지) × (누적 베팅액)입니다. 베팅액을 어떻게 바꾸든 매 판의 기대손익은 그 판 베팅액에 같은 음수 비율을 곱한 값이므로, 이 전략도 음의 기대값을 양수로 만들 수 없습니다.';
+  '실효 하우스 엣지가 일정하면 E[손익] = −HE × E[누적 베팅액]입니다. 정산 내림이나 혼합 베팅으로 엣지가 달라지면 회차별 조건부 기대손익을 평균 내어 더합니다. 유한한 회차 한도에서 베팅마다 조건부 실효 엣지가 양수이면, 이 전략도 음의 기대값을 양수로 만들 수 없습니다.';
 
 export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
   flat: {
@@ -52,7 +52,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     lossStructure: '손실이 판 수에 비례해 천천히, 고르게 누적됩니다. 한 판에서 큰 손실이 나지 않습니다.',
     maxLoss: '최대 손실 = 단위 × 플레이 판 수(또는 손실 한도·자금 중 작은 값).',
     limitations: '변동성이 낮아 손실도 이익도 천천히 쌓입니다. 하우스 엣지를 줄이지 못합니다.',
-    comparison: '같은 누적 베팅액이라면 모든 전략의 기대손실은 플랫과 같습니다. 다른 전략들은 분포의 모양(자주 조금 이기고 가끔 크게 잃는지 등)만 바꿉니다.',
+    comparison: '실효 엣지가 일정하고 기대 누적 베팅액이 같은 전략은 플랫과 기대손실이 같습니다. 분포의 모양은 달라질 수 있습니다.',
   },
   'fixed-fraction': {
     id: 'fixed-fraction',
@@ -77,7 +77,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     sizing: '잔액에 비례. f* ≤ 0이면 베팅하지 않습니다.',
     suitableBets: '승리 배당이 하나이고 지면 전액을 잃는 이진 베팅에만 정의됩니다.',
     math: '카지노 베팅은 b·p < q 이므로 f* < 0 입니다. 즉 켈리 기준의 답은 "베팅하지 않는다"입니다.',
-    expectedValue: '베팅하지 않으므로 기대손익은 0입니다. 이것이 음의 기대값 게임에 대한 수학적 최적해입니다.',
+    expectedValue: '베팅하지 않으므로 기대손익은 0입니다.',
     targetVsEv: '목표 수익에 도달할 수 없지만 손실도 없습니다.',
     lossStructure: '손실 없음.',
     maxLoss: '0.',
@@ -106,13 +106,13 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     mechanism: '지면 베팅액을 두 배로, 이기면 기본 단위로 돌아갑니다. 한 번 이기면 그 사이클의 손실을 모두 회복하고 1단위 이익을 얻습니다.',
     sizing: '연패 k번 뒤 베팅액 = 2^k 단위. 10연패면 1,024단위입니다.',
     suitableBets: '1:1에 가까운 이진 베팅(뱅커·플레이어, 레드·블랙 등). 배당이 1보다 작으면(커미션) 한 번의 승리로 손실을 다 회복하지 못할 수 있습니다.',
-    math: '사이클 성공 확률은 1 − q^k(k = 감당 가능한 연패 수)로 높지만, 실패하면 2^k − 1 단위를 잃습니다. 이 둘을 곱하면 사이클의 기대값은 여전히 음수입니다(선택적 정지 정리: 유한한 자금과 테이블 한도에서는 어떤 정지 규칙도 기대값을 바꾸지 못함).',
-    expectedValue: EV_SAME + ' 마틴게일은 누적 베팅액이 빠르게 커지므로 같은 판 수에서 기대손실이 플랫보다 큽니다.',
-    targetVsEv: '작은 목표에 도달할 확률은 매우 높게 나옵니다(예: 70% 이상). 그러나 나머지 경우의 손실이 커서 기대값은 음수입니다. "자주 조금 이기고 가끔 크게 잃는" 분포입니다.',
+    math: '독립적인 1:1 승패 베팅에서 첫 승리로 끝내고 최대 k판을 걸 수 있으면 성공 확률은 1 − q^k입니다(q는 한 판 패배 확률). k판을 모두 지면 2^k − 1 단위를 잃습니다.',
+    expectedValue: EV_SAME + ' 회차·자금·테이블 한도에 따라 평균 누적 베팅액과 총 기대손실이 달라집니다.',
+    targetVsEv: '첫 승리에서 목표에 도달하는 룰렛 빨강 예시에서 베팅이 한 번만 허용되면 목표 도달 확률은 18/37입니다. 여러 번 허용하면 도달 확률과 실패했을 때의 손실이 함께 커질 수 있습니다.',
     lossStructure: '드문 연패 한 번이 그동안의 작은 이익을 모두 없애고 큰 손실을 만듭니다.',
     maxLoss: '자금 전체 또는 손실 한도까지. 테이블 최대 베팅에 걸리면 사이클을 완료할 수 없습니다.',
     limitations: '연패 확률은 생각보다 높습니다(바카라 플레이어 기준 100판 중 7연패 이상이 나올 확률이 상당함). 테이블 한도와 유한한 자금이 전략을 깨뜨립니다.',
-    comparison: '플랫보다 목표 도달 확률은 높지만 최악의 손실과 기대손실이 큽니다. 제한형 마틴게일은 최악의 손실을 줄이는 대신 손실 확정이 자주 일어납니다.',
+    comparison: '플랫과 같은 게임·목표·회차·자금·테이블 한도를 적용해 목표 도달 확률과 최저 손익, 기대손실을 비교합니다.',
   },
   'capped-martingale': {
     id: 'capped-martingale',
@@ -271,7 +271,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     mechanism: '승리·패배 시 베팅액을 곱하거나(승수형) 더하는(가산형) 규칙, 최소·최대 단위, 연승·연패 상한과 상한 도달 시 동작을 직접 지정합니다.',
     sizing: '사용자 지정.',
     suitableBets: '모든 베팅(배당이 여러 개인 베팅은 승리/패배로만 구분).',
-    math: '어떤 규칙 조합도 매 판의 기대값을 바꾸지 못합니다. 규칙은 분포의 모양만 바꿉니다.',
+    math: '조건부 실효 엣지가 양수인 베팅을 유한한 한도 안에서 하면 기대손익은 음수입니다. 규칙에 따라 평균 누적 베팅액과 손익 분포가 달라집니다.',
     expectedValue: EV_SAME,
     targetVsEv: '규칙에 따라 다릅니다. 시뮬레이션 결과에서 목표 도달 확률과 기대손익을 함께 확인하세요.',
     lossStructure: '규칙에 따라 다릅니다.',
@@ -282,17 +282,17 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
   'bold-play': {
     id: 'bold-play',
     category: 'reference',
-    history: 'Dubins와 Savage(1965)가 증명한 결과: 불리한 게임에서 목표 금액 도달 확률을 최대화하는 방법은 한 번에 크게 거는 것입니다.',
+    history: 'Dubins와 Savage(1965)의 불리한 레드 앤드 블랙 모형에서 연구된 비교 기준입니다.',
     mechanism: '목표까지 한 번에 도달하는 금액, 또는 가진 전부 중 작은 값을 베팅합니다.',
     sizing: '목표와 잔액에 따라 결정.',
     suitableBets: '이진 베팅, 목표 수익 필수.',
-    math: '판 수를 최소화해 하우스 엣지에 노출되는 누적 베팅액을 줄이므로 목표 도달 확률의 이론적 상한에 가깝습니다.',
+    math: '1:1 지급과 제한 없는 베팅 단위를 가정한 고전 모형과 달리 이 구현은 칩 단위, 테이블 한도와 회차 한도를 적용합니다.',
     expectedValue: EV_SAME,
-    targetVsEv: '목표 도달 확률이 가장 높은 기준선이지만 실패 시 자금 대부분을 잃습니다. 추천 전략이 아니라 "어떤 전략도 이 확률을 넘기 어렵다"는 비교 기준입니다.',
-    lossStructure: '한두 판에 결과가 결정됩니다.',
+    targetVsEv: '목표 도달 확률과 손실 규모는 지급 규칙과 자금·회차·테이블 한도에 따라 달라집니다.',
+    lossStructure: '목표나 가용 자금에 가까운 금액을 걸면 한 판의 손실이 클 수 있습니다.',
     maxLoss: '자금 전체(또는 손실 한도).',
     limitations: '테이블 최대 베팅이 낮으면 적용할 수 없습니다.',
-    comparison: '다른 전략의 목표 도달 확률이 이 값에 가깝다면, 그 전략은 그만큼 큰 위험을 지고 있다는 뜻입니다.',
+    comparison: '같은 게임과 한도에서 목표 도달 확률과 손실 분포를 함께 비교합니다.',
   },
   '1-3-2-6': {
     id: '1-3-2-6',
@@ -306,7 +306,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     targetVsEv: '목표 도달 확률은 낮은 편입니다.',
     lossStructure: '첫 판 1단위 또는 2단계 3단위 손실이 자주 반복됩니다.',
     maxLoss: '한 판 최대 6단위, 전체로는 자금 또는 손실 한도.',
-    limitations: '단계 순서는 이익 보호 방식일 뿐 기대값을 바꾸지 못합니다.',
+    limitations: '단계 순서와 종료 규칙은 평균 누적 베팅액과 기대손실 규모에 영향을 줄 수 있습니다.',
     comparison: '파롤리와 비슷한 분포.',
   },
   sequence: {
@@ -331,7 +331,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     mechanism: '여러 전략을 단계별로 실행하고, 단계 내 회차 수·세션 손익·연패 수 조건이 되면 다음 전략으로 전환합니다. 전환 시 다음 전략은 처음 상태에서 시작합니다.',
     sizing: '현재 단계 전략에 따름.',
     suitableBets: '구성 전략이 허용하는 베팅.',
-    math: '전환 규칙도 일종의 정지·선택 규칙이므로 선택적 정지 정리에 따라 기대값을 바꾸지 못합니다.',
+    math: '전환과 정지 규칙은 평균 누적 베팅액과 총 기대손익을 바꿀 수 있습니다. 유한한 회차 한도 안에서 양의 조건부 실효 엣지로 베팅하면 기대손익은 음수입니다.',
     expectedValue: EV_SAME,
     targetVsEv: '구성에 따라 다릅니다.',
     lossStructure: '구성에 따라 다릅니다. "손실 후 공격적 전략으로 전환"은 손실 추격과 같은 구조입니다.',
@@ -352,7 +352,7 @@ export const STRATEGY_GUIDE: Record<string, StrategyGuide> = {
     lossStructure: '없음.',
     maxLoss: '0.',
     limitations: '없음.',
-    comparison: '다른 모든 전략의 기대손익은 이 기준선보다 낮습니다.',
+    comparison: '유한한 회차 한도에서 양의 조건부 실효 엣지가 적용되는 베팅을 할 가능성이 있으면 그 설정의 기대손익은 이 기준선보다 낮습니다.',
   },
 };
 
@@ -370,10 +370,10 @@ export interface RuleGuide {
 }
 
 export const RULE_GUIDE: RuleGuide[] = [
-  { id: 'target', category: 'stop-rule', name: '목표 수익 도달 시 종료', mechanism: '세션 손익이 목표 이상이 되면 라운드 종료 후 멈춥니다.', effect: '이익이 난 경우를 일찍 확정해 목표 도달 확률을 높입니다.', cannot: '기대손익을 0 이상으로 만들 수 없습니다(선택적 정지 정리).' },
+  { id: 'target', category: 'stop-rule', name: '목표 수익 도달 시 종료', mechanism: '세션 손익이 목표 이상이 되면 라운드 종료 후 멈춥니다.', effect: '목표에 처음 도달한 손익을 확정합니다. 같은 시한과 베팅 경로에서 종료 규칙 자체는 첫 도달 확률을 높이지 않습니다.', cannot: '평균 누적 베팅액과 총 기대손익은 달라질 수 있습니다. 유한한 회차에서 양의 실효 엣지를 가진 베팅을 할 가능성이 있으면 기대손익은 음수입니다.' },
   { id: 'stop-loss-reserve', category: 'stop-rule', name: '손실 한도 — 사전 예약 방식', mechanism: '초기 자금 − 손실 한도를 바닥으로 정하고, 바닥을 넘는 베팅은 줄이거나(남은 금액 베팅) 베팅 전에 종료합니다.', effect: '실현 손실이 한도를 절대 넘지 않습니다.', cannot: '마틴게일처럼 큰 베팅이 필요한 전략은 한도 근처에서 계획한 베팅을 할 수 없게 됩니다.' },
   { id: 'stop-loss-after-round', category: 'stop-rule', name: '손실 한도 — 라운드 후 판정 방식', mechanism: '베팅은 잔액 전체까지 허용하고, 라운드가 끝난 뒤 손실이 한도 이상이면 멈춥니다.', effect: '실제 카지노에서 "한도를 넘으면 그만한다"는 행동에 가깝습니다.', cannot: '마지막 베팅만큼 손실이 한도를 초과할 수 있습니다.' },
-  { id: 'trailing-stop', category: 'stop-rule', name: '트레일링 스톱 (수익 일부 보호)', mechanism: '최고 수익이 활성화 수준에 도달한 뒤, 최고 잔액보다 정해진 금액 이상 떨어지면 멈춥니다.', effect: '이익이 난 세션에서 일부를 지키고 끝낼 가능성을 높입니다.', cannot: '기대손익을 바꾸지 못합니다.' },
+  { id: 'trailing-stop', category: 'stop-rule', name: '트레일링 스톱 (수익 일부 보호)', mechanism: '최고 수익이 활성화 수준에 도달한 뒤, 최고 잔액보다 정해진 금액 이상 떨어지면 멈춥니다.', effect: '정지 시점에 손익을 확정해 평균 누적 베팅액과 총 기대손익을 바꿀 수 있습니다.', cannot: '유한한 회차에서 양의 실효 엣지를 가진 베팅을 할 가능성이 있으면 기대손익은 음수입니다.' },
   { id: 'losing-streak', category: 'stop-rule', name: '연속 패배 횟수 제한', mechanism: 'N연패가 되면 멈춥니다.', effect: '손실 추격 전략의 폭주를 끊습니다.', cannot: '연패 후 다음 판 승률은 높아지지 않습니다(도박사의 오류).' },
   { id: 'winning-streak', category: 'stop-rule', name: '연속 승리 횟수 제한', mechanism: 'N연승이 되면 멈춥니다.', effect: '승리 흐름에서 이익을 확정합니다.', cannot: '"흐름"은 존재하지 않습니다.' },
   { id: 'time', category: 'stop-rule', name: '시간 제한', mechanism: '시간당 판 수 가정으로 시간을 회차로 환산해 멈춥니다.', effect: '노출 시간을 제한합니다.', cannot: '시간당 판 수는 가정값입니다.' },

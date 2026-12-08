@@ -1,13 +1,13 @@
 # ODDSCOPE PHASE 3 — 수학·엔진 검증 보고서 (자동 생성)
 
-- 생성 시각: 2026-12-08T19:09:55.425Z
+- 생성 시각: 2026-12-08T21:09:21.412Z
 - 엔진 버전: 0.1.0 · Node v26.13.1 · win32
 - 생성 방법: `pnpm verify` (PHASE 1·2 보고서와 함께 재생성). 아래 수치는 모두 이 명령 실행 시 계산한 값입니다.
 
 ## 1. 게임 규칙 레지스트리
 
 - 레코드 36개, 구조 검사 문제 0개 — 통과
-- 상태별: PARTIALLY_VERIFIED 6 · INSUFFICIENT_DATA 17 · NOT_IMPLEMENTED 9 · VERIFIED 3 · SOURCE_CONFLICT 1
+- 상태별: PARTIALLY_VERIFIED 6 · INSUFFICIENT_DATA 17 · NOT_IMPLEMENTED 8 · VERIFIED 3 · SOURCE_CONFLICT 2
 
 ### 1-1. 공개 RTP 주장 vs 엔진 정확값 (허용 오차 ±0.006%p — 소수 둘째 자리 인쇄값)
 
@@ -100,5 +100,5 @@
 
 ## 요약
 
-- 검사 55건 중 실패 0건 · 소요 6.7초
+- 검사 55건 중 실패 0건 · 소요 6.8초
 

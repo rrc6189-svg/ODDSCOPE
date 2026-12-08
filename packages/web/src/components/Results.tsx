@@ -8,11 +8,12 @@ import {
   riskStory,
   templateExplanation,
   terminationProbability,
+  translateWarning,
   type MetricValue,
 } from '@oddscope/content';
 import { GAME_RULE_REGISTRY, buildModel, registrySource } from '@oddscope/games';
 import type { SimulationSummary } from '@oddscope/simulation';
-import { TERMINATION_LABELS, type TerminationReason } from '@oddscope/shared';
+import { TERMINATION_LABELS } from '@oddscope/shared';
 import { useMemo, useState } from 'react';
 import { ChartCard } from '../charts/ChartCard';
 import { convergence, fanChart, finalHistogram, moneyHistogram, payoutDistribution, samplePaths, streakBars, survivalCurve, terminationBars } from '../charts/builders';
@@ -570,17 +571,3 @@ export function Warnings({ s }: { s: SimulationSummary }) {
   );
 }
 
-function translateWarning(w: string): string {
-  let m = /^Cancelled after (\d+) of (\d+) sessions/.exec(w);
-  if (m)
-    return `${Number(m[1]).toLocaleString()} / ${Number(m[2]).toLocaleString()} 세션에서 취소되었습니다. 완료된 세션만으로 추정했습니다(부분 결과).`;
-  if (w.startsWith('Quantiles are approximate'))
-    return '메모리 한도를 넘어 분위수는 표본(저수지) 기반 근사값입니다.';
-  if (w.startsWith('Profit reservoir merged')) return '분위수 표본을 조각별 표본에서 합쳐 근사했습니다.';
-  m = /^"(\w+)" was observed only (\d+) times.*≈(\d+)%/.exec(w);
-  if (m)
-    return `‘${TERMINATION_LABELS[m[1] as TerminationReason]?.ko ?? m[1]}’ 종료는 ${m[2]}번만 관찰되어 확률의 상대 오차가 큽니다(약 ${m[3]}%).`;
-  if (w.startsWith('The confidence interval of the mean profit is wider'))
-    return '평균 손익의 신뢰구간이 평균보다 넓습니다. 꼬리가 두꺼운 전략은 세션 수를 늘려야 안정적인 평균을 얻을 수 있습니다.';
-  return w;
-}

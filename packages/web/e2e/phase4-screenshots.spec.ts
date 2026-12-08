@@ -31,6 +31,20 @@ for (const width of [390, 1440]) {
     await page.getByTestId('tab-side-bets').click();
     await page.getByTestId('side-run').click();
     await expect(page.getByTestId('chart-side-cumulative-chart').locator('canvas').first()).toBeVisible();
+    if (width === 390) {
+      const comparison = page.getByTestId('side-risk-table');
+      await expect(page.locator('#side-comparison')).toContainText('표를 좌우로 스크롤할 수 있습니다');
+      const dimensions = await comparison.evaluate((el) => ({
+        width: el.clientWidth, scrollWidth: el.scrollWidth,
+        rowHeights: [...el.querySelectorAll('tbody tr')].map((row) => row.getBoundingClientRect().height),
+      }));
+      expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.width);
+      expect(Math.max(...dimensions.rowHeights)).toBeLessThan(50);
+      await comparison.focus();
+      await comparison.press('ArrowRight');
+      await expect.poll(() => comparison.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      await comparison.evaluate((el) => { el.scrollLeft = 0; });
+    }
     await shot('side-bets');
     await page.getByTestId('tab-finite-shoe').click();
     await page.getByTestId('shoe-run').click();
@@ -43,6 +57,7 @@ for (const width of [390, 1440]) {
     await page.getByTestId('builder-units-1').fill('2');
     await page.getByTestId('builder-loss-0').selectOption('next');
     await expect(page.getByTestId('chart-rule-graph-chart').locator('canvas').first()).toBeVisible();
+    await expect(page.getByTestId('chart-loss-chain-chart').locator('canvas').first()).toBeVisible();
     await shot('strategy-builder');
     await page.goto('/#/simulation');
     await page.getByTestId('sessions-select').selectOption('5000');

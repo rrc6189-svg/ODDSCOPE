@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { realityJackpot, realityLongRun } from '@oddscope/simulation';
+import { realityJackpot, realityLongRun, realityMartingale } from '@oddscope/simulation';
 import { expect, test } from '@playwright/test';
 import { acknowledge, clippedText, horizontalOverflow, trackErrors } from './helpers';
 
@@ -18,12 +18,13 @@ test('runs every Reality Lab experiment and exposes the source values in tables 
   await page.getByTestId('menu-button').press('Escape');
 
   for (const [id, confidence, charts] of [
-    ['a', 'ESTIMATED', ['a', 'a-average']],
+    ['a', 'PARTIAL', ['a', 'a-average']],
     ['b', 'ESTIMATED', ['b']],
     ['c', 'ESTIMATED', ['c-independent', 'c-shoe']],
     ['d', 'EXACT', ['d']],
-    ['e', 'EXACT', ['e', 'e-mean']],
-    ['f', 'EXACT', ['f', 'f-loss']],
+    ['e', 'UNVERIFIED', ['e', 'e-mean']],
+    // Baccarat standard: official payouts, 8-deck count assumed → PARTIAL under MODEL_VERIFICATION.
+    ['f', 'PARTIAL', ['f', 'f-loss']],
   ] as const) {
     await page.getByTestId(`reality-${id}-run`).click();
     const result = page.getByTestId(`reality-${id}-result`);
@@ -43,6 +44,13 @@ test('runs every Reality Lab experiment and exposes the source values in tables 
   const engine = await realityLongRun({ preset: 'baccarat-standard', betId: 'banker', stake: 1_000, trials: 100 });
   const ten = page.getByTestId('reality-chart-a-table').getByRole('row').nth(1);
   await expect(ten.getByRole('cell').nth(1)).toHaveText(`${(engine.rows[0]!.positive.value * 100).toFixed(4)}%`);
+  const aRows = page.getByTestId('reality-chart-a-table').locator('tbody tr');
+  await expect(aRows.locator('td:nth-child(5)')).toHaveText(['정확 합성곱', '정확 합성곱', '몬테카를로', '몬테카를로']);
+  await expect(page.locator('#reality-chart-a [data-method="mixed"]')).toContainText('혼합 계산');
+  const martingale = await realityMartingale({ rounds: 8, tableMax: 128_000, bankroll: 255_000 });
+  const worst = martingale.distribution[0]!;
+  await expect(page.getByTestId('reality-d-rare-loss')).toContainText(`${(worst.probability.value * 100).toFixed(4)}%`);
+  await expect(page.getByTestId('reality-d-rare-loss')).toContainText('255,000');
   const jackpot = realityJackpot({ id: 'sicbo-macau', rounds: 100, stake: 1_000 });
   const across = page.getByTestId('reality-chart-e-table').getByRole('row').nth(2);
   await expect(across.getByRole('cell').nth(2)).toHaveText(`${(jackpot.atLeastOne * 100).toFixed(4)}%`);

@@ -38,7 +38,10 @@ export function realityMeasureText(value: RealityMeasure | null, format: (v: num
     : format(value.value);
 }
 
-type RealitySeries = { name: string; data: (number | null)[]; type: 'line' | 'bar'; color?: string };
+type RealitySeries = { name: string; data: (number | null)[]; type: 'line' | 'bar'; color?: string; labels?: string[] };
+const axisNumber = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 });
+const axisProbability = (value: number) => `${axisNumber.format(value * 100)}%`;
+
 function realityChart(
   categories: string[], x: string, y: string, series: RealitySeries[], table: ChartTable,
   format: (v: number) => string, probability = false,
@@ -55,14 +58,25 @@ function realityChart(
       },
       yAxis: {
         ...baseAxis, type: 'value', name: y, nameGap: 10,
-        axisLabel: { ...baseAxis.axisLabel, formatter: format },
+        axisLabel: { ...baseAxis.axisLabel, formatter: probability ? axisProbability : (v: number) => axisNumber.format(v) },
         ...(probability && { min: 0, max: 1 }),
       },
-      series: series.map(({ color, ...s }, i) => ({
+      series: series.map(({ color, labels, ...s }, i) => ({
         ...s,
         itemStyle: { color: color ?? SERIES[i % SERIES.length], ...(s.type === 'bar' && vBar) },
         ...(s.type === 'bar'
-          ? { barMaxWidth: 32 }
+          ? {
+              barMaxWidth: 32,
+              ...(labels && {
+                markPoint: {
+                  symbol: 'circle', symbolSize: 7,
+                  itemStyle: { color: color ?? SERIES[i % SERIES.length] },
+                  label: { show: true, position: 'top', color: INK2, fontSize: 11, formatter: '{b}' },
+                  tooltip: { show: false },
+                  data: labels.map((name, index) => ({ name, coord: [index, s.data[index]] })),
+                },
+              }),
+            }
           : { lineStyle: { type: i % 2 === 0 ? 'solid' : 'dashed', width: 2 }, symbolSize: 7, symbol: i % 2 === 0 ? 'circle' : 'diamond' }),
       })),
     },
@@ -87,8 +101,8 @@ export function sideCumulativeChart(h: SideHorizon): Built {
       legend: { top: 0, textStyle: { color: INK2 } },
       tooltip: { ...tooltipBase, valueFormatter: (v: unknown) => realityPercent(Number(v)) },
       xAxis: { ...baseAxis, type: 'value', name: '누적 손익 (원)', nameLocation: 'middle', nameGap: 27, scale: false },
-      yAxis: { ...baseAxis, type: 'value', name: '확률 (%)', min: 0, axisLabel: { ...baseAxis.axisLabel, formatter: (v: number) => pct(v, 0) } },
-      series: [{ type: 'scatter', name: '손익별 확률', data: rows.map((r) => [r.profit, r.p]), itemStyle: { color: SERIES[0] },
+      yAxis: { ...baseAxis, type: 'value', name: '확률 (%)', min: 0, axisLabel: { ...baseAxis.axisLabel, formatter: axisProbability } },
+      series: [{ type: 'scatter', name: '손익별 확률', symbolSize: 7, data: rows.map((r) => [r.profit, r.p]), itemStyle: { color: SERIES[0] },
         markLine: { symbol: 'none', data: [{ xAxis: 0 }], label: { show: false } } }],
     },
     table: {
@@ -189,11 +203,14 @@ function realityBand(built: ReturnType<typeof realityChart>, name: string, bound
 export function realityLongRunCharts(result: ComputeResult<'reality-long-run'>) {
   const rows = result.rows;
   const categories = roundLabels(rows.map((r) => r.rounds));
-  const method = (row: (typeof rows)[number]) => CALC_CONFIDENCE_LABELS[row.confidence.level].ko;
-  const chance = realityChart(categories, '회차 (판)', '이익 확률 (%)', [
-    { type: 'line', name: '누적 손익 > 0', data: rows.map((r) => r.positive.value) },
-  ], {
-    head: ['회차 (판)', '이익 확률', '95% 신뢰구간', '표본 수', '계산 신뢰도', '기대손익 (원)', '하위 5% (원)', '중앙값 (원)', '상위 경계 95% (원)'],
+  const method = (row: (typeof rows)[number]) => row.confidence.methodLabel.ko;
+  const splitByMethod = (value: (row: (typeof rows)[number]) => number): RealitySeries[] =>
+    [...new Set(rows.map((row) => row.method))].map((key) => ({
+      type: 'line', name: method(rows.find((row) => row.method === key)!),
+      data: rows.map((row) => row.method === key ? value(row) : null),
+    }));
+  const chance = realityChart(categories, '회차 (판)', '이익 확률 (%)', splitByMethod((r) => r.positive.value), {
+    head: ['회차 (판)', '이익 확률', '95% 신뢰구간', '표본 수', '계산 방법', '기대손익 (원)', '하위 5% (원)', '중앙값 (원)', '상위 경계 95% (원)'],
     rows: rows.map((r) => [
       num(r.rounds), realityPercent(r.positive.value),
       r.positive.interval ? `${realityPercent(r.positive.interval.lower)}~${realityPercent(r.positive.interval.upper)}` : '—',
@@ -203,10 +220,10 @@ export function realityLongRunCharts(result: ComputeResult<'reality-long-run'>) 
   }, realityPercent, true);
   const perRound = (n: number) => num(n, 3);
   const average = realityChart(categories, '회차 (판)', '판당 평균 손익 (원)', [
-    { type: 'line', name: '중앙값', data: rows.map((r) => r.average.median.value) },
+    ...splitByMethod((r) => r.average.median.value),
     { type: 'line', name: '판당 기대손익', data: rows.map(() => result.expectedPerRound) },
   ], {
-    head: ['회차 (판)', '하위 5% (원/판)', '중앙값 (원/판)', '95% 분위수 (원/판)', '기대손익 (원/판)', '계산 신뢰도'],
+    head: ['회차 (판)', '하위 5% (원/판)', '중앙값 (원/판)', '95% 분위수 (원/판)', '기대손익 (원/판)', '계산 방법'],
     rows: rows.map((r) => [
       num(r.rounds), realityMeasureText(r.average.q05, perRound), realityMeasureText(r.average.median, perRound),
       realityMeasureText(r.average.q95, perRound), perRound(result.expectedPerRound), method(r),
@@ -255,12 +272,18 @@ export function realityShoeChart(result: ComputeResult<'reality-independence'>['
 
 export function realityMartingaleChart(result: ComputeResult<'reality-martingale'>) {
   const rows = result.distribution;
-  return realityChart(rows.map((r) => compactMoney('원')(r.profit)), '세션 손익 (원)', '확률 (%)', [
-    { type: 'bar', name: '손익별 확률', data: rows.map((r) => r.probability.value) },
+  const chart = realityChart(rows.map((r) => compactMoney('원')(r.profit)), '세션 손익 (원)', '확률 (%)', [
+    { type: 'bar', name: '손익별 확률', data: rows.map((r) => r.probability.value),
+      labels: rows.map((r) => `${realityPercent(r.probability.value)}\n${won(r.profit)}`) },
   ], {
     head: ['세션 손익 (원)', '확률'],
     rows: rows.map((r) => [won(r.profit), realityMeasureText(r.probability, realityPercent)]),
   }, realityPercent, true);
+  const worst = rows[0];
+  const rareLoss = worst && worst.profit < 0 && worst.probability.value <= 0.05
+    ? `드문 큰 손실 · 확률 ${realityMeasureText(worst.probability, realityPercent)}, 금액 ${won(worst.profit)}`
+    : null;
+  return { ...chart, rareLoss };
 }
 
 export function realityJackpotCharts(result: ComputeResult<'reality-jackpot'>) {
@@ -268,7 +291,8 @@ export function realityJackpotCharts(result: ComputeResult<'reality-jackpot'>) {
   const means = ['전체 세션', '적중 세션'];
   return {
     hit: realityChart(hit, '관찰 범위', '적중 확률 (%)', [
-      { type: 'bar', name: '적중 확률', data: [result.p, result.atLeastOne] },
+      { type: 'bar', name: '적중 확률', data: [result.p, result.atLeastOne],
+        labels: [realityPercent(result.p), realityJackpotHitText(result.atLeastOne)] },
     ], {
       head: ['관찰 범위', '회차 (판)', '확률', '순배당', '기준 빈도'],
       rows: [
@@ -991,7 +1015,7 @@ export function strategyStateGraph(g: GraphData): Built {
 export function lossChainChart(chain: GraphData['lossChain']): Built {
   return {
     option: {
-      grid: grid({ top: 36, bottom: 24 }),
+      grid: grid({ top: 65, bottom: 24 }),
       legend: { top: 0, left: 0, textStyle: { color: INK2, fontSize: 12 }, data: ['다음 베팅액', '누적 손실'] },
       tooltip: { ...tooltipBase, trigger: 'axis', valueFormatter: (v: number) => unitsText(v) },
       xAxis: { ...baseAxis, type: 'category', data: chain.map((c) => `${c.losses}연패`), splitLine: { show: false } },

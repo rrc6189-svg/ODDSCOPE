@@ -88,6 +88,9 @@ export function buildModel(spec: ModelSpec): RoundModel {
     spec.game === 'baccarat-player-banker-pair' || spec.game === 'dragon-tiger') && spec.shoe !== undefined) {
     model = finiteShoeModel(model, spec);
   }
+  const baseKey = modelSpecKey('shoe' in spec ? { ...spec, shoe: undefined } : spec);
+  const preset = MODEL_PRESETS.find((entry) => modelSpecKey(entry.spec) === baseKey);
+  if (preset) model = { ...model, presetKey: preset.key };
   cache.set(key, model);
   return model;
 }

@@ -6,19 +6,20 @@
  * results to a worker running this class, and only summaries travel back to the UI thread.
  *
  * Equivalence with a single-threaded run (`simulate`):
- *  - moments are merged chunk by chunk with Chan's formula in index order (same operations as mergeSnapshots);
+ *  - integer moments are identical; fractional moments use Chan's formula and can differ by rounding;
  *  - when the run is at most `memoryLimitSessions`, per-session arrays are identical;
  *  - when it is larger, the profit reservoir is rebuilt with the same algorithm and random stream the single
  *    accumulator uses (Algorithm R, `sessionRng(seed ^ 0x5eed5eed, 0)`), so the sample is identical too.
  */
-import { RunningStats, sessionRng } from '@oddscope/core';
+import { sessionRng } from '@oddscope/core';
 import { DEFAULT_COLLECT, type AccumulatorSnapshot, type SamplePath } from './accumulator';
+import { mergeSessionStats } from './sessionStats';
 
 type StatKey = keyof AccumulatorSnapshot['stats'];
 const STAT_KEYS: StatKey[] = ['profit', 'rounds', 'wagered', 'maxDrawdown', 'longestLosingStreak', 'longestWinningStreak', 'expectedProfit', 'residual'];
 
 export class PrefixAggregator {
-  private stats: Record<StatKey, RunningStats> | null = null;
+  private stats: AccumulatorSnapshot['stats'] | null = null;
   private count = 0;
   private requested = 0;
   private cancelled = false;
@@ -79,12 +80,12 @@ export class PrefixAggregator {
     if (s.startIndex !== this.requested) throw new Error(`PrefixAggregator: expected chunk at ${this.requested}, got ${s.startIndex}`);
     if (this.cancelled && s.count > 0) throw new Error('PrefixAggregator: cannot append after a cancelled range');
     if (this.stats === null) {
-      this.stats = Object.fromEntries(STAT_KEYS.map((k) => [k, RunningStats.from(s.stats[k])])) as Record<StatKey, RunningStats>;
+      this.stats = { ...s.stats };
       this.reasonCounts = [...s.reasonCounts];
       this.initialBankroll = s.initialBankroll;
       this.checkpointRounds = s.checkpointRounds;
     } else {
-      for (const k of STAT_KEYS) this.stats[k].merge(RunningStats.from(s.stats[k]));
+      for (const k of STAT_KEYS) this.stats[k] = mergeSessionStats(this.stats[k], s.stats[k]);
       this.reasonCounts = this.reasonCounts!.map((x, i) => x + s.reasonCounts[i]!);
     }
     const offset = this.count;
@@ -143,7 +144,7 @@ export class PrefixAggregator {
       requested: this.requested,
       cancelled: this.cancelled,
       initialBankroll: this.initialBankroll,
-      stats: Object.fromEntries(STAT_KEYS.map((k) => [k, this.stats![k].toJSON()])) as AccumulatorSnapshot['stats'],
+      stats: { ...this.stats },
       reasonCounts: [...this.reasonCounts!],
       profitPositive: this.profitPositive,
       profitNegative: this.profitNegative,

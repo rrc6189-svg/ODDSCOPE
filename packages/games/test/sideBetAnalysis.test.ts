@@ -19,7 +19,7 @@ describe('verified side bets', () => {
     if (!a.available) throw new Error('missing exact side bet');
     const p = new Rational(hits, total);
     const ev = p.mul(new Rational(payout + 1)).sub(Rational.ONE);
-    expect(a.confidence.level).toBe('EXACT');
+    expect(a.confidence).toMatchObject({ level: 'PARTIAL', method: 'exact' });
     expect(a.side.pHitExact).toBe(p.toString());
     expect(a.side.evExact).toBe(ev.mul(new Rational(a.stake)).toString());
     expect(a.side.houseEdge).toBe(ev.neg().toNumber());
@@ -66,7 +66,7 @@ describe('verified side bets', () => {
     const miss = Rational.ONE.sub(new Rational(31, 415));
     const pLoss = new Rational(miss.num ** 10n, miss.den ** 10n);
     expect(n10.pLossExact).toBe(pLoss.toString());
-    expect(estimate.confidence.level).toBe('ESTIMATED');
+    expect(estimate.confidence).toMatchObject({ level: 'PARTIAL', method: 'monte-carlo' });
     expect(estimate.pLoss.lower).toBeLessThan(pLoss.toNumber());
     expect(estimate.pLoss.upper).toBeGreaterThan(pLoss.toNumber());
     expect(estimate.quantiles.every((q) => q.lower <= q.value && q.value <= q.upper)).toBe(true);

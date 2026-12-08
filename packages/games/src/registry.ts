@@ -9,7 +9,7 @@
  * figures from here: implemented games are computed from their rules (see models.ts), and games whose outcome
  * distribution is not published get NO distribution — only the published RTP claims are listed.
  */
-import type { CalcConfidence, LocalizedText, RegistryStatus } from '@oddscope/shared';
+import type { CalcConfidence, DataConfidence, LocalizedText, ModelVerification, RegistryStatus } from '@oddscope/shared';
 
 /** Verification status of a record (overall). See REGISTRY_STATUS_RULES for the exact definitions. */
 export type { RegistryStatus } from '@oddscope/shared';
@@ -1283,6 +1283,71 @@ export const GAME_RULE_REGISTRY: readonly GameRuleRecord[] = [
     plannedPhase: 4,
   },
 ];
+
+const eightDecks = { ko: '덱 수 8덱 가정', en: 'Assumed eight decks' };
+const standardBaccarat = {
+  registryId: 'baccarat-standard', payouts: 'official', fees: 'official', deckCount: 'assumed', distribution: 'official',
+  assumptions: [eightDecks],
+} satisfies ModelVerification;
+const noCommission = { ...standardBaccarat, registryId: 'baccarat-no-commission', fees: 'not-applicable' } satisfies ModelVerification;
+const standardRoulette = {
+  registryId: 'roulette-european', payouts: 'official', fees: 'not-applicable', deckCount: 'not-applicable', distribution: 'official',
+} satisfies ModelVerification;
+const sicBo = {
+  registryId: null, payouts: 'secondary', fees: 'not-applicable', deckCount: 'not-applicable', distribution: 'assumed',
+  assumptions: [{ ko: '공정하고 독립인 주사위 3개 가정', en: 'Assumed three fair, independent dice' }],
+} satisfies ModelVerification;
+const dragonTiger = {
+  registryId: 'dragon-tiger', payouts: 'official', fees: 'not-applicable', deckCount: 'assumed', distribution: 'official',
+  assumptions: [eightDecks],
+} satisfies ModelVerification;
+
+/** Input coverage for the specific variant, including where a registry record discusses several variants. */
+export const MODEL_VERIFICATION: Readonly<Record<string, ModelVerification>> = {
+  'baccarat-standard': standardBaccarat,
+  'baccarat-no-commission': noCommission,
+  'baccarat-either-pair': { ...standardBaccarat, registryId: null, payouts: 'secondary' },
+  'baccarat-player-banker-pair': standardBaccarat,
+  'baccarat-super-six': noCommission,
+  'roulette-european': standardRoulette,
+  // The registry confirms the wheel and the presence of Five Bet. Its 6:1 payout is from WoO.
+  'roulette-american': { ...standardRoulette, registryId: 'roulette-american', payouts: 'secondary' },
+  'roulette-la-partage': { ...standardRoulette, registryId: 'roulette-french' },
+  'roulette-en-prison': { ...standardRoulette, registryId: 'roulette-french', payouts: 'secondary' },
+  'sicbo-macau': sicBo,
+  'sicbo-atlantic-city': sicBo,
+  'dragontiger-sa': { ...dragonTiger, registryId: null, payouts: 'secondary', distribution: 'secondary' },
+  'dragontiger-deltin': { ...dragonTiger, registryId: null, payouts: 'secondary', distribution: 'secondary' },
+  'dragontiger-pragmatic': { ...dragonTiger, payouts: 'secondary', distribution: 'secondary' },
+  'dragontiger-evolution': dragonTiger,
+  'fantan-classic': {
+    registryId: 'fan-tan', payouts: 'secondary', fees: 'secondary', deckCount: 'not-applicable', distribution: 'assumed',
+    assumptions: [{ ko: '남는 구슬 수 1~4의 균등 분포 가정', en: 'Assumed uniform distribution over remainders 1–4' }],
+  },
+  'bacbo-evolution': {
+    registryId: 'bac-bo', payouts: 'secondary', fees: 'not-applicable', deckCount: 'not-applicable', distribution: 'assumed',
+    assumptions: [{ ko: '공정하고 독립인 주사위 4개 가정', en: 'Assumed four fair, independent dice' }],
+  },
+  'andarbahar-classic': {
+    registryId: 'andar-bahar', payouts: 'secondary', fees: 'not-applicable', deckCount: 'secondary', distribution: 'secondary',
+    assumptions: [{ ko: '안다르에 첫 카드 배정 가정', en: 'Assumed the first card is dealt to Andar' }],
+  },
+  'blackjack-assumed-s17': {
+    registryId: 'blackjack-standard', payouts: 'assumed', fees: 'not-applicable', deckCount: 'assumed', distribution: 'assumed',
+    assumptions: [{ ko: '무한 덱, S17과 3:2 지급 가정', en: 'Assumed infinite deck, S17 and 3:2 payout' }],
+  },
+};
+
+export function modelCalculationSource(data: DataConfidence, presetKey?: string | null, conflict = false) {
+  const verification = (presetKey && Object.hasOwn(MODEL_VERIFICATION, presetKey) ? MODEL_VERIFICATION[presetKey] : undefined) ?? null;
+  const record = verification?.registryId ? findRegistryRecord(verification.registryId) : undefined;
+  const linked = presetKey && record?.presets.includes(presetKey) ? record : undefined;
+  return {
+    data,
+    verification,
+    registryStatus: conflict ? 'SOURCE_CONFLICT' as const : linked?.status,
+  };
+}
 
 export function findRegistryRecord(id: string): GameRuleRecord | undefined {
   return GAME_RULE_REGISTRY.find((r) => r.id === id);

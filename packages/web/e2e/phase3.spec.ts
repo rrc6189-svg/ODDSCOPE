@@ -26,8 +26,8 @@ test('state-space too large: Monte Carlo fallback is labelled; replay (graph I) 
   await page.getByTestId('strategy-select').selectOption('martingale');
   await quickRun(page);
   await expect(page.getByTestId('exact-status')).toContainText('몬테카를로 추정값', { timeout: 30_000 });
-  await expect(page.getByTestId('stat-ev')).toContainText('추정값');
-  await expect(page.getByTestId('stat-median').locator('[data-confidence]')).toHaveAttribute('data-confidence', 'ESTIMATED');
+  await expect(page.getByTestId('stat-ev').locator('[data-confidence]')).toHaveAttribute('data-method', 'monte-carlo');
+  await expect(page.getByTestId('stat-median').locator('[data-confidence]')).toHaveAttribute('data-confidence', 'PARTIAL');
   // Expert mode: the detail sections are open.
   await expect(page.getByTestId('method-sources')).toBeVisible();
   await expect(page.getByTestId('convergence-status')).toContainText('95% 구간 반폭');

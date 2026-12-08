@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { CalcConfidenceResult } from '@oddscope/shared';
 import { CHART_GUIDES, PHASE4_TEXT } from '@oddscope/content';
-import { Basis, Card, DataTable, Disclosure } from '../components/ui';
+import { Basis, BasisDetails, Card, DataTable, Disclosure } from '../components/ui';
 import { useSettings } from '../state/settings';
 import { EChart, type EOption } from './EChart';
 
@@ -26,6 +26,7 @@ export function ChartCard(props: {
   className?: string;
   headingLevel?: 'h2' | 'h3';
   keyboardTable?: boolean;
+  horizontalTable?: boolean;
 }) {
   const [showTable, setShowTable] = useState(false);
   const beginner = useSettings((s) => s.mode === 'beginner');
@@ -55,11 +56,12 @@ export function ChartCard(props: {
       }
     >
       {showTable ? (
-        <DataTable caption={props.title} head={props.table.head} rows={props.table.rows} numericCols={props.table.numericCols} testId={`${props.id}-table`} focusable={props.keyboardTable} />
+        <DataTable caption={props.title} head={props.table.head} rows={props.table.rows} numericCols={props.table.numericCols} testId={`${props.id}-table`} focusable={props.keyboardTable} horizontal={props.horizontalTable} />
       ) : (
         <EChart option={props.option} height={props.height} ariaLabel={props.title} testId={`${props.id}-chart`} />
       )}
       {props.note && <div className="mt-2 text-[12px] leading-snug text-muted">{props.note}</div>}
+      {props.confidence && <div className="mt-2"><BasisDetails confidence={props.confidence} /></div>}
       {beginner && (
         <div className="mt-2">
           <Disclosure title={PHASE4_TEXT.chartGuide} testId={`${props.id}-guide`}>

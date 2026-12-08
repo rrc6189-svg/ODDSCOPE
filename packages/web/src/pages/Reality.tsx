@@ -173,7 +173,7 @@ function Evidence({ id, seed, samples, sources, assumptions, children }: {
 }
 
 function ResultChart({ id, title, built, confidence, note }: {
-  id: string; title: string; built: Built; confidence: CalcConfidenceResult; note: string;
+  id: string; title: string; built: Built; confidence: CalcConfidenceResult; note: ReactNode;
 }) {
   return (
     <ChartCard id={`reality-chart-${id}`} title={title} {...built} confidence={confidence} height={254}
@@ -195,7 +195,7 @@ function LongRun() {
         const charts = realityLongRunCharts(r);
         const short = r.rows[0]!;
         const long = r.rows.at(-1)!;
-        const samples = r.rows.map((row) => `${num(row.rounds)}판 ${row.trials ? `n=${num(row.trials)}` : '전체 분포'}`).join(' · ');
+        const samples = r.rows.map((row) => `${num(row.rounds)}판 ${row.confidence.methodLabel.ko}${row.trials ? ` (n=${num(row.trials)})` : ''}`).join(' · ');
         return (
           <>
             <Summary>{REALITY_CONTENT.a.message[mode]({
@@ -203,9 +203,9 @@ function LongRun() {
               longRounds: num(long.rounds), long: percent(long.positive), ev: `${num(r.expectedPerRound, 2)}원`,
             })}</Summary>
             <ResultChart id="a" title="이익으로 끝날 확률" built={charts.chance} confidence={r.confidence}
-              note={`정확 합성곱 / 몬테카를로 · ${samples}`} />
+              note={samples} />
             <ResultChart id="a-average" title="판당 평균 손익의 5~95% 분위수 띠" built={charts.average} confidence={r.confidence}
-              note={`정확 합성곱 / 몬테카를로 · ${samples}`} />
+              note={samples} />
             <Evidence id="a" seed={r.rows.find((row) => row.seed !== null)?.seed} samples={samples} {...r}>
               {r.rows.some((row) => row.fallback) && <p>{r.rows.find((row) => row.fallback)?.fallback} · 몬테카를로로 전환했습니다.</p>}
               {r.positivePossible && r.rows.some((row) => row.method === 'monte-carlo' && row.positive.value === 0) && (
@@ -302,11 +302,12 @@ function Martingale() {
       {(r) => {
         const estimated = r.method === 'monte-carlo';
         const samples = r.trials === null ? '전체 종료 분포' : `세션 n=${num(r.trials)}`;
+        const chart = realityMartingaleChart(r);
         return (
           <>
             <Summary>{content.message[mode]({ target: percent(r.target), ev: won(r.profitMean.value), estimated })}</Summary>
-            <ResultChart id="d" title="세션 종료 손익 분포" built={realityMartingaleChart(r)} confidence={r.confidence}
-              note={`${estimated ? '세션 몬테카를로' : '정확 DP'} · ${samples}`} />
+            <ResultChart id="d" title="세션 종료 손익 분포" built={chart} confidence={r.confidence}
+              note={<>{samples}{chart.rareLoss && <p className="mt-1 font-medium text-amber" data-testid="reality-d-rare-loss">{chart.rareLoss}</p>}</>} />
             <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-3 text-sm leading-relaxed text-ink-2">
               <h3 className="font-semibold text-ink">목표 달성 확률과 기대손익</h3>
               <p>{content.goalVsMean}</p>

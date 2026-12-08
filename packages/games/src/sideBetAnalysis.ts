@@ -1,6 +1,7 @@
 import { DiscreteDistribution, Rational, estimateProportion, sessionRng } from '@oddscope/core';
 import { addMoney, assertMoney, calcConfidence, type CalcConfidenceResult, type CalcMethod, type LocalizedText } from '@oddscope/shared';
 import { settle, validateRoundModel } from './payout';
+import { modelCalculationSource } from './registry';
 import type { BetDef, RoundModel } from './types';
 import { convolve, inverseCdf, type ProfitMass } from './exactConvolution';
 
@@ -21,10 +22,10 @@ const unavailable = (reason: LocalizedText) => {
   return { confidence, reason };
 };
 
-function confidenceFor(model: RoundModel, method: CalcMethod): CalcConfidenceResult {
+function confidenceFor(model: RoundModel, method: CalcMethod, exactMethod?: 'convolution'): CalcConfidenceResult {
   return calcConfidence({
-    method, data: model.confidence,
-    registryStatus: model.paytable?.status === 'conflicting-sources' ? 'SOURCE_CONFLICT' : undefined,
+    ...modelCalculationSource(model.confidence, model.presetKey, model.paytable?.status === 'conflicting-sources'),
+    method, exactMethod,
   });
 }
 
@@ -80,7 +81,7 @@ function cumulative(model: RoundModel, mass: ProfitMass[], rounds: number, opts:
     const losses = exact.bins.reduce((sum, [profit, weight]) => sum + (profit < 0 ? weight : 0n), 0n);
     const pLoss = new Rational(losses, exact.denominator);
     return {
-      rounds, method: 'exact' as const, confidence: confidenceFor(model, 'exact'),
+      rounds, method: 'exact' as const, confidence: confidenceFor(model, 'exact', 'convolution'),
       denominator: String(exact.denominator),
       distribution: exact.bins.map(([profit, weight]) => ({ profit, weight: String(weight) })),
       pLoss: pLoss.toNumber(), pLossExact: pLoss.toString(),

@@ -2,7 +2,7 @@ import { riskMetricValues, TERMINATION_RISK_METRICS } from '@oddscope/content';
 import { lowerTailRisk, ScriptedUniform } from '@oddscope/core';
 import type { RoundModel } from '@oddscope/games';
 import { calcConfidence, minutesForRounds, MoneyError, roundsForTime } from '@oddscope/shared';
-import { compileSession, defineSession, exactDistributionMetrics, exactSession, runSession, sensitivityPoint, simulate, type SessionConfig } from '@oddscope/simulation';
+import { compileSession, ConfigError, defineSession, exactDistributionMetrics, exactSession, runSession, sensitivityPoint, simulate, type SessionConfig } from '@oddscope/simulation';
 import { getStrategyDefinition, sequenceWarnings, SEQUENCE_DEFAULTS } from '@oddscope/strategies';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -171,8 +171,13 @@ describe('custom strategy and session validation', () => {
   it('detects unsafe sums of side stakes and same-outcome side profits', () => {
     const wager = (stake: number) => ({ betId: base.betId, stake });
     const large = 5_000_000_000_000_000;
-    expect(() => compileSession(defineSession({ model: fixedPayout(0), sideWagers: [wager(large), wager(large)] }))).toThrow(MoneyError);
-    expect(() => compileSession(defineSession({ model: fixedPayout(5_000), sideWagers: [wager(mainStake), wager(mainStake)] }))).toThrow(MoneyError);
+    // A single side stake above the money limit is now rejected by the first-stage config validation (earlier than compile-time MoneyError).
+    expect(() => compileSession(defineSession({ model: fixedPayout(0), sideWagers: [wager(large), wager(large)] }))).toThrow(ConfigError);
+    expect(() => compileSession(defineSession({ model: fixedPayout(0), sideWagers: [wager(large), wager(large)] }))).toThrow(/금액 상한/);
+    // Each settlement above the money limit is also rejected at the first validation stage.
+    expect(() => compileSession(defineSession({ model: fixedPayout(5_000), sideWagers: [wager(mainStake), wager(mainStake)] }))).toThrow(ConfigError);
+    // Individually valid side wagers whose same-outcome total leaves the safe-integer range still raise MoneyError at compile time.
+    expect(() => compileSession(defineSession({ model: fixedPayout(1), sideWagers: Array.from({ length: 9_008 }, () => wager(mainStake)) }))).toThrow(MoneyError);
   });
 
   it('returns a safe wager total or raises MoneyError for arbitrary large stakes and session lengths', () => {

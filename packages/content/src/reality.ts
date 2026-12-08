@@ -15,7 +15,7 @@ export const REALITY_CONTENT = {
       expert: (x: { shortRounds: string; short: string; longRounds: string; long: string; ev: string }) =>
         `P(누적 손익 > 0)은 ${x.shortRounds}판에서 ${x.short}, ${x.longRounds}판에서 ${x.long}이며 판당 평균 손익은 시행이 반복될수록 EV ${x.ev}에 가까워집니다.`,
     },
-    zeroObserved: '표본에서 이익이 관측되지 않아도, 양의 손익이 모든 판에 이어지는 경로의 확률은 양수입니다.',
+    zeroObserved: '표본에서 이익 세션이 관측되지 않아도 정확한 P(손익 > 0)은 0보다 클 수 있습니다. 매 판 이기는 경로의 확률이 매우 작으면 표본에서 보이지 않을 수 있습니다.',
   },
   b: {
     title: '생존자 편향',
@@ -69,7 +69,7 @@ export const REALITY_CONTENT = {
       expert: '다음 베팅과 정지 여부는 과거에만 의존하고 회차에 유한한 상한이 있습니다. 조건부 기댓값을 각 회차에 적용하면 기대손익은 회차별 기대손익의 합이며, 고정 엣지에서는 기대 누적 베팅액에 −HE를 곱한 값과 같습니다.',
     },
     formula: 'E[손익] = Σ E[회차 손익] = −HE × E[누적 베팅액]',
-    goalVsMean: '목표에 자주 도달해도 드물게 발생하는 큰 손실까지 평균에 포함하면 기대손익은 음수일 수 있습니다.',
+    goalVsMean: '이 모형에서는 하우스 엣지가 양수이고 실제 베팅이 1회 이상이면 E[손익] = −HE × E[누적 베팅액] < 0입니다. 종료 규칙에 따라 평균 누적 베팅액과 기대손실의 크기가 달라집니다.',
     sampleIdentity: '몬테카를로에서는 두 평균에 표본오차가 있으므로 표의 신뢰구간과 함께 비교합니다.',
   },
   e: {

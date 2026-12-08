@@ -7,7 +7,7 @@
  */
 import type { SimulationSummary } from '@oddscope/simulation';
 import { CALC_CONFIDENCE_LABELS, type CalcConfidence } from '@oddscope/shared';
-import { naturalFrequency } from './explain';
+import { averageProfitText, LOWER_TAIL_BOUNDARY, naturalFrequency } from './explain';
 import { TERMINATION_RISK_METRICS, terminationProbability, type ExactValues } from './metrics';
 
 export interface RiskStoryInput {
@@ -47,16 +47,14 @@ export function riskStory(input: RiskStoryInput): RiskStory {
   const pStop = terminationProbability(s, exact, TERMINATION_RISK_METRICS.lossLimit.reasons).p;
   const pBust = terminationProbability(s, exact, TERMINATION_RISK_METRICS.fundsExhausted.reasons).p;
   const pTarget = rp('TARGET_REACHED', s.reasons.TARGET_REACHED.p);
-  const basis = input.basis === 'UNVERIFIED' ? CALC_CONFIDENCE_LABELS.UNVERIFIED.ko
-    : exact ? '정확 계산' : `가상 세션 ${n.toLocaleString('ko-KR')}개의 추정`;
+  const basis = [
+    exact ? '정확 계산' : `가상 세션 ${n.toLocaleString('ko-KR')}개`,
+    ...(input.basis === 'UNVERIFIED' || input.basis === 'PARTIAL' ? [CALC_CONFIDENCE_LABELS[input.basis].ko] : []),
+  ].join(' · ');
   const q = { ...s.profit.quantiles, p01: exact?.metrics?.q01 ?? s.profit.quantiles.p01, p05: exact?.metrics?.q05 ?? s.profit.quantiles.p05 };
 
-  const headline =
-    ev < 0
-      ? `이 설정으로 한 세션을 하면 평균 ${won(-ev, unit)}을 잃습니다(${basis}). 플레이하지 않으면 손익은 0${unit}입니다.`
-      : ev === 0
-        ? `이 설정의 평균 손익은 0${unit}입니다(베팅하지 않는 설정).`
-        : `이 추정에서는 평균 손익이 ${signedWon(ev, unit)}로 나왔지만, 모든 카지노 베팅의 기대값은 음수입니다. 표본 오차일 가능성이 높으니 신뢰구간을 확인하세요.`;
+  const scope = !exact && ev > 0 ? ' 현재 구현된 규칙과 정산에서 계산한 베팅의 기대값은 음수입니다. 표본평균은 신뢰구간과 함께 확인하세요.' : '';
+  const headline = `(${basis}) ${averageProfitText(ev, wagered, unit, exact !== null)}${scope}`;
 
   const keyRisks: RiskPoint[] = [];
   if (pLossEnd !== null) {
@@ -78,7 +76,7 @@ export function riskStory(input: RiskStoryInput): RiskStory {
       id: 'tail',
       title: '운이 나쁜 경우',
       tone: 'caution',
-      text: `하위 5% 손익의 경계는 ${signedWon(q.p05, unit)}이고, 하위 5% 확률질량의 평균 손익은 ${signedWon(exact?.metrics?.cvar05 ?? s.profit.tail.cvar, unit)}입니다.`,
+      text: `하위 5% 손익의 경계는 ${signedWon(q.p05, unit)}이고, 하위 5% 확률질량의 평균 손익은 ${signedWon(exact?.metrics?.cvar05 ?? s.profit.tail.cvar, unit)}입니다. ${LOWER_TAIL_BOUNDARY}`,
     });
   }
   if (s.maxDrawdown.p95 > 0) {
@@ -86,7 +84,7 @@ export function riskStory(input: RiskStoryInput): RiskStory {
       id: 'drawdown',
       title: '세션 중 하락',
       tone: 'neutral',
-      text: `세션 도중 최고 잔액에서 평균 ${won(s.maxDrawdown.mean, unit)} 내려갔고, 20번 중 1번은 ${won(s.maxDrawdown.p95, unit)} 이상 내려갔습니다. 최종 결과가 같아도 중간 과정은 훨씬 거칠 수 있습니다.`,
+      text: `세션 도중 최고 잔액에서 평균 ${won(s.maxDrawdown.mean, unit)} 내려갔습니다. 최대 낙폭의 95% 분위수는 ${won(s.maxDrawdown.p95, unit)}이며 경계 동률에 따라 이 값 이상과 초과의 비율은 달라집니다.`,
     });
   }
 
@@ -95,14 +93,14 @@ export function riskStory(input: RiskStoryInput): RiskStory {
     id: 'meaning',
     title: '이 결과가 의미하는 것',
     tone: 'neutral',
-    text: `같은 조건으로 세션을 아주 많이 반복했을 때의 평균과 퍼짐을 보여줍니다. 세션 하나당 평균 ${won(wagered, unit)}을 테이블에 올리고, 그중 ${wagered > 0 ? pct(-ev / wagered, 2) : '0%'}를 평균적으로 잃습니다(하우스 엣지 ${pct(s.bet.houseEdge, 2)}).`,
+    text: `세션당 평균 누적 베팅액은 ${won(wagered, unit)}입니다.${wagered > 0 ? ` 평균 손익을 평균 누적 베팅액으로 나눈 값은 ${pct(ev / wagered, 2)}입니다.` : ''} 메인 베팅의 이론 하우스 엣지는 ${pct(s.bet.houseEdge, 2)}이며 내림 정산과 혼합 베팅은 실효 비율에 영향을 줄 수 있습니다.`,
   });
   if (pWinEnd !== null && Number.isFinite(q.p25) && Number.isFinite(q.p75)) {
     explanations.push({
       id: 'mean-vs-individual',
       title: '평균과 실제 한 번의 결과가 다른 이유',
       tone: 'neutral',
-      text: `평균은 ${signedWon(ev, unit)}이지만 실제 세션은 가운데 절반이 ${signedWon(q.p25, unit)} ~ ${signedWon(q.p75, unit)} 사이에 흩어져 있고, ${pct(pWinEnd)}는 이익으로 끝났습니다. 평균은 "많이 반복했을 때"의 값이라 한 세션의 결과를 알려주지 않습니다.`,
+      text: `표본평균은 ${signedWon(ev, unit)}입니다. 25%와 75% 분위수는 각각 ${signedWon(q.p25, unit)}, ${signedWon(q.p75, unit)}입니다. 양 끝값을 포함한 비율은 경계 동률에 따라 절반보다 클 수 있습니다. 표본에서 ${pct(pWinEnd)}는 이익으로 끝났습니다.`,
     });
   }
   if (Number.isFinite(q.p01)) {
@@ -115,12 +113,11 @@ export function riskStory(input: RiskStoryInput): RiskStory {
     });
   }
   if (!exact) {
-    const half = 1.96 * s.profit.se;
     explanations.push({
       id: 'small-sample',
       title: '표본이 적으면 결과가 왜곡되는 이유',
       tone: 'neutral',
-      text: `세션 ${n.toLocaleString('ko-KR')}개로 얻은 평균은 참값에서 약 ±${won(half, unit)}(95% 신뢰구간 반폭) 벗어날 수 있습니다. 세션 수를 4배로 늘리면 이 폭은 약 절반이 됩니다. 실제로 몇 번 해본 결과(예: 10세션)는 이보다 훨씬 크게 흔들리므로 "해보니 땄다"는 경험으로 전략을 판단할 수 없습니다.${
+      text: `독립 세션 ${n.toLocaleString('ko-KR')}개에서 얻은 평균의 정규 근사 95% 신뢰구간은 ${signedWon(s.profit.lower, unit)} ~ ${signedWon(s.profit.upper, unit)}입니다. 같은 절차를 반복하면 구간의 약 95%가 참평균을 포함합니다. 독립 표본의 분산이 비슷하면 표본 수를 4배로 늘릴 때 구간 폭은 약 절반이 됩니다. 작은 표본에서는 근사가 부정확할 수 있습니다.${
         Object.values(s.reasons).some((e) => e.k > 0 && e.k < 10) ? ' 10번 미만 관찰된 종료 사유는 확률 추정이 특히 불안정합니다.' : ''
       }`,
     });
@@ -130,7 +127,7 @@ export function riskStory(input: RiskStoryInput): RiskStory {
       id: 'long-run',
       title: '기대값이 음수인 게임을 오래 하면',
       tone: 'caution',
-      text: `세션을 100번 반복하면 평균 손실의 합은 약 ${won(-ev * 100, unit)}입니다. 반복할수록 평균은 이 방향으로 모이고(큰 수의 법칙), 운으로 생긴 이익은 반복 속에서 희석됩니다. 손실을 만회하려고 계속하는 것은 이 평균 손실을 더 키웁니다.`,
+      text: `같은 조건의 독립 세션을 100회 반복했을 때 총 기대손실은 ${exact ? '' : '표본평균 기준 약 '}${won(-ev * 100, unit)}입니다. 세션 수가 늘면 세션당 평균은 기대값에 가까워집니다.`,
     });
   }
   explanations.push({

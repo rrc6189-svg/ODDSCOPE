@@ -60,6 +60,8 @@ export interface RoundModel<O extends string = string> {
   assumptions: readonly LocalizedText[];
   sources: readonly SourceRef[];
   confidence: DataConfidence;
+  /** Registry evidence is attached by buildModel for matching presets. */
+  presetKey?: string;
   /** Game rules in plain language. */
   rules?: readonly LocalizedText[];
   /** Known limitations of the model (what it does not capture). */

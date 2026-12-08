@@ -3,6 +3,7 @@
  * (per-session arrays, reservoir sample, reason counts) and agree with the PHASE 2 merge.
  */
 import { describe, expect, it } from 'vitest';
+import { buildModel } from '@oddscope/games';
 import {
   PrefixAggregator,
   compileSession,
@@ -10,6 +11,8 @@ import {
   defineSession,
   mergeSnapshots,
   runBatch,
+  runSimulation,
+  splitRange,
   summarize,
   type AccumulatorSnapshot,
   type SessionConfig,
@@ -32,6 +35,29 @@ function chunks(total: number, size: number, seed: number, memoryLimitSessions: 
 }
 
 describe('PrefixAggregator', () => {
+  it.each([2, 7])('keeps integer moments bit-identical when splitting the verification run into %i ranges', (parts) => {
+    const config = defineSession({ model: buildModel({ game: 'roulette', variant: 'european' }), betId: 'red', stop: { targetProfit: null, stopLoss: null, maxRounds: 37, maxLosingStreak: null, maxWinningStreak: null, time: null } });
+    const req = { config, seed: 47091, sessions: 503 };
+    const once = runSimulation(req, { chunkSize: 64 });
+    const ranges = splitRange(req.sessions, parts).map((range) => runSimulation({ ...req, ...range }));
+    const aggregator = new PrefixAggregator(req.seed, req.sessions);
+    for (const range of ranges) aggregator.add(range);
+    const compiled = compileSession(config);
+    const summary = summarize(once, compiled);
+    for (const merged of [aggregator.snapshot(), mergeSnapshots([...ranges].reverse())]) {
+      expect(merged.perSession).toEqual(once.perSession);
+      for (const [key, stats] of Object.entries(once.stats)) {
+        if (key !== 'expectedProfit' && key !== 'residual') {
+          expect(merged.stats[key as keyof AccumulatorSnapshot['stats']]).toEqual(stats);
+        }
+      }
+      const result = summarize(merged, compiled);
+      expect(result.profit).toEqual(summary.profit);
+      expect(result.wagered).toEqual(summary.wagered);
+      expect(result.invariant.meanResidual).toBeCloseTo(summary.invariant.meanResidual, 10);
+    }
+  });
+
   it('equals the single-threaded run when per-session values are kept', () => {
     const single = runBatch(c, { config: cfg, sessions: 3_000, seed: 11, collect: { samplePaths: 5, bandSessions: 900 } });
     const agg = new PrefixAggregator(11, 3_000);

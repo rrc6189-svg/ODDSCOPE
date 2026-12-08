@@ -54,19 +54,29 @@ const BASIS_SYMBOL = { EXACT: '✓', ESTIMATED: '≈', PARTIAL: '◐', UNVERIFIE
 
 /** A boolean basis is used for experiments with known input probabilities. */
 export function Basis(props: { exact?: boolean; confidence?: CalcConfidenceResult; title?: string }) {
-  const { level, reasons } = props.confidence ?? calcConfidence({
+  const { level, reasons, method, methodLabel, dataLabel } = props.confidence ?? calcConfidence({
     data: 'exact-computed', method: props.exact ? 'exact' : 'monte-carlo',
   });
   const tone = level === 'EXACT' ? 'border-teal/50 text-teal'
     : level === 'UNAVAILABLE' ? 'border-line-strong text-muted' : 'border-amber/50 text-amber';
   return (
     <span
-      title={props.title ?? reasons.map((r) => r.ko).join(' ')}
+      title={props.title ?? [`계산 방법: ${methodLabel.ko}`, `자료: ${dataLabel.ko}`, ...reasons.map((r) => r.ko)].join('\n')}
       data-confidence={level}
+      data-method={method}
       className={`inline-flex items-center gap-1 rounded border px-1.5 py-px text-[12px] font-medium whitespace-nowrap ${tone}`}
     >
       <span aria-hidden="true">{BASIS_SYMBOL[level]}</span>
-      {CALC_CONFIDENCE_LABELS[level].ko}
+      {method === 'mixed' ? `혼합 계산 · ${CALC_CONFIDENCE_LABELS[level].ko}` : CALC_CONFIDENCE_LABELS[level].ko}
+    </span>
+  );
+}
+
+export function BasisDetails({ confidence }: { confidence: CalcConfidenceResult }) {
+  return (
+    <span className="block text-[12px] leading-snug text-muted" data-testid="calculation-basis">
+      <span className="block">계산 방법: {confidence.methodLabel.ko}</span>
+      <span className="block">자료: {confidence.dataLabel.ko}{confidence.reasons.length > 1 && ` · ${confidence.reasons.slice(1).map((r) => r.ko).join(' ')}`}</span>
     </span>
   );
 }
@@ -383,14 +393,19 @@ export function DataTable(props: {
   numericCols?: number[];
   testId?: string;
   focusable?: boolean;
+  horizontal?: boolean;
 }) {
+  const hintId = useId();
   return (
+    <>
+    {props.horizontal && <p id={hintId} className="mb-1 text-xs text-muted sm:hidden">↔ 표를 좌우로 스크롤할 수 있습니다.</p>}
     <div
       className="max-w-full overflow-x-auto rounded-lg border border-line"
       data-testid={props.testId}
-      {...(props.focusable && { tabIndex: 0, role: 'region', 'aria-label': props.caption })}
+      {...((props.focusable || props.horizontal) && { tabIndex: 0, role: 'region', 'aria-label': props.caption })}
+      aria-describedby={props.horizontal ? hintId : undefined}
     >
-      <table className="w-full border-collapse text-[14px]">
+      <table className={`w-full border-collapse text-[14px] ${props.horizontal ? 'whitespace-nowrap' : ''}`}>
         <caption className="sr-only">{props.caption}</caption>
         <thead className="bg-surface-2 text-muted">
           <tr>
@@ -421,6 +436,7 @@ export function DataTable(props: {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
